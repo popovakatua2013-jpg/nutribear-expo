@@ -14,10 +14,11 @@ const num = (v) => {
 export const useUserFoodsStore = create(
   persist(
     (set) => ({
-      items: [], // [{id, name, emoji, kcal, p, f, c, fib, sug, defaultGrams, createdAt}]
+      items: [], // [{id, name, emoji, kcal, p, f, c, fib, sug, defaultGrams, pieceGrams, createdAt}]
 
-      // kcal/p/f/c/fib/sug — на 100 г; defaultGrams — обычная порция
-      add: ({ name, emoji, kcal, p, f, c, fib, sug, defaultGrams }) =>
+      // kcal/p/f/c/fib/sug — на 100 г; defaultGrams — обычная порция;
+      // pieceGrams — вес одной штуки (штучный учёт, 0 = не штучное)
+      add: ({ name, emoji, kcal, p, f, c, fib, sug, defaultGrams, pieceGrams }) =>
         set((state) => ({
           items: [
             {
@@ -31,6 +32,7 @@ export const useUserFoodsStore = create(
               fib: num(fib),
               sug: num(sug),
               defaultGrams: Math.max(5, Math.min(2000, Math.round(num(defaultGrams)) || 100)),
+              pieceGrams: Math.max(0, Math.min(2000, Math.round(num(pieceGrams)) || 0)),
               createdAt: Date.now(),
             },
             ...state.items,
@@ -52,6 +54,7 @@ export const useUserFoodsStore = create(
                   fib: num(data.fib),
                   sug: num(data.sug),
                   defaultGrams: Math.max(5, Math.min(2000, Math.round(num(data.defaultGrams)) || 100)),
+                  pieceGrams: Math.max(0, Math.min(2000, Math.round(num(data.pieceGrams)) || 0)),
                 }
               : it
           ),

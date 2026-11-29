@@ -66,7 +66,7 @@ import { GradientTile } from '../ui/GradientTile'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useGoalsStore } from '@/store/useGoalsStore'
 import { MEALS, customMealCard, getMeal } from '@/lib/data/meals'
-import { dishesWord, formatNum } from '@/lib/format'
+import { dishesWord, formatNum, portionLabel } from '@/lib/format'
 import { tapGuard } from '@/lib/tap-guard'
 import { animateExpandCollapse } from '@/lib/anim'
 import { targetsFromKcal } from '@/lib/data/goals'
@@ -165,7 +165,8 @@ function DishRow({ mealId, mealName, entry, onEdit }) {
           maxFontSizeMultiplier={MAX}
           className="font-sans text-[13.5px] text-bear-sub2"
         >
-          {`${entry.grams > 0 ? `${entry.grams} г · ` : ''}${formatNum(entry.kcal)} ккал${
+          {/* штучные записи: «2 яйца · 110 г · 171 ккал» (штучный учёт) */}
+          {`${portionLabel(entry) ? `${portionLabel(entry)} · ` : ''}${formatNum(entry.kcal)} ккал${
             entry.time ? ` · ${entry.time}` : ''
           }`}
         </Text>

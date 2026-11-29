@@ -72,7 +72,9 @@ export const useFoodStore = create(
       // досчитываем вчерашние калории в дневную историю, иначе календарь,
       // сводка дня и отчёты покажут старую сумму до следующей полуночи.
       // Возвращает созданную запись — тостам удобно предлагать «Отменить»
-      addEntry: (mealId, { food, grams, kcal, desc, note }, dayOff = 0) => {
+      // pieceGrams/pieces/pw — штучный учёт (просьба Кати 29.11): запись
+      // хранит «2 яйца» — дневник и повтор из истории показывают штуки
+      addEntry: (mealId, { food, grams, kcal, desc, note, pieceGrams, pieces, pw }, dayOff = 0) => {
         const time = nowTime()
         const bju = bjuForPortion(food, grams)
         const entry = {
@@ -80,6 +82,10 @@ export const useFoodStore = create(
           grams, kcal, ...bju, mk: food.mk, time,
           desc: String(desc || '').trim(),
           note: String(note || '').trim().slice(0, 200),
+          // штуки пишем только целые: pieceGrams > 0 и pieces >= 1
+          ...(Number(pieceGrams) > 0 && Number(pieces) >= 1
+            ? { pieceGrams: Number(pieceGrams), pieces: Math.round(Number(pieces)), pw }
+            : {}),
         }
         if (dayOff) {
           const d = new Date()

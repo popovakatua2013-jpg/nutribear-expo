@@ -13,7 +13,7 @@ import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from 'lucide-react-native'
 import { MEALS, customMealCard } from '@/lib/data/meals'
-import { dishesWord, formatNum } from '@/lib/format'
+import { dishesWord, formatNum, portionLabel } from '@/lib/format'
 import { animateExpandCollapse } from '@/lib/anim'
 import { dayBju, totalConsumed } from '@/lib/data/diary'
 import { bjuLine } from '@/lib/data/bju'
@@ -37,7 +37,8 @@ function EntryRow({ mealId, mealName, entry, onEdit }) {
           {entry.name}
         </Text>
         <Text className="font-sans text-[15px] text-bear-sub2">
-          {`${entry.grams > 0 ? `${entry.grams} г · ` : ''}${formatNum(entry.kcal)} · ${bjuLine(entry)}${
+          {/* штучные записи: «2 яйца · 110 г» (штучный учёт) */}
+          {`${portionLabel(entry) ? `${portionLabel(entry)} · ` : ''}${formatNum(entry.kcal)} · ${bjuLine(entry)}${
             entry.time ? ` · ${entry.time}` : ''
           }`}
         </Text>

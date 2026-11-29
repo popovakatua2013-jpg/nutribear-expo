@@ -65,6 +65,7 @@ export function BaseMode({ mealId, onPick }) {
           fib: f.fib,
           sug: f.sug,
           defaultGrams: f.defaultGrams,
+          pieceGrams: f.pieceGrams, // граммы одной штуки — поштучный учёт
           source: 'user',
           sub: 'мой продукт',
         })),

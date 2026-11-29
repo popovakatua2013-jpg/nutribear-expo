@@ -8,7 +8,8 @@ import { useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { ChevronLeft, MessageSquare, Pencil, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { kcalForPortion } from '@/lib/data/foods'
+import { kcalForPortion, exactPieces } from '@/lib/data/foods'
+import { piecesFor, pieceWord } from '@/lib/data/pieces'
 import { buildFood } from '@/lib/data/pick'
 import { bjuForPortion, bjuLine } from '@/lib/data/bju'
 import { formatNum } from '@/lib/format'
@@ -53,6 +54,12 @@ export function SelectedFood({ mealId, meal, item, dayOff = 0, onDayOffChange, o
   const gramsNum = Math.max(1, Math.min(2000, Math.round(Number(grams) || 0)))
   const previewKcal = kcalForPortion(food, gramsNum)
   const previewBju = bjuForPortion(food, gramsNum)
+  // Штучный учёт (просьба Кати 29.11): сколько ЦЕЛЫХ штук в порции
+  // (яйцо 55 г → 110 г = 2 яйца; 100 г = некратно — штук не пишем).
+  // pieceGrams/pw пишутся в запись — дневник покажет «2 яйца · 110 г»,
+  // повтор из истории и правка веса их сохранят
+  const piece = piecesFor(food)
+  const piecesNum = piece ? exactPieces({ pieceGrams: piece.grams }, gramsNum) : 0
 
   // Применяем правки из окна «Исправить блюдо» — предпросмотр пересчитается сам
   function applyEdit(next) {
@@ -78,10 +85,23 @@ export function SelectedFood({ mealId, meal, item, dayOff = 0, onDayOffChange, o
 
   function handleAdd() {
     addOnce(() => {
-      addEntry(mealId, { food, grams: gramsNum, kcal: previewKcal, desc: eff.desc, note }, dayOff)
+      addEntry(
+        mealId,
+        {
+          food,
+          grams: gramsNum,
+          kcal: previewKcal,
+          desc: eff.desc,
+          note,
+          ...(piecesNum > 0 && piece
+            ? { pieceGrams: piece.grams, pieces: piecesNum, pw: piece.w }
+            : {}),
+        },
+        dayOff
+      )
       toast({
         title: `${food.name} — в «${meal.name}»`,
-        description: `${gramsNum} г · ≈${formatNum(previewKcal)} ккал · ${bjuLine(
+        description: `${piecesNum > 0 && piece ? `${piecesNum} ${pieceWord(piecesNum, piece.w)} · ` : ''}${gramsNum} г · ≈${formatNum(previewKcal)} ккал · ${bjuLine(
           previewBju
         )}${dayOff ? ' · записано за вчера' : ''}`,
       })

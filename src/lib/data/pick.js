@@ -127,6 +127,7 @@ export function buildFood(item) {
     ...micros,
     mk,
     defaultGrams: item.defaultGrams || 100,
+    pieceGrams: Number(item.pieceGrams) > 0 ? Number(item.pieceGrams) : undefined,
     tags: [],
     source: item.source || 'ext',
   }

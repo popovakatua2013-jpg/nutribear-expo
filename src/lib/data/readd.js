@@ -41,8 +41,10 @@ export function foodFromRow(row) {
 // Добавить запись (из журнала/комбо) в приём пищи с той же граммовкой.
 // dayOff — «за какой день» (0 = сегодня, 1 = вчера), пробрасывается в стор.
 // Комментарий (note) переносится: «Овсянка на воде» записывается снова
-// со своим примечанием. Возвращает созданную запись (с её id) — чтобы
-// тост мог предложить «Отменить» и убрать только что добавленное.
+// со своим примечанием. Штуки (pieceGrams/pieces/pw — штучный учёт)
+// тоже переносятся: «2 яйца» из истории записывается снова как «2 яйца».
+// Возвращает созданную запись (с её id) — чтобы тост мог предложить
+// «Отменить» и убрать только что добавленное.
 export function readdRow(addEntry, mealId, row, dayOff = 0) {
   return addEntry(
     mealId,
@@ -52,6 +54,9 @@ export function readdRow(addEntry, mealId, row, dayOff = 0) {
       kcal: Math.max(1, Math.round(row.kcal || 0)),
       desc: row.desc,
       note: row.note,
+      pieceGrams: row.pieceGrams,
+      pieces: row.pieces,
+      pw: row.pw,
     },
     dayOff
   )

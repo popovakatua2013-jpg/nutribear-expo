@@ -16,7 +16,7 @@ import { useToast } from '@/components/ui/Toast'
 import { MEALS } from '@/lib/data/meals'
 import { readdRow } from '@/lib/data/readd'
 import { tapGuard } from '@/lib/tap-guard'
-import { formatNum } from '@/lib/format'
+import { formatNum, portionLabel } from '@/lib/format'
 import { buildCsv, shareCsv } from '@/lib/data/diary-export'
 import {
   historyCutoffKey,
@@ -81,7 +81,7 @@ export function HistoryModal({ visible, onClose }) {
       readdRow(addEntry, meal.id, row)
       toast({
         title: `${row.name} — в «${meal.name}»`,
-        description: `${row.grams > 0 ? `${row.grams} г · ` : ''}≈${formatNum(row.kcal)} ккал`,
+        description: `${portionLabel(row) ? `${portionLabel(row)} · ` : ''}≈${formatNum(row.kcal)} ккал`,
       })
       setReAddId(null)
     })
@@ -272,7 +272,8 @@ export function HistoryModal({ visible, onClose }) {
                               {r.name}
                             </Text>
                             <Text numberOfLines={1} className="font-sans text-[15px] text-bear-sub2">
-                              {`${r.mealName} · ${r.grams} г · ${formatNum(r.kcal)} ккал${
+                              {/* штучные записи: «2 яйца · 110 г» (штучный учёт) */}
+                              {`${r.mealName} · ${portionLabel(r) ? `${portionLabel(r)} · ` : ''}${formatNum(r.kcal)} ккал${
                                 r.time ? ` · ${r.time}` : ''
                               }${r.note ? ` · 📝 ${r.note}` : ''}`}
                             </Text>

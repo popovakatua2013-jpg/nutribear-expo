@@ -61,17 +61,19 @@ const BASE_FOODS = [
   { id: 'veggie-omelet', emoji: '🍳', name: 'Омлет с овощами', kcal: 120, p: 9, f: 7.6, c: 3.6, fib: 1.5, sug: 1.6, defaultGrams: 180, tags: ['dinner', 'breakfast'] },
 
   // ---------- Перекус / Полдник ----------
-  { id: 'banana', emoji: '🍌', name: 'Банан', kcal: 89, p: 1.1, f: 0.3, c: 21, fib: 2.6, sug: 12.2, defaultGrams: 120, tags: ['snack', 'breakfast'] },
-  { id: 'apple', emoji: '🍎', name: 'Яблоко', kcal: 52, p: 0.4, f: 0.4, c: 11.4, fib: 2.4, sug: 10.4, defaultGrams: 150, tags: ['snack'] },
-  { id: 'orange', emoji: '🍊', name: 'Апельсин', kcal: 43, p: 0.9, f: 0.2, c: 9.4, fib: 2.4, sug: 9.4, defaultGrams: 180, tags: ['snack'] },
+  { id: 'banana', emoji: '🍌', name: 'Банан', kcal: 89, p: 1.1, f: 0.3, c: 21, fib: 2.6, sug: 12.2, defaultGrams: 120, pieceGrams: 120, tags: ['snack', 'breakfast'] }, // 1 средний без кожуры ≈ 120 г
+  { id: 'apple', emoji: '🍎', name: 'Яблоко', kcal: 52, p: 0.4, f: 0.4, c: 11.4, fib: 2.4, sug: 10.4, defaultGrams: 150, pieceGrams: 150, tags: ['snack'] }, // 1 среднее ≈ 150 г
+  { id: 'orange', emoji: '🍊', name: 'Апельсин', kcal: 43, p: 0.9, f: 0.2, c: 9.4, fib: 2.4, sug: 9.4, defaultGrams: 180, pieceGrams: 180, tags: ['snack'] }, // 1 средний без кожуры ≈ 180 г
+  { id: 'fruit-cocoa-balls', emoji: '🟤', name: 'Фруктовые шарики в какао (шариковая пастила)', kcal: 224, p: 2.4, f: 0.15, c: 53.5, defaultGrams: 36, pieceGrams: 12, tags: ['snack', 'breakfast'] }, // 1 шарик ≈ 12 г ≈ 27 ккал
+  { id: 'quadrex-candy', emoji: '🍬', name: 'Конфеты QUADREX (КВАДРЕКС) глазированные', kcal: 537, p: 4.8, f: 33.6, c: 56.6, defaultGrams: 30, pieceGrams: 6, tags: ['snack'] }, // 1 конфета ≈ 6 г ≈ 32 ккал (данные Конфил)
   { id: 'blueberry', emoji: '🫐', name: 'Черника', kcal: 57, p: 0.7, f: 0.3, c: 12.9, fib: 2.4, sug: 10.0, defaultGrams: 100, tags: ['snack', 'breakfast'] },
   { id: 'walnuts', emoji: '🥜', name: 'Грецкие орехи', kcal: 654, p: 15.2, f: 62.5, c: 7, fib: 6.7, sug: 2.6, defaultGrams: 30, tags: ['snack'] },
   { id: 'almonds', emoji: '🌰', name: 'Миндаль', kcal: 579, p: 21.2, f: 45, c: 21.6, fib: 12.5, sug: 4.4, defaultGrams: 30, tags: ['snack'] },
-  { id: 'dark-chocolate', emoji: '🍫', name: 'Горький шоколад', kcal: 546, p: 7.8, f: 38.3, c: 36, fib: 11.0, sug: 24.0, defaultGrams: 25, tags: ['snack'] },
-  { id: 'dates', emoji: '🌴', name: 'Финики', kcal: 282, p: 2.5, f: 0.5, c: 69, fib: 8.0, sug: 63.0, defaultGrams: 40, tags: ['snack'] },
+  { id: 'dark-chocolate', emoji: '🍫', name: 'Горький шоколад', kcal: 546, p: 7.8, f: 38.3, c: 36, fib: 11.0, sug: 24.0, defaultGrams: 25, pieceGrams: 6, tags: ['snack'] }, // 1 долька ≈ 6 г ≈ 33 ккал
+  { id: 'dates', emoji: '🌴', name: 'Финики', kcal: 282, p: 2.5, f: 0.5, c: 69, fib: 8.0, sug: 63.0, defaultGrams: 40, pieceGrams: 22, tags: ['snack'] }, // 1 финик без косточки ≈ 22 г
   { id: 'berry-smoothie', emoji: '🥤', name: 'Смузи ягодный', kcal: 60, p: 1.5, f: 1.2, c: 11.4, fib: 1.9, sug: 9.2, defaultGrams: 250, tags: ['snack', 'breakfast'] },
   { id: 'cottage-berries', emoji: '🍓', name: 'Творог с ягодами', kcal: 105, p: 12, f: 2.5, c: 9, fib: 0.9, sug: 5.2, defaultGrams: 150, tags: ['snack', 'breakfast', 'dinner'] },
-  { id: 'protein-bar', emoji: '🍫', name: 'Протеиновый батончик', kcal: 350, p: 30, f: 9.5, c: 38, fib: 3.5, sug: 15.0, defaultGrams: 60, tags: ['snack'] },
+  { id: 'protein-bar', emoji: '🍫', name: 'Протеиновый батончик', kcal: 350, p: 30, f: 9.5, c: 38, fib: 3.5, sug: 15.0, defaultGrams: 60, pieceGrams: 60, tags: ['snack'] }, // 1 батончик ≈ 60 г
   { id: 'hummus-carrot', emoji: '🥕', name: 'Хумус с морковью', kcal: 166, p: 6, f: 9.5, c: 15, fib: 4.6, sug: 2.6, defaultGrams: 120, tags: ['snack'] },
 ]
 
@@ -147,8 +149,22 @@ export const FOODS = [
 // Быстрый выбор граммовки в модалке добавления
 export const QUICK_GRAMS = [50, 100, 150, 200, 250]
 
+// Быстрый выбор «штучно»: 1/2/3/5 штук — кнопки в пикере граммовки
+export const PIECE_COUNTS = [1, 2, 3, 5]
+
 // kcal для указанной порции (граммы)
 export function kcalForPortion(food, grams) {
   if (!food) return 0
   return Math.round((food.kcal * grams) / 100)
+}
+
+// Сколько ЦЕЛЫХ штук в порции: 110 г яйца (55 г/шт) → 2,
+// а 100 г → 0 (не кратна штуке — не показываем «шт», чтобы не врать).
+// Допуск 6% — на округление ккал и ручной ввод (58 г для яйца — тоже 1 шт)
+export function exactPieces(food, grams) {
+  if (!food?.pieceGrams || !grams) return 0
+  const n = grams / food.pieceGrams
+  const whole = Math.round(n)
+  if (whole < 1 || Math.abs(n - whole) > 0.06) return 0
+  return whole
 }

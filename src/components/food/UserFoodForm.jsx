@@ -1,6 +1,8 @@
 // Форма своего продукта: название, ккал и БЖУ на 100 г, клетчатка/сахар,
-// обычная порция. Создаётся в окне «База продуктов», сохраняется навсегда
-// (AsyncStorage) и участвует в поиске наравне со встроенной базой.
+// обычная порция, вес одной штуки (для поштучного учёта — просьба Кати
+// 29.11: «везде где можно добавь поштучно»). Создаётся в окне «База
+// продуктов», сохраняется навсегда (AsyncStorage) и участвует в поиске
+// наравне со встроенной базой.
 // Эмодзи-картинки продуктов убраны (отзыв Кати 21.11: «не нужны иконки
 // нигде») — в данных остаётся нейтральный «⭐», старые записи с эмодзи
 // совместимы: они просто нигде не показываются.
@@ -46,6 +48,10 @@ export function UserFoodForm({ open, onClose, initial }) {
   const [fib, setFib] = useState(initial ? String(initial.fib ?? 0) : '')
   const [sug, setSug] = useState(initial ? String(initial.sug ?? 0) : '')
   const [grams, setGrams] = useState(String(initial?.defaultGrams ?? 100))
+  // Вес одной штуки (необязательно): «1 конфета = 6 г» — пилюли «1/2/3/5 шт»
+  const [pieceGrams, setPieceGrams] = useState(
+    initial?.pieceGrams > 0 ? String(initial.pieceGrams) : ''
+  )
 
   function doSave(kcalN) {
     const data = {
@@ -58,6 +64,8 @@ export function UserFoodForm({ open, onClose, initial }) {
       fib: parseNum(fib, 0, 0, 50),
       sug: parseNum(sug, 0, 0, 100),
       defaultGrams: parseNum(grams, 100, 5, 2000),
+      // пустое поле или 0 = продукт не штучный (пилюли штук не показываем)
+      pieceGrams: parseNum(pieceGrams, 0, 0, 2000),
     }
     if (initial?.id) {
       updateUserFood(initial.id, data)
@@ -236,6 +244,27 @@ export function UserFoodForm({ open, onClose, initial }) {
               />
               <Text className="shrink-0 font-sans text-[19px] text-bear-sub">г</Text>
             </View>
+
+            {/* Вес одной штуки — для поштучного учёта («съела 3 конфеты») */}
+            <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
+              Вес 1 штуки (необязательно)
+            </Text>
+            <View className="mt-1.5 flex-row items-center gap-2">
+              <TextInput
+                value={pieceGrams}
+                onChangeText={setPieceGrams}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder="6"
+                placeholderTextColor={themeColors.dim}
+                accessibilityLabel="Вес одной штуки в граммах"
+                className={field}
+              />
+              <Text className="shrink-0 font-sans text-[19px] text-bear-sub">г</Text>
+            </View>
+            <Text className="mt-1.5 text-center font-sans text-[12.5px] text-bear-sub">
+              Появятся кнопки «1/2/3/5 шт» — поштучный учёт, как для яиц и бананов
+            </Text>
 
             <Pressable
               onPress={save}

@@ -18,6 +18,7 @@ export function toBuildItem(f) {
     vitc: f.vitc,
     vita: f.vita,
     defaultGrams: f.defaultGrams,
+    pieceGrams: f.pieceGrams, // граммы одной штуки — для поштучного выбора
     source: 'local',
   }
 }

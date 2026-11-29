@@ -67,7 +67,7 @@ import { dayKeyOf } from '@/store/useHistoryStore'
 import { getMeal } from '@/lib/data/meals'
 import { readdRow } from '@/lib/data/readd'
 import { tapGuard } from '@/lib/tap-guard'
-import { dishesWord, formatNum } from '@/lib/format'
+import { dishesWord, formatNum, portionLabel } from '@/lib/format'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -246,7 +246,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
       readdRow(addEntry, mealId, row, dayOff)
       toast({
         title: `${row.name} — в «${mealName}»`,
-        description: `${row.grams > 0 ? `${row.grams} г · ` : ''}≈${formatNum(row.kcal)} ккал${
+        description: `${portionLabel(row) ? `${portionLabel(row)} · ` : ''}≈${formatNum(row.kcal)} ккал${
           dayOff ? ' · записано за вчера' : ''
         }`,
       })
@@ -633,7 +633,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
                           maxFontSizeMultiplier={1.2}
                           className="font-sans text-[13px] text-bear-sub2"
                         >
-                          {`${row.grams > 0 ? `${row.grams} г · ` : ''}${formatNum(row.kcal)} ккал`}
+                          {`${portionLabel(row) ? `${portionLabel(row)} · ` : ''}${formatNum(row.kcal)} ккал`}
                         </Text>
                       </View>
                       <View className="shrink-0 rounded-full bg-bear-accentStrong px-3 py-1">
@@ -722,7 +722,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
                               className="font-sans text-[13px] text-bear-sub2"
                             >
                               {`${getMeal(row.mealId, customMeals).name} · ${
-                                row.grams > 0 ? `${row.grams} г · ` : ''
+                                portionLabel(row) ? `${portionLabel(row)} · ` : ''
                               }${formatNum(row.kcal)} ккал`}
                             </Text>
                           </View>

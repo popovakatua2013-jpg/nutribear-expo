@@ -21,7 +21,10 @@ export function dayBju(entries) {
 
 // Новая граммовка записи: ккал, БЖУ, клетчатка/сахар и витамины/
 // минералы пересчитываются пропорционально. Возвращает исходный объект
-// без изменений, если это другая запись (или запись без граммовки)
+// без изменений, если это другая запись (или запись без граммовки).
+// Штуки (pieceGrams/pieces — штучный учёт) тоже пересчитываются:
+// 2 яйца по 55 г → 165 г = 3 яйца; при некратном весе остаётся
+// ближайшее целое (порцию пользователь поправил — штук отражаем как есть)
 export function rescaleEntry(entry, entryId, newGrams) {
   if (entry.id !== entryId || !entry.grams) return entry
   const k = newGrams / entry.grams
@@ -40,5 +43,8 @@ export function rescaleEntry(entry, entryId, newGrams) {
     mg: round1((entry.mg || 0) * k),
     vitc: round1((entry.vitc || 0) * k),
     vita: round1((entry.vita || 0) * k),
+    ...(Number(entry.pieceGrams) > 0
+      ? { pieces: Math.max(1, Math.round(newGrams / entry.pieceGrams)) }
+      : {}),
   }
 }

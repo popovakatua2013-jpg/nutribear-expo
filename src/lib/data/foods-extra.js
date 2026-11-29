@@ -31,7 +31,8 @@ export const EXTRA_FOODS = [
   { id: 'milk', emoji: '🥛', name: 'Молоко 2.5%', kcal: 52, p: 2.8, f: 2.5, c: 4.8, fib: 0.0, sug: 4.8, defaultGrams: 250, tags: ['breakfast', 'snack'] },
   { id: 'hard-cheese', emoji: '🧀', name: 'Сыр твёрдый', kcal: 356, p: 25, f: 28, c: 2, fib: 0.0, sug: 0.5, defaultGrams: 40, tags: ['breakfast', 'snack'] },
   { id: 'mozzarella', emoji: '🧀', name: 'Моцарелла', kcal: 280, p: 22, f: 20, c: 2.2, fib: 0.0, sug: 1.0, defaultGrams: 60, tags: ['lunch', 'dinner'] },
-  { id: 'boiled-egg', emoji: '🥚', name: 'Яйцо варёное', kcal: 155, p: 12.7, f: 11.2, c: 0.7, fib: 0.0, sug: 0.4, defaultGrams: 55, tags: ['breakfast', 'snack'] },
+  { id: 'boiled-egg', emoji: '🥚', name: 'Яйцо варёное', kcal: 155, p: 12.7, f: 11.2, c: 0.7, fib: 0.0, sug: 0.4, defaultGrams: 55, tags: ['breakfast', 'snack'] }, // С1 среднее ≈ 55 г без скорлупы
+  { id: 'boiled-egg-c0', emoji: '🥚', name: 'Яйцо С0 варёное (отборное)', kcal: 155, p: 12.7, f: 11.2, c: 0.7, fib: 0.0, sug: 0.4, defaultGrams: 65, tags: ['breakfast', 'snack'] }, // С0 ≈ 65 г без скорлупы ≈ 101 ккал — просьба Кати 29.11
 
   // Выпечка и фастфуд
   { id: 'bread-rye', emoji: '🍞', name: 'Хлеб ржаной', kcal: 217, p: 6.6, f: 1.2, c: 44, fib: 5.8, sug: 1.2, defaultGrams: 40, tags: ['breakfast', 'lunch'] },

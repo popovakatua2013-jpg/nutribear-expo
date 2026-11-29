@@ -1,8 +1,21 @@
 // Форматирование чисел и дат (русская локаль)
 
+import { pieceWord } from './data/pieces'
+
 // 2180 -> «2 180»
 export function formatNum(n) {
   return Math.round(n || 0).toLocaleString('ru-RU')
+}
+
+// Подпись порции записи дневника: «2 яйца · 110 г» у штучных
+// (pieceGrams/pieces/pw пишет SelectedFood при добавлении),
+// «110 г» у обычных, «» у записей без веса («Только калории»)
+export function portionLabel(entry) {
+  const g = Math.round(Number(entry?.grams) || 0)
+  if (Number(entry?.pieces) > 0 && g > 0) {
+    return `${entry.pieces} ${pieceWord(entry.pieces, entry.pw)} · ${g}\u00A0г`
+  }
+  return g > 0 ? `${g}\u00A0г` : ''
 }
 
 // Подпись даты: «Сегодня, 22 октября»

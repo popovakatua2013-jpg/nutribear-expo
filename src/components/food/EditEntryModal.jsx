@@ -14,7 +14,8 @@ import {
   View,
 } from 'react-native'
 import { Pencil, X } from 'lucide-react-native'
-import { QUICK_GRAMS } from '@/lib/data/foods'
+import { QUICK_GRAMS, PIECE_COUNTS, exactPieces } from '@/lib/data/foods'
+import { pieceWord } from '@/lib/data/pieces'
 import { round1 } from '@/lib/data/bju'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useToast } from '../ui/Toast'
@@ -60,6 +61,10 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
   if (!entry) return null
 
   const gramsN = Math.max(1, Math.min(2000, Math.round(Number(String(grams).replace(',', '.')) || 0)))
+  // Штучный учёт (просьба Кати 29.11): у записи с известным весом штуки —
+  // пилюли «1 яйцо / 2 яйца…» и синхронизация штук с граммовкой при сохранении
+  const pieceGrams = Number(entry.pieceGrams) > 0 ? Number(entry.pieceGrams) : 0
+  const pw = entry.pw || ['шт', 'шт', 'шт']
 
   // Пропорциональный пересчёт от исходной записи (как в дневнике)
   function changeGrams(text) {
@@ -104,10 +109,19 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
       desc: desc.trim(),
       note: note.trim().slice(0, 200),
     }
+    // Штуки держим синхронно с весом: 110 г яйца = 2 яйца,
+    // некратный вес — ближайшее целое (порцию правят руками —
+    // штуки отражаем как подсчиталось; 0 = штук не показываем)
+    if (pieceGrams > 0) {
+      const n = exactPieces({ pieceGrams }, gramsN)
+      next.pieceGrams = pieceGrams
+      next.pw = pw
+      next.pieces = n > 0 ? n : Math.max(1, Math.round(gramsN / pieceGrams))
+    }
     updateEntry(mealId, entry.id, next)
     toast({
       title: '✏️ Запись обновлена',
-      description: `${next.name}: ${next.grams} г · ${next.kcal} ккал · Б ${next.p} · Ж ${next.f} · У ${next.c}${next.note ? ' · 📝' : ''}`,
+      description: `${next.name}: ${next.pieces > 0 ? `${next.pieces} ${pieceWord(next.pieces, pw)} · ` : ''}${next.grams} г · ${next.kcal} ккал · Б ${next.p} · Ж ${next.f} · У ${next.c}${next.note ? ' · 📝' : ''}`,
     })
     onClose()
   }
@@ -216,6 +230,33 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
                 </Pressable>
               ))}
             </View>
+
+            {/* Пилюли штук — у штучных записей (яйцо, банан, конфеты…) */}
+            {pieceGrams > 0 && (
+              <View className="mt-2 flex-row flex-wrap gap-1.5">
+                {PIECE_COUNTS.map((n) => {
+                  const g = pieceGrams * n
+                  const label = `${n} ${pieceWord(n, pw)}`
+                  return (
+                    <Pressable
+                      key={n}
+                      onPress={() => changeGrams(String(g))}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${label} — примерно ${g} граммов`}
+                      className={`rounded-full px-3 py-1.5 ${gramsN === g ? '' : 'bg-bear-overlay'}`}
+                      style={gramsN === g ? { backgroundColor: themeColors.accent } : null}
+                    >
+                      <Text
+                        className={`font-semibold text-[16px] ${gramsN === g ? '' : 'text-bear-sub'}`}
+                        style={{ color: gramsN === g ? themeColors.accentOn : undefined }}
+                      >
+                        {label}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+            )}
 
             {/* Итого за порцию: калории */}
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
