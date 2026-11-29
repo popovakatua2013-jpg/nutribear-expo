@@ -1,0 +1,161 @@
+name: Build IPA (TestFlight)
+
+# Сборка IPA для iPhone-тестирования через TestFlight (просьба Кати
+# 29.11 — «сделай тоже чтобы друзья могли тестировать на айфон»).
+#
+# Работает через EAS Build: сама сборка идёт в облаке Expo, поэтому
+# Mac-раннер не нужен. Ключ App Store Connect API (секреты ASC_*) даёт
+# EAS право самому создать сертификаты и профиль — вручную ничего
+# подписывать не надо. Готовая сборка автоматически уходит в TestFlight.
+#
+# Два способа запустить (как у APK-сборки):
+#   1. workflow_dispatch — кнопка «Run workflow» в Actions;
+#   2. пуш изменения файла .github/build-ipa-trigger (у личного токена
+#      владельца есть право push, но нет права Actions:write).
+#
+# ЧТО НУЖНО ОДИН РАЗ ДО ПЕРВОЙ РЕАЛЬНОЙ СБОРКИ — полная пошаговая
+# инструкция в docs/testflight.md: аккаунт Expo + токен EXPO_TOKEN,
+# Apple Developer Program, ключ App Store Connect API, запись
+# приложения, «eas init», 5 секретов GitHub. Пока их нет — прогон
+# завершается зелёным чек-листом «что сделать» (см. Step Summary),
+# сборка не запускается и ничего не ломает.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/build-ipa-trigger'
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Единая аутентификация EAS CLI на CI (docs.expo.dev/accounts/programmatic-access)
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # Ключ App Store Connect API — EAS сам создаёт сертификаты и
+      # профиль (headless credentials management)
+      EXPO_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      EXPO_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      EXPO_ASC_API_KEY_PATH: ${{ github.workspace }}/AuthKey.p8
+      EXPO_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # У Кати личный аккаунт — INDIVIDUAL; если станет корпоративным,
+      # задать секрет APPLE_TEAM_TYPE (COMPANY_OR_ORGANIZATION / IN_HOUSE)
+      EXPO_APPLE_TEAM_TYPE: ${{ secrets.APPLE_TEAM_TYPE || 'INDIVIDUAL' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Гейт настройки: без секретов и projectId собрать нельзя. Вместо
+      # красного падения — зелёный прогон с чек-листом в Step Summary
+      # (паттерн «Check AI proxy secret» из build-apk.yml: красный шаг
+      # не нужен, но предупреждение должно быть заметным)
+      - name: Проверка настройки
+        id: check
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          MISSING=""
+          [ -z "$EXPO_TOKEN" ] && MISSING="$MISSING|EXPO_TOKEN (токен expo.dev)"
+          [ -z "$EXPO_ASC_KEY_ID" ] && MISSING="$MISSING|ASC_KEY_ID"
+          [ -z "$EXPO_ASC_ISSUER_ID" ] && MISSING="$MISSING|ASC_ISSUER_ID"
+          [ -z "$ASC_KEY_P8" ] && MISSING="$MISSING|ASC_KEY_P8 (p8-файл в base64)"
+          [ -z "$EXPO_APPLE_TEAM_ID" ] && MISSING="$MISSING|APPLE_TEAM_ID"
+          PROJECT_ID=$(node -p "require('./app.json').expo.extra?.eas?.projectId ?? ''")
+          if [ -z "$PROJECT_ID" ]; then
+            MISSING="$MISSING|projectId — один раз выполнить «npx eas-cli login» и «npx eas-cli init» в папке проекта и закоммитить изменение app.json"
+          fi
+          if [ -n "$MISSING" ]; then
+            LIST=$(echo "$MISSING" | tr '|' '\n' | sed '/^$/d; s/^/— /')
+            {
+              echo "## 🛠 Сборка IPA не запускалась — сначала настройка"
+              echo ""
+              echo "Не хватает:"
+              echo ""
+              echo "$LIST"
+              echo ""
+              echo "Полная инструкция с кликами — файл **docs/testflight.md** в репозитории."
+              echo ""
+              echo "### Коротко, по порядку"
+              echo ""
+              echo "1. **Аккаунт Expo** (бесплатно): регистрация на expo.dev → Account settings → Access Tokens → Create token → значение в секрет EXPO_TOKEN"
+              echo "2. **Apple Developer Program** (99 USD/год; российской картой оплатить нельзя — нужен зарубежный способ оплаты). После приёма: Membership details → записать **Team ID**"
+              echo "3. **Ключ App Store Connect API**: App Store Connect → Users and Access → Integrations → App Store Connect API → Generate API Key (роль **App Manager**) → скачать .p8 → Key ID и Issuer ID записать"
+              echo "4. **Запись приложения**: App Store Connect → Apps → + → New App (iOS, «NutriBear», bundle **com.nutribear.app**, SKU nutribear)"
+              echo "5. **Секреты GitHub**: Settings → Secrets and variables → Actions → New repository secret — EXPO_TOKEN, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (.p8 в base64: base64 -w0 AuthKey_XXX.p8), APPLE_TEAM_ID"
+              echo "6. **eas init** (один раз): в папке проекта \`npx eas-cli login\`, \`npx eas-cli init\` — в app.json появится projectId, закоммитить его"
+              echo "7. Перезапустить этот workflow (или пушнуть триггер) — прогон пойдёт дальше автоматически"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Не хватает: $MISSING"
+            exit 0
+          fi
+          echo "OK: секреты и projectId на месте — собираем"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      # Ключ .p8 приходит секретом в base64 (многострочный файл в секрете
+      # хранить неудобно) — декодируем в файл, путь уже в EXPO_ASC_API_KEY_PATH
+      - name: Декодировать ключ App Store Connect
+        if: steps.check.outputs.ready == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          echo "$ASC_KEY_P8" | base64 -d > "$EXPO_ASC_API_KEY_PATH"
+          echo "Ключ записан в $EXPO_ASC_API_KEY_PATH"
+
+      # Секреты нельзя коммитить в eas.json (он в репозитории) — вписываем
+      # их в копию конфига только на время прогона; ветка не меняется
+      - name: Вписать ключ ASC в конфиг submit
+        if: steps.check.outputs.ready == 'true'
+        env:
+          P8_PATH: ${{ github.workspace }}/AuthKey.p8
+        run: |
+          node -e '
+            const fs = require("fs");
+            const e = JSON.parse(fs.readFileSync("eas.json", "utf8"));
+            e.submit = e.submit || {};
+            e.submit.production = e.submit.production || {};
+            e.submit.production.ios = {
+              ascApiKeyPath: process.env.P8_PATH,
+              ascApiKeyIssuerId: process.env.EXPO_ASC_ISSUER_ID,
+              ascApiKeyId: process.env.EXPO_ASC_KEY_ID,
+            };
+            fs.writeFileSync("eas.json", JSON.stringify(e, null, 2) + "\n");
+            console.log("eas.json → submit.production.ios: ключ ASC вписан (только в копии прогона)");
+          '
+
+      # Сборка в облаке EAS: --wait держит прогон до готовности.
+      # versionCode/buildNumber наращиваются автоматически (remote version
+      # source в eas.json) — каждая загрузка в TestFlight с новым номером
+      - name: Сборка IPA в EAS
+        if: steps.check.outputs.ready == 'true'
+        run: npx eas-cli@latest build --platform ios --profile production --non-interactive --wait
+
+      # Готовый IPA сразу в TestFlight (обработка у Apple ~10–15 минут)
+      - name: Публикация в TestFlight
+        if: steps.check.outputs.ready == 'true'
+        run: npx eas-cli@latest submit --platform ios --latest --profile production --non-interactive
+
+      - name: Итог
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          {
+            echo "## ✅ NutriBear ${VERSION} ушла в TestFlight"
+            echo ""
+            echo "Apple обрабатывает сборку ~10–15 минут — она появится в [App Store Connect](https://appstoreconnect.apple.com) → TestFlight → iOS."
+            echo ""
+            echo "**Раздать друзьям:** TestFlight → выбранная сборка → Groups → группа «Друзья» → Public Link (подробности в docs/testflight.md)."
+            echo ""
+            echo "История сборок: [expo.dev → Builds](https://expo.dev/accounts)."
+          } >> "$GITHUB_STEP_SUMMARY"
