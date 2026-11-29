@@ -11,13 +11,16 @@ IPA один раз, друзья ставят приложение **TestFlight
 
 ---
 
-## Шаг 1. Аккаунт Expo (бесплатно, 5 минут)
+## Шаг 1. Токен Expo (5 минут)
 
-1. Зайдите на [expo.dev](https://expo.dev) → **Sign up** (почта + пароль).
-2. Подтвердите почту.
-3. Создайте токен для сборок: [expo.dev → Account settings → Access Tokens](https://expo.dev/accounts/settings) → **Create token** → имя `github-ci` → скопируйте токен (показывается один раз!).
+Аккаунт Expo **уже есть** — `popova_k` (им через собирались старые APK/AAB),
+проект уже связан (projectId `ad86fadf…` вписан в `app.json`). Нужно одно:
 
-Понадобится для секрета **EXPO_TOKEN** (шаг 5) и для команды `eas init` (шаг 4).
+1. Зайдите на [expo.dev](https://expo.dev) под аккаунтом `popova_k`.
+2. **Account settings → Access Tokens → Create token** → имя `github-ci` →
+   скопируйте токен (показывается один раз!).
+
+Понадобится для секрета **EXPO_TOKEN** (шаг 5).
 
 ## Шаг 2. Apple Developer Program (99 USD/год)
 
@@ -78,17 +81,29 @@ base64 -w0 AuthKey_XXXXXXXXXX.p8
 (скопируйте всю длинную строку целиком). Если нет терминала — попросите
 агента: он подготовит строку из файла, который вы пришлёте.
 
-## Шаг 6. Связать проект с Expo (`eas init`, один раз)
+## Шаг 6. Секреты ИИ в EAS (рекомендуется, 2 минуты)
 
-На компьютере в папке проекта:
+Связка проекта с Expo уже сделана (`eas init` выполнен ранее, projectId
+в `app.json`) — отдельного шага не нужно.
+
+Чтобы ИИ-функции (фото/голос/чат) работали и в iPhone-сборке, у проекта
+в EAS должны быть секреты (как NB_PROXY_SECRET у APK-сборки). На
+компьютере в папке проекта:
 
 ```bash
-npx eas-cli login    # почта/пароль от Expo-аккаунта из шага 1
-npx eas-cli init     # выбрать аккаунт, имя проекта — nutribear
+npx eas-cli login
+npx eas-cli secret:list
 ```
 
-После `init` в `app.json` появится `expo.extra.eas.projectId` — закоммитьте
-и запушьте это изменение (или попросите агента).
+Если списка нет — создайте (значения те же, что в GitHub-секретах/`.env`):
+
+```bash
+npx eas-cli secret:create --name EXPO_PUBLIC_AI_PROXY_URL --value "https://nutribear-ai.popovakatua2013.workers.dev/v1"
+npx eas-cli secret:create --name EXPO_PUBLIC_AI_PROXY_SECRET --value "<тот же секрет, что в NB_PROXY_SECRET>"
+```
+
+Без этого шага приложение соберётся и поставится, но ИИ-функции будут
+отвечать «Сервис ИИ не принял эту сборку» — остальное работает как надо.
 
 ---
 
