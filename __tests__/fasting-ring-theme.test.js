@@ -30,15 +30,23 @@ const ringBlock = (src, anchor) => {
 describe('кольцо голодания — по теме, без оранжевого сверх цели', () => {
   const plan = read('src/components/planner/PlanScreen.jsx')
 
+  test('трек кольца виден на всех темах (просьба Кати 30.11: кольцо сливалось с карточкой)', () => {
+    // Трек — полупрозрачный текст темы, а не P.tile (тёмная плитка
+    // на тёмном градиенте карточки была почти невидима — «16/8» висело
+    // в пустоте на скрине Кати)
+    expect(plan).toContain('stroke={withAlpha(P.text, 0.14)}')
+    expect(plan.match(/stroke=\{P\.tile\} strokeWidth=\{stroke\} fill="none"/)).toBeNull()
+  })
+
   test('Ring умеет toneOver; по умолчанию (кольцо «Прогресса») сигнал перебора сохранён', () => {
     expect(plan.match(/function Ring\(\{[^}]*toneOver = true/)).not.toBeNull()
     // Оранжевый «сверх нормы» в Ring теперь только под toneOver
     expect(plan.match(/stroke=\{over && toneOver \? P\.orange/)).not.toBeNull()
-    // Кольцо «Прогресса» (size={44} в карусели — ужато по правке Кати
-    // 28.11 «блоки карусели вдвое ниже») не передаёт toneOver —
+    // Кольцо «Прогресса» (size={56} в карусели — правка Кати 30.11:
+    // «данные не читаются», кольца крупнее) не передаёт toneOver —
     // сигнал перебора калорий остаётся; анкор без привязки к отступам
     const progressRing = ringBlock(plan, plan.match(/<Ring\n\s+pct=\{kcalGoal/)[0])
-    expect(progressRing).toContain('size={44}')
+    expect(progressRing).toContain('size={56}')
     expect(progressRing).not.toContain('toneOver')
   })
 
@@ -46,9 +54,9 @@ describe('кольцо голодания — по теме, без оранже
     // Анкор без привязки к отступам — карусель «меню ↔ голодание»
     // (правка Кати 27.11) сменила вложенность блока
     const fastingRing = ringBlock(plan, plan.match(/<Ring\n\s+pct=\{fastPct\}/)[0])
-    // Правка Кати 28.11: «кольцо в интервальном питании выглядит
-    // несуразно» — 64/7 → 52/5, тоньше и соразмернее карточке
-    expect(fastingRing).toContain('size={52}')
+    // Правка Кати 30.11: «кольцо тоже [мелкое]» — 52/5 → 116/9,
+    // крупное кольцо в карточке во всю ширину
+    expect(fastingRing).toContain('size={116}')
     expect(fastingRing).toContain('toneOver={false}')
   })
 

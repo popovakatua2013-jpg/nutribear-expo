@@ -41,6 +41,9 @@ import {
   workoutPokeMessage,
   sleepPokeMessage,
 } from '@/lib/bearPhrases'
+import { THEMES, resolveThemeId, DEFAULT_THEME_ID } from '@/lib/themes'
+import { useUiPrefsStore } from '@/store/useUiPrefsStore'
+import { useProStore } from '@/store/useProStore'
 
 // Тихие часы для воды: напоминаем только с 8:00 до 23:00
 const QUIET_FROM = 8
@@ -100,6 +103,38 @@ export async function requestNotifPermission() {
   } catch {
     return false
   }
+}
+
+// ── Цвет уведомлений — по активной теме (просьба Кати 30.11: «уведомления
+// на лаймовой теме тёмно-синие из темы классика — нужно сделать по темам») ──
+// Акцентный цвет пушка (подсветка иконки и названия приложения в шторке)
+// раньше был один на всё приложение — #7B6CF6 из config-плагина
+// expo-notifications в app.json, то есть всегда «Классика». В SDK 58
+// setNotificationColorAsync удалён, но нативный сборщик контента читает
+// поле color из payload каждого уведомления (ArgumentsNotification
+// ContentBuilder.getColor → Color.parseColor), поэтому цвет активной
+// темы подставляется в content при планировании. Агент перепланирует
+// уведомления при запуске и смене настроек — после смены темы и
+// следующего планирования пушки приходят уже в цветах темы
+function activeAccent() {
+  try {
+    const themeId = useUiPrefsStore.getState().themeId
+    const pro = useProStore.getState().pro
+    const theme = THEMES[resolveThemeId(themeId, pro) || DEFAULT_THEME_ID]
+    return theme?.colors?.accent || '#7B6CF6'
+  } catch {
+    return '#7B6CF6'
+  }
+}
+
+// Обёртка планирования: во все уведомления подставляется акцент активной
+// темы (экран блокировки/шторка Android подкрашивают им иконку пушка)
+function schedulePush(request) {
+  if (!Notifications) return Promise.resolve()
+  return Notifications.scheduleNotificationAsync({
+    ...request,
+    content: { ...request.content, color: activeAccent() },
+  })
 }
 
 // «ЧЧ:ММ» → { hour, minute } или null
@@ -195,7 +230,7 @@ export async function scheduleTestNotification() {
     const granted = await requestNotifPermission()
     if (!granted) return false
     await ensureChannels()
-    await Notifications.scheduleNotificationAsync({
+    await schedulePush({
       identifier: 'nb-test-notif',
       content: {
         title: '🔔 Проверка уведомлений',
@@ -310,7 +345,7 @@ export async function scheduleMorningSummary() {
         : 'Новый день — запишите завтрак и не забудьте про воду 🐻'
 
     await Notifications.cancelScheduledNotificationAsync('morning-summary')
-    await Notifications.scheduleNotificationAsync({
+    await schedulePush({
       identifier: 'morning-summary',
       content: {
         title: '🌅 Новый день',
@@ -374,7 +409,7 @@ export async function scheduleFastingGoal() {
     // себе и страхует от сбоев точных будильников Android 12+ (SCHEDULE_
     // EXACT_ALARM): даже если основной сигнал запоздает, этот — тоже дойдёт
     if (signals.soonMs) {
-      await Notifications.scheduleNotificationAsync({
+      await schedulePush({
         identifier: 'fast-soon',
         content: {
           title: 'Голод почти закончен',
@@ -389,7 +424,7 @@ export async function scheduleFastingGoal() {
         },
       })
     }
-    await Notifications.scheduleNotificationAsync({
+    await schedulePush({
       identifier: 'fast-goal',
       content: {
         title: 'Окно без еды: цель достигнута',
@@ -490,7 +525,7 @@ async function maybePraiseNow(state, prev) {
     companionTier: useCompanionStore.getState().getCurrent()?.tier,
   })
   try {
-    await Notifications.scheduleNotificationAsync({
+    await schedulePush({
       identifier: `meal-praise-${entry.mealId}`,
       content: {
         title: msg.title,
@@ -515,7 +550,7 @@ async function scheduleMeals(meals) {
     if (!t) continue
     const { title, body } = mealPokeText(key, meals)
     try {
-      await Notifications.scheduleNotificationAsync({
+      await schedulePush({
         identifier: `meal-${key}`,
         content: {
           title,
@@ -576,7 +611,7 @@ async function scheduleWeigh(reminder) {
   if (!t) return
   const weighMsg = weighPokeMessage({ style: useCompanionStore.getState().getPokeStyle() })
   try {
-    await Notifications.scheduleNotificationAsync({
+    await schedulePush({
       identifier: 'weigh-weekly',
       content: {
         title: weighMsg.title,
@@ -608,7 +643,7 @@ async function scheduleWorkout(reminder) {
   if (!t) return
   const workoutMsg = workoutPokeMessage({ style: useCompanionStore.getState().getPokeStyle() })
   try {
-    await Notifications.scheduleNotificationAsync({
+    await schedulePush({
       identifier: 'workout-daily',
       content: {
         title: workoutMsg.title,
@@ -639,7 +674,7 @@ async function scheduleSleep(reminder) {
   if (!t) return
   const sleepMsg = sleepPokeMessage({ style: useCompanionStore.getState().getPokeStyle() })
   try {
-    await Notifications.scheduleNotificationAsync({
+    await schedulePush({
       identifier: 'sleep-daily',
       content: {
         title: sleepMsg.title,
@@ -684,7 +719,7 @@ export async function rescheduleReminders() {
     // стиль «Мягко» оставляет прежний спокойный текст
     const waterMsg = waterPokeMessage({ style: useCompanionStore.getState().getPokeStyle() })
     try {
-      await Notifications.scheduleNotificationAsync({
+      await schedulePush({
         identifier: 'water-loop',
         content: {
           title: waterMsg.title,
@@ -858,6 +893,20 @@ export function startReminderAgent() {
     }
   })
 
+  // Смена темы оформления — пушки перекрашиваются (просьба Кати 30.11:
+  // «уведомления на лаймовой теме тёмно-синие из темы классика — нужно
+  // сделать по темам»): перепланируем все уведомления с новым акцентом
+  // темы. Смена темы редка, полный rescheduleReminders безопасен
+  // (тот же путь, что при смене настроек напоминаний)
+  const themeUnsub = useUiPrefsStore.subscribe((s, prev) => {
+    if (s.themeId !== prev.themeId) rescheduleReminders()
+  })
+  // Появился/слетел Premium — фактическая тема может смениться
+  // (resolveThemeId возвращает «Классику» без подписки) — перепланируем
+  const proUnsub = useProStore.subscribe((s, prev) => {
+    if (s.pro !== prev.pro) rescheduleReminders()
+  })
+
   return () => {
     if (respSub) respSub.remove()
     try {
@@ -872,6 +921,12 @@ export function startReminderAgent() {
     } catch {}
     try {
       fastUnsub()
+    } catch {}
+    try {
+      themeUnsub()
+    } catch {}
+    try {
+      proUnsub()
     } catch {}
     if (mealTimer) {
       clearTimeout(mealTimer)

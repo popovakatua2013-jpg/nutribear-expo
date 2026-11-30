@@ -57,6 +57,10 @@ import { useThemeColors, useThemePlain } from '@/lib/use-theme'
 
 const BEAR = require('../../../assets/images/bear.webp')
 const SHOP_BAG = require('../../../assets/images/shop-bag.webp')
+// Обложка блока «Интервальное питание» (просьба Кати 30.11: «сгенерируй
+// обложки для блоков») — медвежонок с часами «вилка-ложка», вместо
+// плитки-иконки в шапке карточки
+const FAST_COVER = require('../../../assets/images/cover-fasting.webp')
 
 // Подписи чипов целей — как в макете («Дефицит калорий», «Рельеф и тонус»,
 // «Профицит калорий»); у четвёртой цели — «Норма калорий»
@@ -223,7 +227,7 @@ function Ring({ pct, runId, size = 64, stroke = 7, sub, centerText, toneOver = t
             <Stop offset="1" stopColor={P.accent} />
           </LinearGradient>
         </Defs>
-        <Circle cx={size / 2} cy={size / 2} r={rc} stroke={P.tile} strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={rc} stroke={withAlpha(P.text, 0.14)} strokeWidth={stroke} fill="none" />
         {/* Свечение — мягкий ореол под дугой: та же анимация, шире штрих,
             полупрозрачный bright (работает на обеих платформах — тени
             Android не красятся). plain-темы («Классика») — без ореола:
@@ -270,10 +274,9 @@ function Ring({ pct, runId, size = 64, stroke = 7, sub, centerText, toneOver = t
 // Линия тренда недели — как в макете: плавная кривая с точками и
 // мягкой заливкой; пунктир нормы; сегодняшний день — крупная точка и
 // акцентная подпись; дни без данных — серые точки. Тап по дню — значение.
-// Высота 58 (правка Кати 28.11: «блоки карусели в два раза меньше по
-// высоте» — карточка «Прогресс» с прогнозом 92 не влезала в половинный
-// ряд; нижний отступ ужат 26 → 16 ещё 27.11)
-const CHART_H = 58
+// Высота 76 (правка Кати 30.11: «данные не читаются» — график недели
+// был сплющен до 58 в половинном ряду карусели; ряд снова высокий)
+const CHART_H = 76
 
 function TrendChart({ values, norm, max, color, todayIdx, onPickDay }) {
   const { P } = usePlanPalette()
@@ -381,13 +384,15 @@ export function PlanScreen({ onOpenFasting }) {
   const menuCardW = winW - spacing.xl * 2 - CAR_PEEK
   const fastCardW = winW - spacing.xl * 2
   // Правка Кати 28.11 («блоки карусели в два раза меньше по высоте»):
-  // фиксированная высота ряда карусели — примерно ПОЛОВИНА прежней
-  // (ряд задавался самой высокой карточкой меню и был ~380–400px).
-  // «Меню на неделю» листается вертикально внутри карточки, у
-  // «Интервального питания» кольцо 52 вместо 64 (было «несуразно»),
-  // из «Прогресса» вынесены прогноз и «Разбор недели» — они встали
-  // на всю ширину под каруселью
-  const CAR_H = 196
+  // фиксированная высота ряда карусели. 30.11 Катя вернулась с обратной
+  // стороной: «данные меню на неделю не читаются, дни недели добавить» —
+  // вдобавок к мелким шрифтам полоса дней и приёмы пищи вообще не
+  // рисовались (внутренний ScrollView схлопывался — фикс в
+  // MealPlanScreen). Ряд поднят 196 → 320: полоса дней, шапка дня и
+  // приёмы пищи видны сразу, внутри карточки остаётся короткий доскролл;
+  // «Интервальное питание» компенсирует высоту крупной шапкой и
+  // кольцом 116 (просьба 30.11: «шапка очень мелкая, кольцо тоже»)
+  const CAR_H = 320
   // Три позиции снапа: «Меню на неделю» → «Интервальное питание» →
   // «Прогресс» (просьба Кати 27.11: «прогресс тоже сделай в карусель —
   // одинаково по размеру с остальными блоками в карусели»)
@@ -704,43 +709,53 @@ export function PlanScreen({ onOpenFasting }) {
           accessibilityLabel="Интервальное питание — открыть подробнее"
         >
           <NeonCard radius={20} style={styles.fastCard} innerStyle={styles.fastInner}>
-          <Text
-            style={styles.fastTitle}
-            numberOfLines={2}
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}
-          >
-            Интервальное питание
-          </Text>
-          <View style={styles.fastRingWrap}>
+          {/* Шапка крупнее (просьба Кати 30.11: «шапка очень мелкая»):
+              обложка блока 44 + заголовок 15.5, как у «Меню на неделю» */}
+          <View style={styles.fastHead}>
+            <Image
+              source={FAST_COVER}
+              style={styles.fastCover}
+              accessibilityLabel="Обложка: медвежонок с часами приёма пищи"
+            />
+            <Text
+              style={styles.fastTitle}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
+              Интервальное питание
+            </Text>
+          </View>
+          {/* Кольцо крупнее (та же просьба): 116/9 вместо 52/5. Слева —
+              кольцо, справа — окно и голодание; так блок заполнен без
+              пустых «громоздких» промежутков */}
+          <View style={styles.fastBody}>
             {/* toneOver={false} — просьба Кати: заполненное кольцо
                 голодания больше не красится оранжевым сверх цели,
-                всегда цвет темы. 52/5 вместо 64/7 — правка Кати 28.11:
-                «кольцо в интервальном питании выглядит несуразно» —
-                тоньше и соразмерно карточке */}
+                всегда цвет темы */}
             <Ring
               pct={fastPct}
               runId={runId}
-              size={52}
-              stroke={5}
+              size={116}
+              stroke={9}
               centerText={fastStartedAt ? undefined : fastPlan}
               sub={fastStartedAt ? fastPlan : 'Режим'}
               toneOver={false}
             />
-          </View>
-          <View style={styles.fastLegend}>
-            <View style={styles.fastLegendRow}>
-              <View style={[styles.fastDot, { backgroundColor: P.accentText }]} />
-              <View style={styles.fastLegendTexts}>
-                <Text style={styles.fastLegendLabel}>Окно питания</Text>
-                <Text style={styles.fastLegendVal}>{fastEatFrom} – {fastEatTo}</Text>
+            <View style={styles.fastLegend}>
+              <View style={styles.fastLegendRow}>
+                <View style={[styles.fastDot, { backgroundColor: P.accentText }]} />
+                <View style={styles.fastLegendTexts}>
+                  <Text style={styles.fastLegendLabel}>Окно питания</Text>
+                  <Text style={styles.fastLegendVal}>{fastEatFrom} – {fastEatTo}</Text>
+                </View>
               </View>
-            </View>
-            <View style={styles.fastLegendRow}>
-              <View style={[styles.fastDot, { backgroundColor: P.text3 }]} />
-              <View style={styles.fastLegendTexts}>
-                <Text style={styles.fastLegendLabel}>Голодание</Text>
-                <Text style={styles.fastLegendVal}>{fastEatTo} – {fastEatFrom}</Text>
+              <View style={styles.fastLegendRow}>
+                <View style={[styles.fastDot, { backgroundColor: P.text3 }]} />
+                <View style={styles.fastLegendTexts}>
+                  <Text style={styles.fastLegendLabel}>Голодание</Text>
+                  <Text style={styles.fastLegendVal}>{fastEatTo} – {fastEatFrom}</Text>
+                </View>
               </View>
             </View>
           </View>
@@ -749,7 +764,7 @@ export function PlanScreen({ onOpenFasting }) {
               и так виден по кольцу и на экране голодания) */}
           <View style={styles.fastMore} pointerEvents="none">
             <Text style={styles.fastMoreText}>Подробнее</Text>
-            <ChevronRight size={13} color={P.accentInk} />
+            <ChevronRight size={16} color={P.accentInk} />
           </View>
           </NeonCard>
         </Pressable>
@@ -763,7 +778,7 @@ export function PlanScreen({ onOpenFasting }) {
           <NeonCard style={[styles.card, styles.cardC]} innerStyle={[styles.cardInner, styles.cardInnerC]}>
             <View style={[styles.cardHead, styles.cardHeadC]}>
               <View style={[styles.iconTile, styles.iconTileC]}>
-                <BarChart3 size={15} color={P.accentText} />
+                <BarChart3 size={17} color={P.accentText} />
               </View>
               <Text style={[styles.cardTitle, styles.cardTitleC]}>Прогресс</Text>
               <View style={styles.headRight}>
@@ -776,8 +791,8 @@ export function PlanScreen({ onOpenFasting }) {
               <Ring
                 pct={kcalGoal > 0 ? todaySum.kcal / kcalGoal : 0}
                 runId={runId}
-                size={44}
-                stroke={6}
+                size={56}
+                stroke={7}
                 sub="от цели"
               />
               <View style={styles.legend}>
@@ -1094,9 +1109,9 @@ const makeStyles = (P) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconTileC: { width: 24, height: 24, borderRadius: 8 },
+  iconTileC: { width: 28, height: 28, borderRadius: 9 },
   cardTitle: { ...type.title, fontSize: 16.5, color: P.text, flex: 1 },
-  cardTitleC: { fontSize: 13.5 },
+  cardTitleC: { fontSize: 15 },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   headLink: { fontSize: 12.5, fontWeight: '600', fontFamily: F[600], color: P.text3 },
 
@@ -1104,8 +1119,8 @@ const makeStyles = (P) => ({
   // отзыв Кати 10.11); progressRowC — компакт карусели 28.11: кольцо 44,
   // легенда ужата — карточка помещается в половинную высоту ряда
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: spacing.m },
-  progressRowC: { gap: 10, marginTop: 6 },
-  legend: { flex: 1, minWidth: 0, gap: 3 },
+  progressRowC: { gap: 10, marginTop: 8 },
+  legend: { flex: 1, minWidth: 0, gap: 4 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendLabel: {
@@ -1206,9 +1221,12 @@ const makeStyles = (P) => ({
     flexDirection: 'row',
   },
 
-  // Покупки: чек-лист слева + иллюстрация и кнопка справа
-  // (иллюстрация и кнопка меньше — блок компактнее, отзыв Кати 10.11)
-  shopBody: { flexDirection: 'row', gap: 12, marginTop: spacing.m },
+  // Покупки: чек-лист слева + иллюстрация и кнопка справа.
+  // Картинка с пакетом занимает ВСЁ свободное место (просьба Кати
+  // 30.11: «картинку с пакетом сделать крупнее, пусть занимает все
+  // свободное место»): вместо фикс-размера 94×58 пакет растягивается
+  // на всю высоту колонки и на её ширину 136
+  shopBody: { flexDirection: 'row', gap: 12, marginTop: spacing.m, alignItems: 'stretch' },
   shopList: { flex: 1, minWidth: 0, gap: 8 },
   shopEmpty: { ...type.body, fontSize: 13, color: P.text2 },
   shopRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -1225,8 +1243,8 @@ const makeStyles = (P) => ({
   shopName: { ...type.body, fontSize: 13.5, color: P.text, flex: 1, minWidth: 0 },
   shopNameDone: { color: P.text3, textDecorationLine: 'line-through' },
   shopQty: { fontSize: 12, fontWeight: '600', fontFamily: F[600], color: P.text3 },
-  shopSide: { width: 112, alignItems: 'center' },
-  shopArt: { width: 94, height: 58, marginBottom: 2 },
+  shopSide: { width: 136, alignItems: 'center' },
+  shopArt: { flex: 1, width: '100%', minHeight: 96, marginBottom: 4 },
   shopBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1248,19 +1266,24 @@ const makeStyles = (P) => ({
   // распределён по высоте (fastInner space-between). фон/кайма/градиент —
   // NeonCard, паддинг — fastInner
   fastCard: { flex: 1 },
-  // паддинг 8 и мелкие зазоры — правка Кати 28.11: карточка вдвое ниже,
-  // контент распределён по высоте (space-between)
-  fastInner: { padding: 8, flex: 1, justifyContent: 'space-between' },
-  fastTitle: { ...type.title, fontSize: 11.5, color: P.text, lineHeight: 14 },
-  // кольцо 52/5 (было 64/7 — «несуразно», правка Кати 28.11)
-  fastRingWrap: { alignItems: 'center', marginTop: 2 },
-  fastLegend: { gap: 4, marginTop: 4, alignSelf: 'stretch' },
-  fastLegendRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  fastDot: { width: 6, height: 6, borderRadius: 3, marginTop: 3 },
+  // паддинг 12 — блок заполнен крупными элементами (шапка 44, кольцо
+  // 116, кнопка 34), «громоздких» пустот больше нет (правка Кати
+  // 30.11); space-between распределяет остаток по трём секциям
+  fastInner: { padding: 12, flex: 1, justifyContent: 'space-between' },
+  // Шапка: обложка блока 44 + заголовок 15.5 (просьба Кати 30.11:
+  // «шапка очень мелкая» — была строка текста 11.5 без иконки)
+  fastHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fastCover: { width: 44, height: 44, borderRadius: 13 },
+  fastTitle: { ...type.title, fontSize: 15.5, color: P.text, flex: 1, lineHeight: 20 },
+  // Кольцо 116/9 слева (было 52/5), легенда справа — блок заполнен
+  fastBody: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  fastLegend: { flex: 1, minWidth: 0, gap: 12 },
+  fastLegendRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  fastDot: { width: 8, height: 8, borderRadius: 4, marginTop: 4 },
   fastLegendTexts: { flex: 1, minWidth: 0 },
-  fastLegendLabel: { fontSize: 10.5, fontWeight: '700', fontFamily: F[700], color: P.text },
+  fastLegendLabel: { fontSize: 12.5, fontWeight: '700', fontFamily: F[700], color: P.text },
   fastLegendVal: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     fontFamily: F[600],
     color: P.text3,
@@ -1271,14 +1294,13 @@ const makeStyles = (P) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 5,
     backgroundColor: P.accent,
     borderRadius: 999,
-    height: 24,
-    marginTop: 4,
+    height: 34,
     alignSelf: 'stretch',
   },
-  fastMoreText: { fontSize: 11, fontWeight: '800', fontFamily: F[800], color: P.accentInk },
+  fastMoreText: { fontSize: 13, fontWeight: '800', fontFamily: F[800], color: P.accentInk },
 
   // «Добавить рецепт» — компактная строка-кнопка под каруселью:
   // иконка слева, тексты в столбик, шеврон справа; высота по контенту

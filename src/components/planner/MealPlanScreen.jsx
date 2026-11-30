@@ -29,8 +29,8 @@
 // Палитра — planPalette.js (цвета приложения), сетка и шрифты — theme.js.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
-import { Bookmark, BookmarkPlus, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, Copy, Eraser, History, Plus, Sparkles, Trash2, X } from 'lucide-react-native'
+import { Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Bookmark, BookmarkPlus, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, Copy, Eraser, History, Plus, Sparkles, Trash2, X } from 'lucide-react-native'
 import { formatNum } from '@/lib/format'
 import { tapGuard } from '@/lib/tap-guard'
 import { NeonCard } from '../ui/NeonCard'
@@ -50,6 +50,11 @@ import { usePlanPalette } from './planPalette'
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
+
+// Обложка блока «Меню на неделю» (просьба Кати 30.11: «сгенерируй
+// обложки для блоков») — медвежонок с листом меню, стоит вместо плитки-
+// иконки в шапке карточки
+const MENU_COVER = require('../../../assets/images/cover-menu.webp')
 
 // Максимум шаблонов дней: без ограничителя список растёт бесконечно
 const MAX_TPL = 12
@@ -299,9 +304,13 @@ export function MealPlanScreen({ compact = false }) {
           В компактном режиме навигация недели переносится на строку
           под заголовком (flexWrap: заголовку хватает ширины) */}
       <View style={[styles.cardHead, compact && styles.cardHeadC]}>
-        <View style={[styles.iconTile, compact && styles.iconTileC]}>
-          <CalendarDays size={compact ? 14 : 16} color={P.accentText} />
-        </View>
+        {/* Обложка блока вместо плитки-иконки (просьба Кати 30.11) —
+            крупная шапка: картинка 44 и заголовок 15 */}
+        <Image
+          source={MENU_COVER}
+          style={[styles.cardCover, compact && styles.cardCoverC]}
+          accessibilityLabel="Обложка: медвежонок с меню на неделю"
+        />
         <Text
           style={[styles.cardTitle, compact && styles.cardTitleC]}
           numberOfLines={1}
@@ -344,7 +353,7 @@ export function MealPlanScreen({ compact = false }) {
           accessibilityRole="button"
           accessibilityLabel="Меню от ИИ на неделю (Premium)"
         >
-          <Sparkles size={13} color={P.accentText} />
+          <Sparkles size={14} color={P.accentText} />
         </Pressable>
         <Pressable onPress={() => setCopyFrom(sel)} style={styles.headAction} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Копировать меню ${WEEKDAYS_FULL[sel]}`}>
           <Copy size={13} color={P.text2} />
@@ -463,7 +472,7 @@ export function MealPlanScreen({ compact = false }) {
                   }
                 >
                   <View style={[styles.mealTile, compact && styles.mealTileC]}>
-                    <Text style={{ fontSize: compact ? 13 : 15 }}>{MEAL_EMOJI[mealId]}</Text>
+                    <Text style={{ fontSize: 15 }}>{MEAL_EMOJI[mealId]}</Text>
                   </View>
                   <View style={styles.mealTexts}>
                     <Text numberOfLines={1} style={[styles.mealName, compact && styles.mealNameC]}>{MEAL_NAMES[mealId]}</Text>
@@ -486,7 +495,7 @@ export function MealPlanScreen({ compact = false }) {
                     hitSlop={6}
                     accessibilityLabel={`${MEAL_NAMES[mealId]}: добавить блюдо`}
                   >
-                    <Plus size={compact ? 11 : 13} color={P.accentText} />
+                    <Plus size={13} color={P.accentText} />
                   </Pressable>
                 </Pressable>
                 {open && items.map((it) => (
@@ -520,7 +529,7 @@ export function MealPlanScreen({ compact = false }) {
                       hitSlop={6}
                       accessibilityLabel="Убрать блюдо"
                     >
-                      <X size={13} color={P.text3} />
+                      <X size={14} color={P.text3} />
                     </Pressable>
                   </View>
                 ))}
@@ -688,33 +697,42 @@ const makeStyles = (P) => ({
   // space-between — когда ряд карусели выше естественной высоты меню
   // (ряд задаёт «Прогресс»), блоки меню распределяются по высоте, а не
   // комкаются сверху с пустотой под «Все приёмы пищи»
-  cardInnerC: { padding: spacing.m, justifyContent: 'space-between' },
+  // flex: 1 — КРИТИЧНО (правка Кати 30.11: «данные меню на неделю
+  // не читаются»): без него внутренний View NeonCard растягивается
+  // по контенту, а вложенный ScrollView с flex:1 в контейнере без
+  // точной высоты схлопывается в 0 — полоса дней и приёмы пищи
+  // вообще не рисовались (на скрине — пустая карточка под шапкой)
+  cardInnerC: { padding: spacing.m, justifyContent: 'space-between', flex: 1 },
+
+  // Обложка блока (просьба Кати 30.11): вместо плитки-иконки в шапке —
+  // сгенерированная картинка (медвежонок с листом меню)
+  cardCover: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+  },
+  cardCoverC: { width: 44, height: 44, borderRadius: 13 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   // компактно: зазор 8 — шапка (плитка + заголовок + навигация недели)
   // помещается в ОДНУ строку, вторая строка навигации не набирается
   cardHeadC: { gap: 8 },
-  iconTile: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: P.tile,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconTileC: { width: 24, height: 24, borderRadius: 8 },
-  cardTitle: { ...type.title, fontSize: 15.5, color: P.text, flex: 1 },
+  cardTitle: { ...type.title, fontSize: 16, color: P.text, flex: 1 },
   // компактный режим: заголовок ужается сам, навигация недели стоит на
   // той же строке (flexShrink — строка не переносится даже на узких
-  // экранах, заголовок сжимается adjustsFontSizeToFit)
-  cardTitleC: { fontSize: 13.5, minWidth: 96, flexShrink: 1 },
+  // экранах, заголовок сжимается adjustsFontSizeToFit). 15 вместо
+  // 13.5 — правка Кати 30.11: шапки блоков карусели слишком мелкие
+  cardTitleC: { fontSize: 15, minWidth: 84, flexShrink: 1 },
   weekNav: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   weekArrow: { width: 24, height: 28, alignItems: 'center', justifyContent: 'center' },
   weekArrowC: { width: 22, height: 24 },
   weekLabel: { fontSize: 12, fontWeight: '600', fontFamily: F[600], color: P.text2, minWidth: 52, textAlign: 'center' },
 
-  // Полоса дней: имя + дата в рамке у выбранного, точка у заполненных
+  // Полоса дней: имя + дата в рамке у выбранного, точка у заполненных.
+  // Шрифты крупнее (правка Кати 30.11: «дни недели добавить, данные
+  // не читаются» — полоса была не видна из-за схлопнувшегося ScrollView,
+  // а мелкие подписи сливались)
   daysStrip: { flexDirection: 'row', gap: 4, marginTop: 10 },
-  daysStripC: { marginTop: 6 },
+  daysStripC: { marginTop: 8 },
   dayCol: { flex: 1, alignItems: 'center', gap: 3 },
   dayBox: {
     width: '100%',
@@ -727,11 +745,11 @@ const makeStyles = (P) => ({
     gap: 1,
   },
   dayBoxOn: { borderColor: P.accentText, backgroundColor: P.accentFaint },
-  dayBoxC: { height: 26 },
+  dayBoxC: { height: 34 },
   dayBoxToday: { borderColor: P.line },
-  dayName: { fontSize: 11.5, fontWeight: '700', fontFamily: F[700], color: P.text2 },
+  dayName: { fontSize: 12.5, fontWeight: '700', fontFamily: F[700], color: P.text2 },
   dayNameOn: { color: P.accentText },
-  dayNum: { fontSize: 10, fontWeight: '600', fontFamily: F[600], color: P.text3 },
+  dayNum: { fontSize: 11, fontWeight: '600', fontFamily: F[600], color: P.text3 },
   dayNumOn: { color: P.text },
   dayDot: {
     width: 4,
@@ -749,9 +767,9 @@ const makeStyles = (P) => ({
     gap: spacing.s,
     marginTop: spacing.m,
   },
-  dayHeadC: { marginTop: 4 },
+  dayHeadC: { marginTop: 6 },
   dayName2: { ...type.title, fontSize: 15.5, color: P.text, flex: 1 },
-  dayName2C: { fontSize: 13.5 },
+  dayName2C: { fontSize: 14.5 },
   kcalPill: {
     backgroundColor: P.accentSoft,
     borderColor: P.accentBorder,
@@ -762,12 +780,14 @@ const makeStyles = (P) => ({
   },
   kcalPillText: { fontSize: 12, fontWeight: '700', fontFamily: F[700], color: P.accentText },
 
-  // Строки приёмов: плитка-эмодзи + название + блюда + ккал + «+»
+  // Строки приёмов: плитка-эмодзи + название + блюда + ккал + «+».
+  // Компактные размеры увеличены (правка Кати 30.11: данные должны
+  // читаться) — строки 34, название 14.5, сводка 12
   mealBlock: { marginTop: 8 },
-  mealBlockC: { marginTop: 4 },
+  mealBlockC: { marginTop: 5 },
   mealRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42 },
   // компактный режим: ужаться, чтобы строка поместилась в узкую колонку
-  mealRowC: { gap: 5, minHeight: 26 },
+  mealRowC: { gap: 6, minHeight: 34 },
   mealTile: {
     width: 34,
     height: 34,
@@ -776,12 +796,12 @@ const makeStyles = (P) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mealTileC: { width: 22, height: 22, borderRadius: 8 },
+  mealTileC: { width: 26, height: 26, borderRadius: 9 },
   mealTexts: { flex: 1, minWidth: 0 },
   mealName: { fontSize: 14.5, fontWeight: '700', fontFamily: F[700], color: P.text },
-  mealNameC: { fontSize: 13 },
+  mealNameC: { fontSize: 14.5 },
   mealSummary: { fontSize: 12, fontWeight: '400', fontFamily: F[400], color: P.text3, marginTop: 1 },
-  mealSummaryC: { fontSize: 11 },
+  mealSummaryC: { fontSize: 12 },
   mealKcal: { fontSize: 13, fontWeight: '700', fontFamily: F[700], color: P.text },
   mealAdd: {
     width: 26,
@@ -793,11 +813,11 @@ const makeStyles = (P) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mealAddC: { width: 22, height: 22, borderRadius: 11 },
+  mealAddC: { width: 24, height: 24, borderRadius: 12 },
   // ккал по приёму столбиком (компактный режим)
   mealKcalCol: { alignItems: 'flex-end', flexShrink: 0 },
-  mealKcalVal: { fontSize: 12.5, fontWeight: '800', fontFamily: F[800], color: P.text, fontVariant: ['tabular-nums'] },
-  mealKcalUnit: { fontSize: 9, fontWeight: '600', fontFamily: F[600], color: P.text3, marginTop: -1 },
+  mealKcalVal: { fontSize: 13.5, fontWeight: '800', fontFamily: F[800], color: P.text, fontVariant: ['tabular-nums'] },
+  mealKcalUnit: { fontSize: 10, fontWeight: '600', fontFamily: F[600], color: P.text3, marginTop: -1 },
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -812,7 +832,7 @@ const makeStyles = (P) => ({
   itemEmoji: { fontSize: 14, width: 20, textAlign: 'center' },
   // тап по названию блюда — окно замен «похожее по ккал» (просьба Кати 10.11)
   itemNameBtn: { flex: 1, minWidth: 0 },
-  itemName: { ...type.body, color: P.text, fontSize: 13 },
+  itemName: { ...type.body, color: P.text, fontSize: 14 },
   itemMetaBtn: {
     backgroundColor: P.card,
     borderColor: P.line,
@@ -823,9 +843,9 @@ const makeStyles = (P) => ({
   },
   itemMetaBtnC: { paddingHorizontal: 7, paddingVertical: 2 },
   itemMeta: { fontSize: 12.5, fontWeight: '600', fontFamily: F[600], color: P.text2 },
-  itemMetaC: { fontSize: 11 },
+  itemMetaC: { fontSize: 12 },
   itemDel: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
-  itemDelC: { width: 22, height: 22 },
+  itemDelC: { width: 26, height: 26 },
 
   // «Показать все приёмы пищи» — ровная строка: текст по центру без
   // сжатия, шеврон по середине; подпись на узкой карточке короче
@@ -839,9 +859,10 @@ const makeStyles = (P) => ({
     height: 34,
     marginTop: 8,
   },
-  // «все поменьше»: в карусели строка ниже и ближе к приёмам
-  showAllC: { height: 26, marginTop: 4 },
-  showAllText: { fontSize: 12.5, fontWeight: '600', fontFamily: F[600], color: P.text2 },
+  // «все поменьше»: в карусели строка ниже и ближе к приёмам (32 —
+  // правка Кати 30.11: строка снова нажимается пальцем, 26 было мало)
+  showAllC: { height: 32, marginTop: 6 },
+  showAllText: { fontSize: 13, fontWeight: '600', fontFamily: F[600], color: P.text2 },
 
   // Действия дня/недели — серые значки без подписей под шапкой
   // (просьба Кати 09.11); ВСЕГДА в одну строку — чипы ужаты и
@@ -857,7 +878,7 @@ const makeStyles = (P) => ({
   },
   headAction: {
     flex: 1,
-    maxWidth: 26,
+    maxWidth: 28,
     aspectRatio: 1,
     borderRadius: 9,
     backgroundColor: P.tile,

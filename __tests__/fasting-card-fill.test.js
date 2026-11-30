@@ -58,12 +58,12 @@ describe('карусель «меню ↔ интервальное питани�
   test('карточка голодания тянется на высоту ряда карусели, содержимое распределено по высоте', () => {
     const fastCard = src.match(/fastCard: \{ flex: 1 \}/)
     expect(fastCard).not.toBeNull()
-    // Правка Кати 28.11: карточка вдвое ниже — паддинг 8 вместо 10
-    expect(src.match(/fastInner: \{ padding: 8, flex: 1, justifyContent: 'space-between' \}/)).not.toBeNull()
+    // Правка Кати 30.11: блок заполнен крупными элементами — паддинг 12
+    expect(src.match(/fastInner: \{ padding: 12, flex: 1, justifyContent: 'space-between' \}/)).not.toBeNull()
     // Ширина тап-обёртки — fastCardW, высота — от карусели (stretch)
     expect(src).toContain('style={{ width: fastCardW }}')
     // Растяжение по высоте — alignItems: 'stretch' у contentContainer карусели;
-    // 28.11: у ряда ФИКСИРОВАННАЯ высота CAR_H (~половина прежней)
+    // 28.11: у ряда ФИКСИРОВАННАЯ высота CAR_H
     expect(src).toContain("alignItems: 'stretch',")
     expect(src).toContain('height: CAR_H + 28')
   })
@@ -83,17 +83,27 @@ describe('карусель «меню ↔ интервальное питани�
     expect(atFast).toBeGreaterThan(atMenuCard)
   })
 
-  test('«в два раза меньше по высоте» (правка Кати 28.11): компактные элементы ужаты ещё сильнее', () => {
-    // Меню: день 26, строка приёма 26, «Все приёмы пищи» 26 (было 30/32/30)
-    expect(menuSrc).toContain('cardInnerC: { padding: spacing.m, justifyContent: \'space-between\' }')
-    expect(menuSrc).toContain('dayBoxC: { height: 26 }')
-    expect(menuSrc.match(/mealRowC: \{ gap: 5, minHeight: 26 \}/)).not.toBeNull()
-    expect(menuSrc).toContain('showAllC: { height: 26, marginTop: 4 }')
-    // Голодание: кольцо 52/5 (правка Кати 28.11: «кольцо выглядит
-    // несуразно» — тоньше и соразмернее; было 48 → 64 по 27.11),
-    // кнопка «Подробнее» 24
-    expect(src).toContain('size={52}')
-    expect(src.match(/height: 24,\n    marginTop: 4,/)).not.toBeNull()
+  test('«данные не читаются» (правка Кати 30.11): ряд выше, шрифты и элементы крупнее', () => {
+    // Ряд карусели 196 → 320 — полоса дней и приёмы пищи видны сразу
+    expect(src).toContain('const CAR_H = 320')
+    // Меню: внутренний View растягивается (flex: 1) — иначе вложенный
+    // ScrollView схлопывался в 0 и полоса дней с приёмами вообще
+    // не рисовались (на скрине Кати — пустая карточка под шапкой);
+    // день 34, строка приёма 34, «Все приёмы пищи» 32
+    expect(menuSrc).toContain("cardInnerC: { padding: spacing.m, justifyContent: 'space-between', flex: 1 }")
+    expect(menuSrc).toContain('dayBoxC: { height: 34 }')
+    expect(menuSrc.match(/mealRowC: \{ gap: 6, minHeight: 34 \}/)).not.toBeNull()
+    expect(menuSrc).toContain('showAllC: { height: 32, marginTop: 6 }')
+    // Обложки блоков (просьба Кати 30.11): в шапках картинок вместо плиток
+    expect(menuSrc).toContain('assets/images/cover-menu.webp')
+    expect(menuSrc).toContain('cardCover')
+    expect(src).toContain('assets/images/cover-fasting.webp')
+    expect(src).toContain('fastCover')
+    // Голодание: шапка крупнее (обложка 44 + заголовок 15.5 вместо
+    // строки 11.5), кольцо 116/9 (было 52/5), кнопка «Подробнее» 34
+    expect(src).toContain('size={116}')
+    expect(src.match(/fastTitle: \{ \.\.\.type\.title, fontSize: 15\.5/)).not.toBeNull()
+    expect(src.match(/height: 34,\n    alignSelf: 'stretch',/)).not.toBeNull()
   })
 
   test('«Прогресс» в карусели: той же ширины и высоты, без своего marginTop', () => {
