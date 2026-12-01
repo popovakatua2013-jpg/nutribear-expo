@@ -13,7 +13,8 @@
 
 import { useState } from 'react'
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
-import { X } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
+
 import { LinearGradient } from 'expo-linear-gradient'
 import { useToast } from '../ui/Toast'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
@@ -145,9 +146,7 @@ function WeightBody({ height, weight, goalWeight, onSave, onClose }) {
             Обновите текущий вес — ИМТ пересчитается сам
           </Text>
         </View>
-        <Pressable onPress={onClose} accessibilityLabel="Закрыть" className="p-1">
-          <X hitSlop={10} size={22} color={themeColors.sub} />
-        </Pressable>
+        <ModalClose onPress={onClose} />
       </View>
 
       {/* Поля прокручиваются, кнопка закреплена внизу окна */}

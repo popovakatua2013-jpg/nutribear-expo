@@ -7,7 +7,8 @@
 // снимать этикетку?» под описанием режима.
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { ArrowDownToLine, ScanSearch, Sun, X, Zap } from 'lucide-react-native'
+import { ArrowDownToLine, ScanSearch, Sun, Zap } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -92,15 +93,7 @@ export function LabelGuideModal({ visible, onClose }) {
               <Text className="min-w-0 flex-1 font-bold text-[20px] text-bear-text">
                 Как снимать этикетку
               </Text>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Закрыть подсказку"
-                hitSlop={10}
-                className="p-1"
-              >
-                <X size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={onClose} label="Закрыть подсказку" />
             </View>
             <Text className="mt-1 text-[15.5px] leading-[19px] text-bear-sub">
               Чтобы мишка точно прочитал пищевую ценность

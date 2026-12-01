@@ -11,7 +11,8 @@
 import { useState } from 'react'
 import { Modal, Pressable, ScrollView, Share, Text, View } from 'react-native'
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
-import { Share2, X } from 'lucide-react-native'
+import { Share2 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { calcBmi, bmiCategory, fmtDecimal, shortDateNum } from '@/lib/data/bmi'
 import { smoothPath } from '../ui/SvgAreaChart'
 import { useToast } from '../ui/Toast'
@@ -208,15 +209,7 @@ export function StreakHistoryModal({ open, onClose, weightKg, weights, heightCm 
             >
               <Share2 size={17} color={themeColors.soft} />
             </Pressable>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть историю ИМТ"
-              className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:opacity-70"
-              style={{ backgroundColor: themeColors.accentFaint }}
-            >
-              <X hitSlop={10} size={18} color={themeColors.soft} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть историю ИМТ" />
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16 }}>

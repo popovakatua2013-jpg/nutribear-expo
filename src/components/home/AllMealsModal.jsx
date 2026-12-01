@@ -11,7 +11,8 @@
 import { useEffect, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronDown, ChevronUp, Pencil, Plus, Trash2, X } from 'lucide-react-native'
+import { ChevronDown, ChevronUp, Pencil, Plus, Trash2 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { MEALS, customMealCard } from '@/lib/data/meals'
 import { dishesWord, formatNum, portionLabel } from '@/lib/format'
 import { animateExpandCollapse } from '@/lib/anim'
@@ -161,9 +162,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
                 }`}
               </Text>
             </View>
-            <Pressable onPress={close} accessibilityLabel="Закрыть" className="p-1">
-              <X hitSlop={10} size={22} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={close} />
           </View>
 
           {/* Секции приёмов + кнопка нового перекуса в конце */}

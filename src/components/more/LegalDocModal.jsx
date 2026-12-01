@@ -7,8 +7,9 @@
 
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import ModalClose from '../ui/ModalClose'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { X } from 'lucide-react-native'
+
 import Constants from 'expo-constants'
 import {
   OPERATOR,
@@ -63,9 +64,7 @@ export function LegalDocModal({ doc, onClose }) {
               {d.subtitle || `Редакция от ${OPERATOR.effective}`}
             </Text>
           </View>
-          <Pressable onPress={onClose} accessibilityLabel="Закрыть" className="p-1" hitSlop={8}>
-            <X size={22} color={themeColors.sub} />
-          </Pressable>
+          <ModalClose onPress={onClose} />
         </View>
 
         {/* Текст документа */}

@@ -16,7 +16,8 @@
 
 import { useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
-import { MoonStar, Sunrise, X } from 'lucide-react-native'
+import { MoonStar, Sunrise } from 'lucide-react-native'
+import ModalClose from '../../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Pills } from '../../ui/Pills'
 import { useToast } from '../../ui/Toast'
@@ -160,14 +161,7 @@ function SleepBody({ onClose }) {
             Укажите, когда легли и когда встали
           </Text>
         </View>
-        <Pressable
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="Закрыть запись сна"
-          className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bear-accentFaint active:opacity-70"
-        >
-          <X hitSlop={10} size={20} color={themeColors.sub} />
-        </Pressable>
+        <ModalClose onPress={onClose} label="Закрыть запись сна" />
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">

@@ -24,17 +24,8 @@ import { useEffect, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Text as SvgText } from 'react-native-svg'
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  CirclePlus,
-  Droplets,
-  Pencil,
-  Target,
-  Trash2,
-  X,
-} from 'lucide-react-native'
+import { Check, ChevronDown, ChevronUp, CirclePlus, Droplets, Pencil, Target, Trash2 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { VesselCard } from './VesselCard'
 import { useActivityStore } from '@/store/useActivityStore'
@@ -282,9 +273,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
                   <BodyChip icon={<Droplets />} size={34} />
                   <Text className="font-bold text-[20px] text-bear-text">Вода</Text>
                 </View>
-                <Pressable onPress={onClose} accessibilityLabel="Закрыть" className="p-1">
-                  <X hitSlop={10} size={22} color={themeColors.sub} />
-                </Pressable>
+                <ModalClose onPress={onClose} />
               </View>
 
               <View className="px-4 pt-3">

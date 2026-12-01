@@ -9,6 +9,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Download, History, Plus, Search, X } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useProStore } from '@/store/useProStore'
@@ -170,14 +171,7 @@ export function HistoryModal({ visible, onClose }) {
             >
               <Download size={17} color={themeColors.soft} />
             </Pressable>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть"
-              className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bear-card2 active:opacity-70"
-            >
-              <X hitSlop={10} size={18} color={themeColors.soft} />
-            </Pressable>
+            <ModalClose onPress={onClose} />
           </View>
 
           {/* Фильтр по приёму пищи + поиск — работают вместе.

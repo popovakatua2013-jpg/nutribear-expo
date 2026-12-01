@@ -6,7 +6,8 @@
 
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, Text, TextInput, View } from 'react-native'
-import { Minus, Plus, X } from 'lucide-react-native'
+import { Minus, Plus } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { formatNum } from '@/lib/format'
 // Палитра — planPalette (цвета приложения): вкладка «План» одного
 // цвета с остальным приложением, включая кнопки (просьба Кати 09.11).
@@ -56,9 +57,7 @@ export function GramsModal({ item, onClose, onSave }) {
           {/* Шапка: блюдо */}
           <View style={styles.head}>
             <Text style={styles.name} numberOfLines={1}>{item?.name || ''}</Text>
-            <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="Закрыть окно">
-              <X size={18} color={colors.text2} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть окно" />
           </View>
 
           {/* Текущая порция и калории */}

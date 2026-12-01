@@ -10,7 +10,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native'
-import { Sparkles, X } from 'lucide-react-native'
+import { Sparkles } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { formatNum } from '@/lib/format'
 import { tapGuard } from '@/lib/tap-guard'
 import { GOALS } from '@/lib/data/goals'
@@ -112,15 +113,7 @@ export function AiMenuModal({ open, weekKey, weekDishes = 0, onClose }) {
               <Sparkles size={16} color={P.accentText} />
             </View>
             <Text style={styles.title}>Меню от ИИ на неделю</Text>
-            <Pressable
-              onPress={onClose}
-              style={styles.xBtn}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть меню от ИИ"
-            >
-              <X size={18} color={P.text2} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть меню от ИИ" />
           </View>
 
           {!pro ? (

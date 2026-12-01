@@ -21,7 +21,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Pressable, Text, TextInput, View } from 'react-native'
-import { Calculator, Check, ChevronDown, ChevronUp, Lightbulb, X } from 'lucide-react-native'
+import { Calculator, Check, ChevronDown, ChevronUp, Lightbulb } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import * as Haptics from 'expo-haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -406,15 +407,7 @@ export function BmiCalculator() {
                   Умножает базовый обмен в суточной норме
                 </Text>
               </View>
-              <Pressable
-                onPress={() => setActOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Закрыть"
-                className="shrink-0 rounded-full p-1.5 active:opacity-70"
-                style={{ backgroundColor: themeColors.accentFaint }}
-              >
-                <X size={18} color={themeColors.accentSoft} />
-              </Pressable>
+              <ModalClose onPress={() => setActOpen(false)} />
             </View>
             {TDEE_LEVELS.map((l) => {
               const active = l.id === activityId

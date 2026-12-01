@@ -16,7 +16,8 @@ import Svg, {
   Circle,
   Path,
 } from 'react-native-svg'
-import { ArrowDown, Target, X } from 'lucide-react-native'
+import { ArrowDown, Target } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { BMI_CATEGORIES, bmiCategory, fmtDecimal, kgToNextCategory, RECOMMENDATIONS } from '@/lib/data/bmi'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -146,14 +147,7 @@ export function AdviceModal({ bmi, open, onClose, onRecommendations, catId = nul
                 Твой ИМТ
               </Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть"
-              className="ml-1 mt-0.5 p-1"
-            >
-              <X hitSlop={10} size={22} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={onClose} />
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }}>

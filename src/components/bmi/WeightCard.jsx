@@ -58,8 +58,8 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
-  X,
 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { useProfileStore } from '@/store/useProfileStore'
 import { useFoodStore } from '@/store/useFoodStore'
 import { goalRewardAfterSave } from '@/lib/goal'
@@ -766,14 +766,7 @@ export function WeightCard() {
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">
               <Text className="font-bold text-[20px] text-bear-text">Журнал веса</Text>
-              <Pressable
-                onPress={() => setJournalOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Закрыть журнал веса"
-                className="p-1"
-              >
-                <X hitSlop={10} size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={() => setJournalOpen(false)} label="Закрыть журнал веса" />
             </View>
 
             {weights.length === 0 ? (
@@ -891,9 +884,7 @@ export function WeightCard() {
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">
               <Text className="font-bold text-[20px] text-bear-text">Изменить вес</Text>
-              <Pressable onPress={() => setEditing(null)} accessibilityRole="button" accessibilityLabel="Закрыть" className="p-1">
-                <X hitSlop={10} size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={() => setEditing(null)} />
             </View>
             <Text className="mt-1 font-sans text-[15px] text-bear-sub">
               Измерение от {editing ? shortDay(editing.date) : ''}
@@ -936,9 +927,7 @@ export function WeightCard() {
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">
               <Text className="font-bold text-[20px] text-bear-text">Изменить рост</Text>
-              <Pressable onPress={() => setHeightOpen(false)} accessibilityRole="button" accessibilityLabel="Закрыть" className="p-1">
-                <X hitSlop={10} size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={() => setHeightOpen(false)} />
             </View>
             <Text className="mt-1 font-sans text-[15px] text-bear-sub">
               ИМТ и норма калорий пересчитаются сами

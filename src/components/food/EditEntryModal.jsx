@@ -13,7 +13,8 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { Pencil, X } from 'lucide-react-native'
+import { Pencil } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { QUICK_GRAMS, PIECE_COUNTS, exactPieces } from '@/lib/data/foods'
 import { pieceWord } from '@/lib/data/pieces'
 import { round1 } from '@/lib/data/bju'
@@ -144,9 +145,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
                 </Text>
               </View>
             </View>
-            <Pressable onPress={onClose} accessibilityLabel="Закрыть" className="p-1">
-              <X hitSlop={10} size={22} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={onClose} />
           </View>
 
           <ScrollView

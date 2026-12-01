@@ -29,7 +29,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { ArrowDownRight, ArrowUpRight, Plus, X } from 'lucide-react-native'
+import { ArrowDownRight, ArrowUpRight, Plus } from 'lucide-react-native'
+import ModalClose from '../../ui/ModalClose'
 import { RANGES, dotDateFromKey, history, shortWeekday } from '@/lib/data/activity'
 import { METRICS, WEIGHT_METRIC } from '@/lib/data/metrics'
 import {
@@ -509,14 +510,7 @@ export function MetricHistoryModal({
                       >
                         {`${metric.label} · история`}
                       </Text>
-                      <Pressable
-                        onPress={onClose}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Закрыть историю: ${metric.label}`}
-                        className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bear-accentFaint active:opacity-70"
-                      >
-                        <X hitSlop={10} size={20} color={themeColors.bright} />
-                      </Pressable>
+                      <ModalClose onPress={onClose} label={`Закрыть историю: ${metric.label}`} />
                     </View>
                     <View className="mt-0.5 flex-row items-center gap-2">
                       <Text

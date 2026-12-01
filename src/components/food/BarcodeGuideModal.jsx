@@ -6,7 +6,8 @@
 // «Сканер штрихкода»; вернуть — кнопка (i) рядом с фонариком.
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { Barcode, Camera, Focus, Scan, Sun, X } from 'lucide-react-native'
+import { Barcode, Camera, Focus, Scan, Sun } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -125,15 +126,7 @@ export function BarcodeGuideModal({ visible, onClose }) {
               <Text className="min-w-0 flex-1 font-bold text-[20px] text-bear-text">
                 Как сканировать штрихкод
               </Text>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Закрыть подсказку"
-                hitSlop={10}
-                className="p-1"
-              >
-                <X size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={onClose} label="Закрыть подсказку" />
             </View>
             <Text className="mt-1 text-[15.5px] leading-[19px] text-bear-sub">
               Чтобы мишка нашёл продукт в открытой базе

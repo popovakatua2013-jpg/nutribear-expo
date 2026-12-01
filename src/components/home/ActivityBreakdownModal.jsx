@@ -8,7 +8,8 @@
 // по-прежнему правит цель сжигания.
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { Flame, Footprints, X } from 'lucide-react-native'
+import { Flame, Footprints } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { formatNum } from '@/lib/format'
 import { KCAL_PER_STEP } from '@/lib/data/activity'
 import { useThemeColors } from '@/lib/use-theme'
@@ -51,9 +52,7 @@ export function ActivityBreakdownModal({
                 Активность за сегодня
               </Text>
             </View>
-            <Pressable onPress={onClose} accessibilityLabel="Закрыть" className="p-1">
-              <X hitSlop={10} size={22} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={onClose} />
           </View>
 
           {/* Итог: сколько сожжено и из чего складывается */}

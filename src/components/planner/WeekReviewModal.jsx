@@ -9,7 +9,8 @@
 
 import { useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { RefreshCw, Sparkles, X } from 'lucide-react-native'
+import { RefreshCw, Sparkles } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { tapGuard } from '@/lib/tap-guard'
 import { macroNormsFor } from '@/lib/data/bju'
 import {
@@ -114,15 +115,7 @@ export function WeekReviewModal({ open, onClose }) {
               <Text style={styles.title}>Разбор недели</Text>
               <Text style={styles.subtitle}>итоги и советы от вашего напарника</Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              style={styles.xBtn}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть разбор недели"
-            >
-              <X size={18} color={P.text2} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть разбор недели" />
           </View>
 
           {!pro ? (

@@ -19,7 +19,8 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { Star, X } from 'lucide-react-native'
+import { Star } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { useUserFoodsStore } from '@/store/useUserFoodsStore'
 import { useToast } from '../ui/Toast'
 import { findFoodDuplicate } from '@/lib/data/pick'
@@ -130,9 +131,7 @@ export function UserFoodForm({ open, onClose, initial }) {
                 {initial ? 'Изменить продукт' : 'Свой продукт'}
               </Text>
             </View>
-            <Pressable onPress={onClose} accessibilityLabel="Закрыть" className="p-1">
-              <X hitSlop={10} size={22} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={onClose} />
           </View>
 
           <ScrollView

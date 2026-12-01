@@ -9,7 +9,8 @@
 
 import { useMemo } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
+
 import { formatNum } from '@/lib/format'
 import { swapCandidates, gramsForSameKcal } from '@/lib/data/swap'
 // Палитра — planPalette (цвета приложения), как у остальных окон вкладки
@@ -37,9 +38,7 @@ export function SwapDishModal({ item, onClose, onReplace }) {
                 {formatNum(kcal)} ккал · похожие по ккал из базы
               </Text>
             </View>
-            <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="Закрыть окно замены">
-              <X size={18} color={colors.text2} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть окно замены" />
           </View>
 
           {/* 2–3 варианта замены: тап — заменить блюдо на это */}

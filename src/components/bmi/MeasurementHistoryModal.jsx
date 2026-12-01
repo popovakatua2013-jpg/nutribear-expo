@@ -13,7 +13,8 @@
 
 import { useMemo } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { History, Trash2, X } from 'lucide-react-native'
+import { History, Trash2 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { useProfileStore } from '@/store/useProfileStore'
 import { fmtDecimal } from '@/lib/data/bmi'
 import { useToast } from '../ui/Toast'
@@ -112,14 +113,7 @@ export function MeasurementHistoryModal({ open, onClose, items = [] }) {
                   Все записи с датами — по ним считаются «Сейчас» и «Изменение»
                 </Text>
               </View>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Закрыть историю"
-                className="p-1"
-              >
-                <X hitSlop={10} size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={onClose} label="Закрыть историю" />
             </View>
 
             <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ paddingBottom: 4 }}>

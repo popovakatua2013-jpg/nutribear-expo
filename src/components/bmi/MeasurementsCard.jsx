@@ -43,6 +43,7 @@ import {
   X,
   History,
 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { BASE_MEASUREMENTS, useProfileStore } from '@/store/useProfileStore'
 import { fmtDecimal } from '@/lib/data/bmi'
@@ -573,9 +574,7 @@ function MeasurementsModal({ open, onClose }) {
                   Отметьте, что измерили. Снятая галочка прячет замер из карточки
                 </Text>
               </View>
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Закрыть" className="p-1">
-                <X hitSlop={10} size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={onClose} />
             </View>
 
             <ScrollView

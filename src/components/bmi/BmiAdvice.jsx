@@ -9,7 +9,8 @@
 
 import { Pressable, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Flower2, Heart, Star, X } from 'lucide-react-native'
+import { Flower2, Heart, Star } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { bmiCategory, RECOMMENDATIONS } from '@/lib/data/bmi'
 import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import { NeonCard } from '../ui/NeonCard'
@@ -56,16 +57,10 @@ export function BmiAdvice({ bmi, onDetails }) {
           <Flower2 size={23} color={themeColors.accentSoft} />
         </Pressable>
         {/* Крестик: спрятать блок — решение запоминается */}
-        <Pressable
+        <ModalClose
           onPress={() => setBmiAdviceHidden(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Скрыть блок рекомендаций"
-          hitSlop={6}
-          className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:opacity-70"
-          style={{ backgroundColor: themeColors.accentFaint }}
-        >
-          <X hitSlop={10} size={17} color={themeColors.sub} />
-        </Pressable>
+          label="Скрыть блок рекомендаций"
+        />
       </View>
 
       {/* Совет по категории */}

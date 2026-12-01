@@ -12,6 +12,7 @@
 import { useMemo, useState } from 'react'
 import { Alert, FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { Check, Plus, Search, ShoppingCart, X } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { FOODS, kcalForPortion } from '@/lib/data/foods'
 import { buildFood } from '@/lib/data/pick'
 import { useShoppingStore } from '@/store/useShoppingStore'
@@ -154,9 +155,7 @@ export function AddDishModal({ open, onClose, onPick }) {
           {/* Шапка */}
           <View style={styles.head}>
             <Text style={styles.title}>Добавить блюдо</Text>
-            <Pressable onPress={close} style={styles.closeBtn} accessibilityLabel="Закрыть окно">
-              <X size={18} color={colors.text2} />
-            </Pressable>
+            <ModalClose onPress={close} label="Закрыть окно" />
           </View>
 
           {picked ? (

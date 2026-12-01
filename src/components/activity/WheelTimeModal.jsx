@@ -9,7 +9,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, Pencil, RotateCcw, X } from 'lucide-react-native'
+import { Check, Pencil, RotateCcw } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { INTENSITY_LEVELS, intensityMet, kcalBurned, parseManualKcal } from '@/lib/data/exercises'
 import { formatNum } from '@/lib/format'
 import { WheelPicker } from './WheelPicker'
@@ -106,9 +107,7 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
             <Text style={styles.title} numberOfLines={1}>
               {exercise ? `${exercise.emoji} ${exercise.name}` : 'Время и интенсивность'}
             </Text>
-            <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="Закрыть счётчик">
-              <X size={18} color={themeColors.dim} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть счётчик" />
           </View>
           <Text style={styles.sub}>
             Крути барабаны — калории считаются сами. Свою цифру можно вписать вручную

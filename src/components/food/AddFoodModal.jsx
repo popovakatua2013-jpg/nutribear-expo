@@ -12,7 +12,8 @@
 
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native'
-import { Calendar, ChevronDown, ChevronLeft, Clock, X } from 'lucide-react-native'
+import { Calendar, ChevronDown, ChevronLeft, Clock } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MealTabs } from './MealTabs'
 import { AddHub } from './AddHub'
@@ -141,9 +142,7 @@ export function AddFoodModal({ open, onClose, mealId, onMealIdChange, initialPic
                       Добавить приём пищи
                     </Text>
                   </View>
-                  <Pressable onPress={close} accessibilityLabel="Закрыть" className="p-1">
-                    <X hitSlop={10} size={22} color={themeColors.sub} />
-                  </Pressable>
+                  <ModalClose onPress={close} />
                 </View>
                 {searching ? (
                   // Во время поиска вкладки приёмов прячем: каждая dp на счету,

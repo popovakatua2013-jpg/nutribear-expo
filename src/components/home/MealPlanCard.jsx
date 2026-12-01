@@ -46,17 +46,8 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import {
-  Check,
-  ChevronDown,
-  ChevronRight,
-  ChevronUp,
-  Pencil,
-  Plus,
-  Trash2,
-  Zap,
-  X,
-} from 'lucide-react-native'
+import { Check, ChevronDown, ChevronRight, ChevronUp, Pencil, Plus, Trash2, Zap } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { PlanHeader } from './PlanHeader'
 import { HistoryModal } from './HistoryModal'
 import { EditEntryModal } from '../food/EditEntryModal'
@@ -572,13 +563,7 @@ export function MealPlanCard({ onAdd, onViewAll }) {
                 </View>
                 <Text className="font-bold text-[20px] text-bear-text">Быстрая запись</Text>
               </View>
-              <Pressable
-                onPress={() => setQuickOpen(false)}
-                accessibilityLabel="Закрыть быструю запись"
-                className="p-1"
-              >
-                <X hitSlop={10} size={20} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={() => setQuickOpen(false)} label="Закрыть быструю запись" />
             </View>
             <Text className="mt-3 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Куда записать?

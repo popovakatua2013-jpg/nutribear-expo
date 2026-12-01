@@ -5,7 +5,8 @@
 // остался). Прокручивается только список строк.
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
+
 import { formatNum } from '@/lib/format'
 import { fmtSleep } from '@/lib/data/sleep'
 import { dayData, dayStatus } from '@/lib/data/calendar'
@@ -55,14 +56,7 @@ export function DayDetailsModal({ open, onClose, dayKey, history, goals, weights
             <View className="flex-1">
               <Text className="font-bold text-[20px] text-bear-text">{title}</Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              accessibilityLabel="Закрыть сводку дня"
-              accessibilityRole="button"
-              className="h-9 w-9 items-center justify-center rounded-full bg-bear-overlay active:opacity-70"
-            >
-              <X hitSlop={10} size={20} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть сводку дня" />
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>

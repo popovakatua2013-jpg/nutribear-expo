@@ -8,7 +8,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { CalendarDays, Check, Copy, X } from 'lucide-react-native'
+import { CalendarDays, Check, Copy } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useToast } from '@/components/ui/Toast'
@@ -198,14 +199,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
                 Выбери день — его еда скопируется в сегодня
               </Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть"
-              className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bear-overlay active:opacity-70"
-            >
-              <X hitSlop={10} size={18} color={themeColors.soft} />
-            </Pressable>
+            <ModalClose onPress={onClose} />
           </View>
 
           {/* Список дней: новые сверху */}

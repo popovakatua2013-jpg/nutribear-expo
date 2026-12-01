@@ -49,6 +49,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { FoodList } from './FoodList'
 import { BaseMode } from './BaseMode'
 import { UserFoodForm } from './UserFoodForm'
@@ -839,13 +840,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
                 </View>
                 <Text className="font-bold text-[20px] text-bear-text">База продуктов</Text>
               </View>
-              <Pressable
-                onPress={() => setBaseOpen(false)}
-                accessibilityLabel="Закрыть базу продуктов"
-                className="p-1"
-              >
-                <X hitSlop={10} size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={() => setBaseOpen(false)} label="Закрыть базу продуктов" />
             </View>
             <View className="min-h-0 flex-1 px-5 pb-4 pt-3">
               <BaseMode mealId={mealId} onPick={pick} />

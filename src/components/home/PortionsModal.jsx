@@ -2,7 +2,8 @@
 // ладонь белка, горсть гарнира и т.д.
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
+
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PORTIONS } from '@/lib/data/portions'
 import { useThemeColors } from '@/lib/use-theme'
@@ -28,14 +29,7 @@ export function PortionsModal({ visible, onClose }) {
                 Ориентиры без весов: размер порции — как ваша рука
               </Text>
             </View>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel="Закрыть"
-              className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bear-overlay active:opacity-70"
-            >
-              <X hitSlop={10} size={18} color={themeColors.soft} />
-            </Pressable>
+            <ModalClose onPress={onClose} />
           </View>
 
           <ScrollView

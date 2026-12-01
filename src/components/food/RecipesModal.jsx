@@ -10,7 +10,8 @@
 
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChefHat, X } from 'lucide-react-native'
+import { ChefHat } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { RecipeMode } from './RecipeMode'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -53,14 +54,7 @@ export function RecipesModal({ onClose = () => {}, onLogRecipe = () => {} }) {
                 </Text>
               </View>
             </View>
-            <Pressable
-              onPress={onClose}
-              accessibilityLabel="Закрыть рецепты"
-              accessibilityRole="button"
-              className="p-1"
-            >
-              <X hitSlop={10} size={22} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={onClose} label="Закрыть рецепты" />
           </View>
 
           <View className="min-h-0 flex-1 px-5 pb-4 pt-3">

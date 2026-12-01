@@ -102,6 +102,7 @@ import {
   Send,
   X,
 } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { OPERATOR } from '@/lib/data/legal'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { supportMailtoUrl } from '@/lib/supportMailto'
@@ -391,14 +392,7 @@ export function SupportModal({ open = false, onClose }) {
                 Поделитесь своей идеей или предложением
               </Text>
             </View>
-            <Pressable
-              onPress={() => onClose?.()}
-              accessibilityLabel="Закрыть письмо"
-              accessibilityRole="button"
-              className="h-[34px] w-[34px] items-center justify-center rounded-full bg-bear-overlay2 active:bg-bear-overlay2"
-            >
-              <X size={18} color={themeColors.sub} />
-            </Pressable>
+            <ModalClose onPress={() => onClose?.()} label="Закрыть письмо" />
           </View>
 
           <View className="p-5">

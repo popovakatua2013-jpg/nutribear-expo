@@ -6,7 +6,8 @@
 // экране режима (PhotoMode).
 
 import { Modal, Pressable, ScrollView, Text, View, Image } from 'react-native'
-import { ArrowDownToLine, Camera, Hand, Salad, Scan, X } from 'lucide-react-native'
+import { ArrowDownToLine, Camera, Hand, Salad, Scan } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -60,15 +61,7 @@ export function PhotoGuideModal({ visible, onClose }) {
               <Text className="min-w-0 flex-1 font-bold text-[20px] text-bear-text">
                 Как фотографировать еду
               </Text>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Закрыть подсказку"
-                hitSlop={10}
-                className="p-1"
-              >
-                <X size={22} color={themeColors.sub} />
-              </Pressable>
+              <ModalClose onPress={onClose} label="Закрыть подсказку" />
             </View>
             <Text className="mt-1 text-[15.5px] leading-[19px] text-bear-sub">
               Чтобы мишка точнее определил блюдо и калории

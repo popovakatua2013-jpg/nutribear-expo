@@ -17,7 +17,8 @@ import {
   View,
 } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { Pencil, UserRound, X } from 'lucide-react-native'
+import { Pencil, UserRound } from 'lucide-react-native'
+import ModalClose from '../ui/ModalClose'
 import { useProfileStore } from '@/store/useProfileStore'
 import { useToast } from '../ui/Toast'
 import { NeonCard } from '../ui/NeonCard'
@@ -170,9 +171,7 @@ function ProfileBody({ onClose }) {
             Рост и вес влияют на ИМТ и расчёты
           </Text>
         </View>
-        <Pressable onPress={onClose} accessibilityLabel="Закрыть профиль" className="p-1">
-          <X hitSlop={10} size={22} color={themeColors.sub} />
-        </Pressable>
+        <ModalClose onPress={onClose} label="Закрыть профиль" />
       </View>
 
       {/* Поля прокручиваются, кнопка закреплена внизу окна */}
