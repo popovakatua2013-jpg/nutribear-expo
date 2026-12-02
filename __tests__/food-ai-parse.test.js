@@ -112,6 +112,46 @@ describe('estimateFromDescription — разбор состава рецепта
     expect(est.missed).toEqual([{ name: 'пангасиус', grams: 100 }])
   })
 
+  // Скрин Кати 02.12: её запеканка считалась 1312 ккал на 1025 г
+  // (128 ккал/100 г), а calorizator давал 945 ккал на 1135 г. Причины:
+  // «протеин конопляный» и «белок» не распознавались вовсе (−110 г веса),
+  // а «куриная грудка» бралась отварной (137 ккал/100 г) вместо сырой.
+  // Теперь весь состав узнаётся, вес сходится с calorizator
+  test('запеканка Кати: грудка+творог+помидор+протеин+белок+сыр — вес 1135, missed пуст', () => {
+    const est = estimateFromDescription(
+      'куриная грудка 440 грамм, домашний творог 5% 300 грамм, помидор 200 грамм, протеин конопляный 10 грамм, белок 100 грамм, сыр российский 85 грамм'
+    )
+    expect(est.missed).toEqual([])
+    expect(est.weight).toBe(1135)
+    expect(est.items).toEqual([
+      { name: 'Куриная грудка (сырая)', grams: 440, kcal: 497 }, // 113 × 4.4
+      { name: 'Творог', grams: 300, kcal: 363 },
+      { name: 'Помидор', grams: 200, kcal: 40 },
+      { name: 'Протеин конопляный', grams: 10, kcal: 44 }, // 437 × 0.1
+      { name: 'Белок яичный', grams: 100, kcal: 48 },
+      { name: 'Сыр', grams: 85, kcal: 306 },
+    ])
+    // 497.2 + 363 + 40 + 43.7 + 48 + 306 = 1297.9 ккал на 1135 г → 114
+    expect(est.kcal100).toBe(114)
+  })
+
+  test('грудка в составе — сырая; «грудка отварная» отдельной фразой — 137', () => {
+    const raw = estimateFromDescription('грудка 440 грамм')
+    expect(raw.items[0].name).toBe('Куриная грудка (сырая)')
+    expect(raw.items[0].kcal).toBe(497) // 113 × 4.4, как calorizator
+    const boiled = estimateFromDescription('грудка отварная 200 грамм')
+    expect(boiled.items[0].name).toBe('Куриная грудка (отварная)')
+    expect(boiled.items[0].kcal).toBe(274) // 137 × 2
+  })
+
+  test('«белок 100 грамм» и обычный «протеин 30 грамм» распознаются', () => {
+    const est = estimateFromDescription('белок 100 грамм, протеин 30 грамм')
+    expect(est.missed).toEqual([])
+    expect(est.weight).toBe(130)
+    // 100 × 0.48 + 30 × 3.80 = 48 + 114 = 162 ккал на 130 г → 125
+    expect(est.kcal100).toBe(125)
+  })
+
   test('битый вход — null, а не падение', () => {
     expect(estimateFromDescription('')).toBeNull()
     expect(estimateFromDescription(null)).toBeNull()

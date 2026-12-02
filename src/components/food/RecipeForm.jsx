@@ -46,6 +46,16 @@ function FieldLabel({ children }) {
   )
 }
 
+// Нераспознанные граммовки — отдельной строкой в тосте: если их молча
+// пропустить, в счёт войдёт не весь состав (скрин Кати 02.12: «протеин
+// конопляный 10 г, белок 100 г» выпадали — вес был на 110 г меньше,
+// а «ккал/100 г» задиран)
+function missedLine(missed) {
+  if (!Array.isArray(missed) || !missed.length) return ''
+  const parts = missed.map((m) => `${m.name} ${m.grams} г`).join(', ')
+  return ` Не распознано и НЕ вошло в счёт: ${parts} — поправьте название или добавьте вручную`
+}
+
 export function RecipeForm({ onDone, initial, onCancel }) {
   const themeColors = useThemeColors()
   const add = useRecipesStore((s) => s.add)
@@ -122,7 +132,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
   // состава по базе продуктов; если база не узнала ни одного продукта —
   // платный ИИ (ключ из .env), оценка которого кэшируется навсегда.
   // Выход (г) трогаем, только если он ещё не введён.
-  function fillTotals(totals, line) {
+  function fillTotals(totals, line, missed) {
     if (!grams) setGrams(String(totals.weight))
     setKcal(String(totals.kcal))
     setP(String(totals.p))
@@ -130,7 +140,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
     setC(String(totals.c))
     toast({
       title: `🪄 Считаем по составу${line ? `: ${line}` : ''}`,
-      description: `≈ ${totals.kcal} ккал на весь вес продуктов${grams ? '' : `, выход ≈ ${totals.weight} г`} — поправьте, если нужно`,
+      description: `≈ ${totals.kcal} ккал на весь вес продуктов${grams ? '' : `, выход ≈ ${totals.weight} г`} — поправьте, если нужно${missedLine(missed)}`,
     })
   }
 
@@ -147,7 +157,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
     const est = estimateFromDescription(desc)
     const totals = toRecipeTotals(est)
     if (totals) {
-      fillTotals(totals, recipeItemsLine(est.items))
+      fillTotals(totals, recipeItemsLine(est.items), est.missed)
       return
     }
     // 2) Платно, но с вечным кэшем: ИИ оценивает незнакомый состав
