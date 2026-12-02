@@ -66,6 +66,73 @@ describe('lib/reminders: парсинг времени и форматирова
   })
 })
 
+// Аудит 02.12 (отзыв Кати: «уведомления приходят после того, как уже
+// отметила воду/еду»): вода/приёмы/тренировка — одноразовые пуши, которые
+// агент перепланирует при каждой записи. Моменты считаются чистыми
+// функциями nextWaterAt (интервал + тихие часы 8:00–23:00) и nextDailyAt
+// (сегодня в HH:MM, если время впереди и приём не записан; иначе завтра)
+describe('lib/reminders: моменты одноразовых пушей (аудит 02.12)', () => {
+  let nextWaterAt, nextDailyAt
+
+  beforeAll(() => {
+    const mod = require('@/lib/reminders')
+    nextWaterAt = mod.nextWaterAt
+    nextDailyAt = mod.nextDailyAt
+  })
+
+  const at = (y, m, d, h, min) => new Date(y, m - 1, d, h, min, 0, 0).getTime()
+
+  test('nextWaterAt: следующий тик = now + интервал', () => {
+    const now = at(2026, 12, 2, 14, 0)
+    expect(nextWaterAt(now, 60, now)).toBe(now + 60 * 60000)
+    expect(nextWaterAt(now, 30, now)).toBe(now + 30 * 60000)
+  })
+
+  test('nextWaterAt: интервал зажимается в 5–720 минут', () => {
+    // 09:00: +5 мин = 09:05, +720 мин = 21:00 — оба внутри окна 8:00–23:00
+    const now = at(2026, 12, 2, 9, 0)
+    expect(nextWaterAt(now, 2, now)).toBe(now + 5 * 60000) // меньше 5 → 5
+    expect(nextWaterAt(now, 9999, now)).toBe(now + 720 * 60000) // больше 720 → 720
+    expect(nextWaterAt(now, NaN, now)).toBe(now + 60 * 60000) // мусор → дефолт 60
+  })
+
+  test('nextWaterAt: тик, выпавший в тихие часы, переносится на 8:00 утра', () => {
+    // 22:30 + 60 мин = 23:30 — уже после 23:00 → 8:00 следующего дня
+    const evening = at(2026, 12, 2, 22, 30)
+    expect(nextWaterAt(evening, 60, evening)).toBe(at(2026, 12, 3, 8, 0))
+    // 07:00 + 60 мин = 08:00 — на границе (h < 8 ложно для 8:00) — остаётся 8:00
+    const morning = at(2026, 12, 2, 7, 0)
+    expect(nextWaterAt(morning, 60, morning)).toBe(at(2026, 12, 2, 8, 0))
+    // 06:30 + 30 мин = 07:00 — до 8:00 → перенос на 8:00 того же дня
+    const early = at(2026, 12, 2, 6, 30)
+    expect(nextWaterAt(early, 30, early)).toBe(at(2026, 12, 2, 8, 0))
+  })
+
+  test('nextDailyAt: время впереди и приём не записан — сегодня', () => {
+    const now = at(2026, 12, 2, 12, 0)
+    expect(nextDailyAt({ hour: 14, minute: 0 }, now, false)).toBe(at(2026, 12, 2, 14, 0))
+  })
+
+  test('nextDailyAt: время прошло — завтра в то же время', () => {
+    const now = at(2026, 12, 2, 15, 0)
+    expect(nextDailyAt({ hour: 14, minute: 0 }, now, false)).toBe(at(2026, 12, 3, 14, 0))
+    // «сейчас» ровно в момент пинка — тоже завтра (не показывать мгновенно)
+    const nowAt = at(2026, 12, 2, 14, 0)
+    expect(nextDailyAt({ hour: 14, minute: 0 }, nowAt, false)).toBe(at(2026, 12, 3, 14, 0))
+  })
+
+  test('nextDailyAt: приём записан — пуш уезжает на завтра, даже если время впереди', () => {
+    // Катя записала обед в 13:50 при напоминании в 14:00 — фальш-пинка в 14:00
+    // быть не должно даже при убитом приложении: пуш уже на завтра
+    const now = at(2026, 12, 2, 13, 50)
+    expect(nextDailyAt({ hour: 14, minute: 0 }, now, true)).toBe(at(2026, 12, 3, 14, 0))
+  })
+
+  test('nextDailyAt: без времени — null', () => {
+    expect(nextDailyAt(null, Date.now(), false)).toBeNull()
+  })
+})
+
 describe('lib/reminders: экспорт и публичное API', () => {
   let reminders
   beforeAll(() => {

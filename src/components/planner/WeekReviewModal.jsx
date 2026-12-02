@@ -107,6 +107,13 @@ export function WeekReviewModal({ open, onClose }) {
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
+          {/* Шапка закреплена, содержимое — в одном скролле (отзыв Кати
+              02.12: «разбор недели невозможно просмотреть полностью — не
+              листается верх/вниз»): длинный разбор и paywall-карточка
+              Premium могут быть выше экрана, а раньше скролл был только
+              у Premium-ветки да ещё с жёстким maxHeight 360. Паттерн
+              эталонного EditAiFoodModal: шторка flexShrink, скролл
+              flexShrink — сжимается и листается на любой высоте контента */}
           <View style={styles.sheetHead}>
             <View style={styles.iconTile}>
               <Sparkles size={16} color={P.accentText} />
@@ -118,65 +125,67 @@ export function WeekReviewModal({ open, onClose }) {
             <ModalClose onPress={onClose} label="Закрыть разбор недели" />
           </View>
 
-          {!pro ? (
-            <>
-              <Text style={styles.paywallText}>
-                Напарник посмотрит ваш дневник за 7 дней: что получилось, где растёт
-                калорийность и какие 2–3 шага дадут результат на следующей неделе.
-              </Text>
-              <PremiumCard embedded />
-            </>
-          ) : (
-            <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-              {review ? (
-                <>
-                  <View style={styles.reviewCard}>
-                    <Text style={styles.reviewText}>{review.text}</Text>
-                  </View>
-                  <Text style={styles.meta}>
-                    {review.source === 'ai' ? 'Разбор от ИИ-напарника' : 'Разбор по правилам (без ИИ)'} ·{' '}
-                    {new Date(review.at).toLocaleDateString('ru-RU')}
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={{ gap: spacing.m, paddingBottom: 4 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {!pro ? (
+              <>
+                <Text style={styles.paywallText}>
+                  Напарник посмотрит ваш дневник за 7 дней: что получилось, где растёт
+                  калорийность и какие 2–3 шага дадут результат на следующей неделе.
+                </Text>
+                <PremiumCard embedded />
+              </>
+            ) : review ? (
+              <>
+                <View style={styles.reviewCard}>
+                  <Text style={styles.reviewText}>{review.text}</Text>
+                </View>
+                <Text style={styles.meta}>
+                  {review.source === 'ai' ? 'Разбор от ИИ-напарника' : 'Разбор по правилам (без ИИ)'} ·{' '}
+                  {new Date(review.at).toLocaleDateString('ru-RU')}
+                </Text>
+                <Pressable
+                  onPress={run}
+                  disabled={busy}
+                  style={[styles.runBtn, busy && styles.runBtnBusy]}
+                  accessibilityRole="button"
+                  accessibilityLabel={busy ? 'Медведь пересчитывает разбор' : 'Обновить разбор недели'}
+                >
+                  <RefreshCw size={14} color={P.accentInk} />
+                  <Text style={styles.runBtnText}>
+                    {busy ? 'Медведь разбирает неделю…' : 'Обновить разбор'}
                   </Text>
-                  <Pressable
-                    onPress={run}
-                    disabled={busy}
-                    style={[styles.runBtn, busy && styles.runBtnBusy]}
-                    accessibilityRole="button"
-                    accessibilityLabel={busy ? 'Медведь пересчитывает разбор' : 'Обновить разбор недели'}
-                  >
-                    <RefreshCw size={14} color={P.accentInk} />
-                    <Text style={styles.runBtnText}>
-                      {busy ? 'Медведь разбирает неделю…' : 'Обновить разбор'}
-                    </Text>
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  <Text style={styles.hint}>
-                    Записи еды есть за {stats.loggedDays} из 7 дней. Разбор посчитает среднюю
-                    калорийность, белок и подскажет, что улучшить на следующей неделе.
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Text style={styles.hint}>
+                  Записи еды есть за {stats.loggedDays} из 7 дней. Разбор посчитает среднюю
+                  калорийность, белок и подскажет, что улучшить на следующей неделе.
+                </Text>
+                <Pressable
+                  onPress={run}
+                  disabled={busy}
+                  style={[styles.runBtn, busy && styles.runBtnBusy]}
+                  accessibilityRole="button"
+                  accessibilityLabel={busy ? 'Медведь разбирает неделю' : 'Разобрать неделю'}
+                >
+                  <Sparkles size={14} color={P.accentInk} />
+                  <Text style={styles.runBtnText}>
+                    {busy ? 'Медведь разбирает неделю…' : 'Разобрать неделю'}
                   </Text>
-                  <Pressable
-                    onPress={run}
-                    disabled={busy}
-                    style={[styles.runBtn, busy && styles.runBtnBusy]}
-                    accessibilityRole="button"
-                    accessibilityLabel={busy ? 'Медведь разбирает неделю' : 'Разобрать неделю'}
-                  >
-                    <Sparkles size={14} color={P.accentInk} />
-                    <Text style={styles.runBtnText}>
-                      {busy ? 'Медведь разбирает неделю…' : 'Разобрать неделю'}
-                    </Text>
-                  </Pressable>
-                  <Text style={styles.note}>
-                    {busy
-                      ? 'Обычно 10–30 секунд. Без сети разбор посчитается по правилам'
-                      : 'Данных мало (меньше 2 дней)? Запишите еду — и разбор будет честным'}
-                  </Text>
-                </>
-              )}
-            </ScrollView>
-          )}
+                </Pressable>
+                <Text style={styles.note}>
+                  {busy
+                    ? 'Обычно 10–30 секунд. Без сети разбор посчитается по правилам'
+                    : 'Данных мало (меньше 2 дней)? Запишите еду — и разбор будет честным'}
+                </Text>
+              </>
+            )}
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
@@ -193,6 +202,11 @@ const makeStyles = (P) => ({
     padding: spacing.xl,
     width: '88%',
     maxHeight: '86%',
+    // flexShrink + overflow hidden: при длинном контенте шторка сжимается
+    // до maxHeight и внутренний ScrollView листается (отзыв Кати 02.12:
+    // «не листается верх/вниз» — без shrink контент вылезал за кайму)
+    flexShrink: 1,
+    overflow: 'hidden',
     gap: spacing.m,
   },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -212,8 +226,9 @@ const makeStyles = (P) => ({
   // Paywall для free
   paywallText: { ...type.caption, color: P.text2, lineHeight: 18 },
 
-  // Разбор (Premium)
-  body: { maxHeight: 360 },
+  // Разбор (Premium): скролл сжимается до рамок шторки — высота
+  // контента не ограничена вручную, листается всегда
+  body: { flexShrink: 1 },
   reviewCard: {
     backgroundColor: P.card,
     borderColor: P.line,

@@ -1,10 +1,15 @@
 // Реальные напоминания через локальные уведомления (expo-notifications):
-// 1) вода — повторяющийся интервал, 2) приёмы пищи — ежедневно в
-// выбранное время, 3) взвешивание — раз в неделю. Уведомления приходят,
-// даже если приложение закрыто (пока Expo Go жив). Уведомление о воде
-// показывается только если норма ещё не выпита и сейчас между 8:00 и
-// 23:00 — это решается в обработчике в момент срабатывания, а не при
-// планировании.
+// 1) вода — одноразовый тик через интервал, 2) приёмы пищи — одноразовые
+// пушки на ближайшее время, 3) взвешивание — раз в неделю, 4) тренировка
+// и сон — ежедневно. Аудит 02.12 (отзыв Кати: «отмечаю воду и питание —
+// уведомления приходят после и просят снова поесть/попить! Тоесть не
+// видит что я уже внесла в дневник»): повторяющиеся триггеры ОС не видят
+// дневник, пока приложение убито из памяти — обработчик в момент
+// срабатывания просто не запускается. Поэтому вода/приёмы/тренировка —
+// ОДНОРАЗОВЫЕ пуши, которые агент снимает с очереди ОС при каждой записи
+// в дневник: отметила воду — тик снят (норма выпита — тишина до конца
+// дня), записала обед — его пуш уезжает на завтра. Системная очередь без
+// знания дневника больше не создаёт фальш-пинков.
 //
 // Тап по уведомлению открывает нужное место приложения: вода — окно
 // воды на главной, приём — окно добавления еды, вес — вкладку BMI.
@@ -59,23 +64,32 @@ Notifications?.setNotificationHandler({
     const kind = n?.request?.content?.data?.kind
     let show = true
     if (kind === 'water') {
-      const act = useActivityStore.getState()
       const goals = useGoalsStore.getState().goals
+      const goal = Math.max(0, Number(goals?.waterMl) || 0)
+      const act = useActivityStore.getState()
       const h = new Date().getHours()
       show =
+        goal > 0 &&
         h >= QUIET_FROM &&
         h < QUIET_TO &&
-        act.waterMl < Math.max(1, goals.waterMl || 0)
+        act.waterMl < goal
+      // Цепочка одноразовых тиков: этот пуш сработал — планируем следующий
+      // от текущего момента (норма выпита — planWaterLoop сам всё снимет)
+      planWaterLoop()
     } else if (kind === 'meal') {
       // Медвежий пинок: приём уже записан — молчим, дёргать не нужно
       const mealId = n?.request?.content?.data?.mealId
       const today = dayKeyOf()
       const hist = useFoodStore.getState().history || []
       show = !hist.some((e) => e && e.day === today && e.mealId === mealId)
+      // Одноразовый триггер сработал — следующий пинок приёма на завтра
+      chainMealNext(mealId)
     } else if (kind === 'exercise') {
       // Пинок о тренировке: занятие уже записано сегодня — молчим
       const logs = useExerciseStore.getState().logs || {}
       show = !(logs[dayKeyOf()] || []).length
+      // Следующий пинок о тренировке — на завтра в то же время
+      chainWorkoutNext()
     } else if (kind === 'fast-goal') {
       // Сигнал о конце окна без еды: сеанс уже завершён вручную —
       // молчим (страховка: уведомление отменяется при «Завершить»,
@@ -145,6 +159,110 @@ export function parseTime(t) {
   const minute = Number(m[2])
   if (hour > 23 || minute > 59) return null
   return { hour, minute }
+}
+
+// ── Чистые моменты пушей (покрываются тестами) ──────────────────────────
+// Аудит 02.12 (отзыв Кати: «отмечаю воду и питание — а уведомления
+// приходят после и просят снова поесть/попить»): повторяющиеся триггеры
+// ОС (TIME_INTERVAL/DAILY) не видят дневник, когда приложение убито из
+// памяти — обработчик handleNotification просто не запускается. Поэтому
+// вода/приёмы/тренировка теперь ОДНОРАЗОВЫЕ пушки, которые агент
+// перепланирует при каждой записи в дневник: отметила воду — пуш снят с
+// очереди ОС, съела обед — его пуш уезжает на завтра. Фальш-пинков нет
+// даже при убитом приложении, потому что непоказанные пуши просто не
+// висят в системной очереди в момент записи
+
+// Момент следующего водного пинка: now + интервал; тихие часы 8:00–23:00 —
+// выпавший в ночь момент переносится на ближайшие 8:00 утра
+export function nextWaterAt(fromMs, everyMin, now = Date.now()) {
+  const every = Math.min(720, Math.max(5, Math.round(Number(everyMin) || 60))) * 60000
+  let at = Math.max(Number(fromMs) || 0, now) + every
+  const d = new Date(at)
+  if (d.getHours() >= QUIET_TO || d.getHours() < QUIET_FROM) {
+    const m = new Date(at)
+    m.setHours(QUIET_FROM, 0, 0, 0)
+    if (m.getTime() <= at) m.setDate(m.getDate() + 1)
+    at = m.getTime()
+  }
+  return at
+}
+
+// Момент следующего ежедневного пинка (приём пищи, тренировка): сегодня
+// в HH:MM, если время ещё впереди и приём не записан; иначе — завтра
+export function nextDailyAt(t, now = Date.now(), loggedToday = false) {
+  if (!t) return null
+  const d = new Date(now)
+  d.setHours(t.hour, t.minute, 0, 0)
+  if (d.getTime() <= now || loggedToday) d.setDate(d.getDate() + 1)
+  return d.getTime()
+}
+
+// Вода выпита до нормы (или нормы нет) — напоминаний быть не должно
+function waterGoalReached() {
+  const goals = useGoalsStore.getState().goals
+  const goal = Math.max(0, Number(goals?.waterMl) || 0)
+  if (goal <= 0) return true // цель не задана — не дёргаем вообще
+  const drank = Number(useActivityStore.getState().waterMl) || 0
+  return drank >= goal
+}
+
+// Запланировать (перепланировать) водный тик 'water-loop' от текущего
+// момента. respectPending — на простом возврате в приложение живой тик
+// не отодвигаем (иначе каждое открытие приложения откладывало бы пуш на
+// полный интервал — та же причина, по которой раньше refreshDailyPokes
+// не трогал INTERVAL-воду), но норма, выпитая в другой сессии, всё равно
+// снимает пуш с очереди ОС
+async function planWaterLoop({ respectPending = false } = {}) {
+  if (Platform.OS === 'web' || !Notifications) return
+  const { reminder } = useActivityStore.getState()
+  if (!reminder?.enabled || waterGoalReached()) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync('water-loop')
+    } catch {}
+    return
+  }
+  if (respectPending) {
+    try {
+      const list = await Notifications.getScheduledNotificationsAsync()
+      if (list?.some((n) => n?.request?.identifier === 'water-loop')) return
+    } catch {}
+  }
+  try {
+    await Notifications.cancelScheduledNotificationAsync('water-loop')
+  } catch {}
+  const at = nextWaterAt(Date.now(), reminder.everyMin)
+  const waterMsg = waterPokeMessage({ style: useCompanionStore.getState().getPokeStyle() })
+  try {
+    await schedulePush({
+      identifier: 'water-loop',
+      content: {
+        title: waterMsg.title,
+        body: waterMsg.body,
+        sound: 'default',
+        data: { kind: 'water' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(at),
+        channelId: 'water',
+      },
+    })
+  } catch (e) {
+    console.warn('Напоминание о воде не запланировано:', e)
+  }
+}
+
+// Debounce водных правок: быстрый набор «+250 мл» не должен спамить
+// планировщик
+let waterSeq = 0
+let waterTimer = null
+function queuePlanWater() {
+  const my = ++waterSeq
+  if (waterTimer) clearTimeout(waterTimer)
+  waterTimer = setTimeout(() => {
+    waterTimer = null
+    if (my === waterSeq) planWaterLoop()
+  }, 1000)
 }
 
 // ── Диагностика «уведомления не приходят» (отзыв Кати 28.11) ───────────
@@ -542,12 +660,22 @@ async function maybePraiseNow(state, prev) {
   } catch {}
 }
 
-// Запланировать 3 ежедневных напоминания (вызывается, когда разрешение
-// уже получено — из rescheduleReminders/refreshDailyPokes)
+// Запланировать 3 напоминания о приёмах (вызывается, когда разрешение
+// уже получено — из rescheduleReminders/refreshDailyPokes). ОДНОРАЗОВЫЕ
+// пушки на ближайшее время каждого приёма (аудит 02.12): приём уже
+// записан сегодня — его пушка ставится сразу на завтра, поэтому после
+// записи в дневник в системной очереди не остаётся пуша, который
+// выстрелил бы «пора есть», пока приложение убито. Пока приложение
+// живо, обработчик молчит по тому же условию — двойная страховка
 async function scheduleMeals(meals) {
+  const today = dayKeyOf()
+  const hist = useFoodStore.getState().history || []
   for (const key of ['breakfast', 'lunch', 'dinner']) {
     const t = parseTime(meals[key])
     if (!t) continue
+    const loggedToday = hist.some((e) => e && e.day === today && e.mealId === key)
+    const at = nextDailyAt(t, Date.now(), loggedToday)
+    if (!at) continue
     const { title, body } = mealPokeText(key, meals)
     try {
       await schedulePush({
@@ -559,10 +687,8 @@ async function scheduleMeals(meals) {
           data: { kind: 'meal', mealId: key },
         },
         trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DAILY,
-          hour: t.hour,
-          minute: t.minute,
-          timezone: deviceTimeZone(),
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: new Date(at),
           channelId: 'meals',
         },
       })
@@ -570,6 +696,37 @@ async function scheduleMeals(meals) {
       console.warn(`Напоминание «${key}» не запланировано:`, e)
     }
   }
+}
+
+// Цепочка приёма: одноразовый пуш сработал (показался или был заглушен
+// обработчиком) — ставим следующий на завтра в то же время
+async function chainMealNext(mealId) {
+  if (Platform.OS === 'web' || !Notifications) return
+  const meals = useActivityStore.getState().reminder?.meals
+  if (!meals?.enabled) return
+  const t = parseTime(meals[mealId])
+  const at = nextDailyAt(t, Date.now(), true) // сегодня уже прозвучал — завтра
+  if (!at) return
+  try {
+    await Notifications.cancelScheduledNotificationAsync(`meal-${mealId}`)
+  } catch {}
+  const { title, body } = mealPokeText(mealId, meals)
+  try {
+    await schedulePush({
+      identifier: `meal-${mealId}`,
+      content: {
+        title,
+        body,
+        sound: 'default',
+        data: { kind: 'meal', mealId },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(at),
+        channelId: 'meals',
+      },
+    })
+  } catch {}
 }
 
 // Перепланировать ТОЛЬКО приёмы пищи (вода и взвешивание не трогаются):
@@ -633,14 +790,22 @@ async function scheduleWeigh(reminder) {
   }
 }
 
-// Тренировка: ежедневно в выбранное время. Занятие уже записано —
-// обработчик молчит в момент срабатывания (как с приёмами пищи).
-// Стиль «Мягко» — спокойный текст без мемов, как у воды и весов
+// Тренировка: ОДНОРАЗОВЫЙ пинок на ближайшее время (аудит 02.12 — та же
+// причина, что у приёмов: занятие записано, а пуш «пора тренироваться»
+// выстреливал из системной очереди, пока приложение убито). Занятие уже
+// записано сегодня — пушка ставится сразу на завтра. Обработчик молчит
+// по тому же условию, пока приложение живо. Стиль «Мягко» — спокойный
+// текст без мемов, как у воды и весов
 async function scheduleWorkout(reminder) {
   const exercise = reminder?.exercise
   if (!exercise?.enabled) return
   const t = parseTime(exercise.time)
   if (!t) return
+  const loggedToday = Boolean(
+    (useExerciseStore.getState().logs || {})[dayKeyOf()]?.length,
+  )
+  const at = nextDailyAt(t, Date.now(), loggedToday)
+  if (!at) return
   const workoutMsg = workoutPokeMessage({ style: useCompanionStore.getState().getPokeStyle() })
   try {
     await schedulePush({
@@ -652,16 +817,25 @@ async function scheduleWorkout(reminder) {
         data: { kind: 'exercise' },
       },
       trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DAILY,
-        hour: t.hour,
-        minute: t.minute,
-        timezone: deviceTimeZone(),
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(at),
         channelId: 'workout',
       },
     })
   } catch (e) {
     console.warn('Напоминание о тренировке не запланировано:', e)
   }
+}
+
+// Цепочка тренировки: одноразовый пуш сработал — следующий на завтра
+async function chainWorkoutNext() {
+  if (Platform.OS === 'web' || !Notifications) return
+  const { reminder } = useActivityStore.getState()
+  if (!reminder?.exercise?.enabled) return
+  try {
+    await Notifications.cancelScheduledNotificationAsync('workout-daily')
+  } catch {}
+  await scheduleWorkout(reminder)
 }
 
 // Сон: ежедневно в выбранное время (по умолчанию 22:30). Проверки
@@ -712,34 +886,15 @@ export async function rescheduleReminders() {
 
   const { reminder } = useActivityStore.getState()
 
-  // Вода: повторяющийся интервал (5–720 минут, из окна «Вода»)
-  if (reminder?.enabled) {
-    const everyMin = Math.min(720, Math.max(5, Math.round(reminder.everyMin || 60)))
-    // Текст — ротация из второй серии при каждом перепланировании;
-    // стиль «Мягко» оставляет прежний спокойный текст
-    const waterMsg = waterPokeMessage({ style: useCompanionStore.getState().getPokeStyle() })
-    try {
-      await schedulePush({
-        identifier: 'water-loop',
-        content: {
-          title: waterMsg.title,
-          body: waterMsg.body,
-          sound: 'default',
-          data: { kind: 'water' },
-        },
-        trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-          seconds: everyMin * 60,
-          repeats: true,
-          channelId: 'water',
-        },
-      })
-    } catch (e) {
-      console.warn('Напоминание о воде не запланировано:', e)
-    }
-  }
+  // Вода: одноразовый тик через интервал (5–720 минут, из окна «Вода»).
+  // Аудит 02.12: INTERVAL repeats выстреливал «пей!» даже после выпитой
+  // нормы, когда приложение убито и обработчик не запускается. Теперь
+  // агент снимает тик с очереди ОС при каждой отметке воды — норма
+  // выпита, пушей нет; при следующих правках тик перезапускается
+  await planWaterLoop()
 
-  // Приёмы пищи: ежедневно в выбранное время, тексты — медвежьи пинки
+  // Приёмы пищи: одноразовые пушки на ближайшее время, тексты —
+  // медвежьи пинки (записанный приём уезжает на завтра)
   const meals = reminder?.meals
   if (meals?.enabled) await scheduleMeals(meals)
 
@@ -760,11 +915,12 @@ export async function rescheduleReminders() {
   await scheduleFastingGoal()
 }
 
-// Обновить ежедневные/еженедельные пинки и утреннюю сводку, НЕ трогая
-// интервальный триггер воды: раньше на каждый возврат в приложение
+// Обновить ежедневные/еженедельные пинки и утреннюю сводку на возврате
+// в приложение, НЕ отодвигая живой тик воды: раньше на каждый возврат
 // звали полный cancelAll — отсчёт интервала воды начинался заново,
 // и напоминания приходили реже настроенного. Здесь отменяются только
-// пинки с известными identifier — интервал воды живёт дальше
+// пинки с известными identifier; вода — planWaterLoop с respectPending
+// (живой тик живёт дальше, снятый/сработавший — перепланируется)
 async function refreshDailyPokes() {
   if (Platform.OS === 'web' || !Notifications) return
   const my = ++seq
@@ -791,6 +947,10 @@ async function refreshDailyPokes() {
   await scheduleMorningSummary()
   // Голодание: если сеанс идёт — сигнал о цели остаётся запланирован
   await scheduleFastingGoal()
+  // Вода: норма выпита в другой сессии — снимаем тик; живой тик не
+  // трогаем (не отодвигаем на полный интервал), отсутствующий —
+  // планируем (одноразовый тик мог сработать, пока приложение было убито)
+  await planWaterLoop({ respectPending: true })
 }
 
 // Тап по уведомлению: открываем соответствующее место приложения
@@ -869,6 +1029,11 @@ export function startReminderAgent() {
     // Переход на новый день: утренняя сводка должна показать только что
     // завершившийся день, а фразы серий — смениться на свежие
     else if (s.dayKey !== prev.dayKey) rescheduleReminders()
+    // Отметили/убрали воду (аудит 02.12: «уведомления приходят после
+    // выпитой воды»): следующий тик воды от нового момента, выпитая
+    // норма снимает пуш с очереди ОС до конца дня — debounce 1 с,
+    // чтобы серия «+250 мл» не заспамила планировщик
+    else if (s.waterMl !== prev.waterMl) queuePlanWater()
   })
 
   // Правка дневника (записали/удалили приём) — перепланируем пинки:
@@ -931,6 +1096,10 @@ export function startReminderAgent() {
     if (mealTimer) {
       clearTimeout(mealTimer)
       mealTimer = null
+    }
+    if (waterTimer) {
+      clearTimeout(waterTimer)
+      waterTimer = null
     }
     started = false
   }

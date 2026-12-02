@@ -32,25 +32,32 @@ const menuSrc = fs.readFileSync(
   'utf8',
 )
 
-describe('карусель «меню ↔ интервальное питание» на «Плане»', () => {
-  test('горизонтальная прокрутка со снапом: меню ↔ голодание ↔ прогресс, ширины от окна', () => {
-    // Горизонтальный ScrollView со снапом к ТРЁМ позициям (правка Кати
-    // 27.11: «прогресс тоже сделай в карусель»)
-    expect(src.match(/<ScrollView\n\s*horizontal\n\s*showsHorizontalScrollIndicator=\{false\}\n\s*decelerationRate="fast"\n\s*snapToOffsets=\{\[0, menuCardW \+ CAR_GAP, menuCardW \+ CAR_GAP \+ fastCardW \+ CAR_GAP\]\}/)).not.toBeNull()
+describe('карусель «разбор → меню → покупки → голодание → прогресс» на «Плане»', () => {
+  test('горизонтальная прокрутка со снапом по ПЯТИ карточкам (запрос Кати 02.12), ширины от окна', () => {
+    // Запрос Кати 02.12: «добавь список покупок тоже в карусель и добавь
+    // в карусель первым — разбор недели от напарника» — карточек стало 5,
+    // точки снапа считаются из ширин (CARDS_W → CAR_SNAP_OFFSETS)
+    expect(src.match(/<ScrollView\n\s*horizontal\n\s*showsHorizontalScrollIndicator=\{false\}\n\s*decelerationRate="fast"\n\s*snapToOffsets=\{CAR_SNAP_OFFSETS\}/)).not.toBeNull()
+    // Порядок карточек: разбор → меню → покупки → голодание → прогресс
+    expect(src.match(/const CARDS_W = \[menuCardW, menuCardW, fastCardW, fastCardW, fastCardW\]/)).not.toBeNull()
     // Ширины — от окна и боковых отступов вкладки (spacing.xl)
     expect(src.match(/const menuCardW = winW - spacing\.xl \* 2 - CAR_PEEK/)).not.toBeNull()
     expect(src.match(/const fastCardW = winW - spacing\.xl \* 2/)).not.toBeNull()
     expect(src.match(/useWindowDimensions/)).not.toBeNull()
   })
 
-  test('первая карточка карусели — «Меню на неделю», вторая — голодание', () => {
-    const carousel = src.slice(src.indexOf('snapToOffsets={[0, menuCardW + CAR_GAP'))
-    expect(carousel.indexOf('<MealPlanScreen compact />')).toBeGreaterThan(-1)
-    expect(carousel.indexOf('Интервальное питание — открыть подробнее')).toBeGreaterThan(-1)
-    // Порядок: меню стоит в карусели ДО карточки голодания и «Прогресса»
-    expect(carousel.indexOf('<MealPlanScreen compact />'))
-      .toBeLessThan(carousel.indexOf('Интервальное питание — открыть подробнее'))
-    // «Прогресс» — третья карточка той же карусели (правка Кати 27.11)
+  test('первая карточка — «Разбор недели», вторая — меню, третья — покупки (запрос Кати 02.12)', () => {
+    const carousel = src.slice(src.indexOf('snapToOffsets={CAR_SNAP_OFFSETS}'))
+    const atReview = carousel.indexOf('Разбор недели от напарника — открыть')
+    const atMenu = carousel.indexOf('<MealPlanScreen compact />')
+    const atShop = carousel.indexOf('Список покупок — открыть')
+    expect(atReview).toBeGreaterThan(-1)
+    expect(atMenu).toBeGreaterThan(-1)
+    expect(atShop).toBeGreaterThan(-1)
+    // Порядок: разбор ПЕРВОЙ, затем меню, затем покупки, затем голодание и «Прогресс»
+    expect(atReview).toBeLessThan(atMenu)
+    expect(atMenu).toBeLessThan(atShop)
+    expect(carousel.indexOf('Интервальное питание — открыть подробнее')).toBeGreaterThan(atShop)
     const atProgress = carousel.indexOf('>Прогресс</Text>')
     expect(atProgress).toBeGreaterThan(carousel.indexOf('Интервальное питание — открыть подробнее'))
   })
@@ -68,7 +75,7 @@ describe('карусель «меню ↔ интервальное питани�
     expect(src).toContain('height: CAR_H + 28')
   })
 
-  test('обе карточки карусели ОДИНАКОВОЙ высоты (правка Кати 27.11: «сделать одинаково»)', () => {
+  test('карточки карусели ОДИНАКОВОЙ высоты (правка Кати 27.11: «сделать одинаково»)', () => {
     // Карточка меню в карусели: без marginTop от вертикальной вёрстки
     // (он сдвигал меню ВНИЗ относительно карточки голодания) и с flex: 1 —
     // тянется на высоту ряда карусели, как fastCard
@@ -83,7 +90,19 @@ describe('карусель «меню ↔ интервальное питани�
     expect(atFast).toBeGreaterThan(atMenuCard)
   })
 
-  test('«данные не читаются» (правка Кати 30.11): ряд выше, шрифты и элементы крупнее', () => {
+  test('список покупок в карусели — вертикальный скролл вместо растягивания вкладки (запрос Кати 02.12)', () => {
+    // Чек-лист в карточке карусели листается внутри, список любой длины
+    // не растягивает вкладку; старая широкая плитка под каруселью снята
+    const carousel = src.slice(src.indexOf('snapToOffsets={CAR_SNAP_OFFSETS}'))
+    expect(carousel).toContain('shopListScroll')
+    expect(carousel).toContain('shopBodyC')
+    expect(src.match(/shopBodyC: \{[^}]*flex: 1, minHeight: 0/)).not.toBeNull()
+    // Широкая плитка покупок под каруселью удалена — блок один, в карусели
+    expect(src.match(/shopBody: \{/)).toBeNull()
+    expect(src.match(/shopSide: \{/)).toBeNull()
+  })
+
+  test('«данные не читаются» (правка Кати 30.11): ряд выше, шрифты крупнее; кольцо голодания ужато до 72 (компакт 02.12)', () => {
     // Ряд карусели 196 → 320 — полоса дней и приёмы пищи видны сразу
     expect(src).toContain('const CAR_H = 320')
     // Меню: внутренний View растягивается (flex: 1) — иначе вложенный
@@ -99,22 +118,35 @@ describe('карусель «меню ↔ интервальное питани�
     expect(menuSrc).toContain('cardCover')
     expect(src).toContain('assets/images/cover-fasting.webp')
     expect(src).toContain('fastCover')
-    // Голодание: шапка крупнее (обложка 44 + заголовок 15.5 вместо
-    // строки 11.5), кольцо 116/9 (было 52/5), кнопка «Подробнее» 34
-    expect(src).toContain('size={116}')
+    // Голодание: шапка осталась крупной (обложка 44 + заголовок 15.5),
+    // кольцо ужато 116 → 72 (отзыв Кати 02.12: «блок по прежнему очень
+    // громоздкий»), кнопка «Подробнее» 32
+    expect(src).toContain('size={72}')
+    expect(src).not.toContain('size={116}')
     expect(src.match(/fastTitle: \{ \.\.\.type\.title, fontSize: 15\.5/)).not.toBeNull()
-    expect(src.match(/height: 34,\n    alignSelf: 'stretch',/)).not.toBeNull()
+    expect(src.match(/height: 32,\n    alignSelf: 'stretch',/)).not.toBeNull()
   })
 
   test('«Прогресс» в карусели: той же ширины и высоты, без своего marginTop', () => {
-    // Обёртка третьей карточки — fastCardW (во всю ширину при снапе),
+    // Обёртка пятой карточки — fastCardW (во всю ширину при снапе),
     // NeonCard — cardC (flex: 1, marginTop: 0) + компактные стили C
-    const carousel = src.slice(src.indexOf('snapToOffsets={[0, menuCardW + CAR_GAP'))
+    const carousel = src.slice(src.indexOf('snapToOffsets={CAR_SNAP_OFFSETS}'))
     expect(carousel).toContain('<View style={{ width: fastCardW }}>')
     expect(carousel).toContain('style={[styles.card, styles.cardC]}')
     expect(carousel).toContain('innerStyle={[styles.cardInner, styles.cardInnerC]}')
     // У карточки прогресса в карусели НЕТ собственного marginTop от вёрстки
     expect(src.match(/cardC: \{ flex: 1, marginTop: 0 \}/)).not.toBeNull()
+  })
+
+  test('карточка «Разбор недели» показывает статус: сниппет готового разбора или подсказку, у free — бейдж Premium', () => {
+    const carousel = src.slice(src.indexOf('snapToOffsets={CAR_SNAP_OFFSETS}'))
+    const reviewCard = carousel.slice(carousel.indexOf('Разбор недели от напарника — открыть'))
+    expect(reviewCard.indexOf('revSnippet')).toBeGreaterThan(-1)
+    expect(reviewCard.indexOf('revHint')).toBeGreaterThan(-1)
+    expect(reviewCard).toContain('👑 Premium')
+    expect(reviewCard).toContain('Открыть разбор')
+    // Строка-дубликат разбора под каруселью удалена — карточка одна
+    expect(src.match(/styles\.reviewRow\b/)).toBeNull()
   })
 
   test('кольцо голодания сохранило toneOver={false} — цвет темы сверх цели', () => {
@@ -134,7 +166,7 @@ describe('карусель «меню ↔ интервальное питани�
     expect(recipeInner).toContain("flexDirection: 'row'")
     expect(src.match(/recipeTexts: \{ flex: 1, minWidth: 0 \}/)).not.toBeNull()
     // Рецепт стоит ПОСЛЕ карусели (под ней), не внутри
-    const atCarousel = src.indexOf('snapToOffsets={[0, menuCardW + CAR_GAP,')
+    const atCarousel = src.indexOf('snapToOffsets={CAR_SNAP_OFFSETS}')
     const atRecipe = src.indexOf('Добавить рецепт — свои рецепты')
     expect(atRecipe).toBeGreaterThan(atCarousel)
   })

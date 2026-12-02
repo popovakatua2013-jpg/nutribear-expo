@@ -43,4 +43,29 @@ export const REQUESTED_FOODS = [
   { id: 'cabbage-fresh', emoji: '🥬', name: 'Капуста свежая', kcal: 28, p: 1.8, f: 0.2, c: 5.4, fib: 2.5, sug: 3.2, defaultGrams: 150, tags: ['lunch', 'dinner', 'snack'] },
   { id: 'cabbage-stewed', emoji: '🥬', name: 'Капуста тушёная', kcal: 96, p: 2.2, f: 5.4, c: 9.5, fib: 2.0, sug: 4.5, defaultGrams: 200, tags: ['lunch', 'dinner'] },
   { id: 'cabbage-sauerkraut', emoji: '🥬', name: 'Капуста квашеная', kcal: 19, p: 1.8, f: 0.1, c: 4.4, fib: 2.7, sug: 2.5, defaultGrams: 150, tags: ['lunch', 'dinner', 'snack'] },
+
+  // ---------- Яйцо: варёный белок без желтка (запрос Кати 02.12:
+  // «добавь в базу вареный белок (когда желток выкидывается)») ----------
+  // beregifiguru «Белок вареный яйца»: 47.1 ккал, Б 11.8, Ж 0.2, У 0.2.
+  // 1 белок яйца С0/С1 без желтка ≈ 35 г ≈ 16 ккал — пилюля «1 шт»
+  { id: 'egg-white-boiled', emoji: '🥚', name: 'Белок варёный (без желтка)', kcal: 47, p: 11.8, f: 0.2, c: 0.2, fib: 0.0, sug: 0.0, defaultGrams: 35, pieceGrams: 35, tags: ['breakfast', 'snack'] },
+
+  // ---------- Домашний майонез (запрос Кати 02.12) ----------
+  // calorizator «Майонез Домашний (готовый)»: 568 ккал, Б 5.3, Ж 58.7,
+  // У 4.5. Домашние рецепты на том же calorizator дают 605–712 — жирность
+  // зависит от пропорции масла, взята страница готового продукта.
+  // Сахар в рецептах варьируется — в строке 0 (не выдумываем).
+  // 1 ст. л. ≈ 20 г ≈ 114 ккал
+  { id: 'mayo-homemade', emoji: '🥫', name: 'Майонез домашний', kcal: 568, p: 5.3, f: 58.7, c: 4.5, fib: 0.0, sug: 0.0, defaultGrams: 20, tags: ['lunch', 'dinner', 'snack'] },
+
+  // ---------- Протеины, порошок (запрос Кати 02.12: «разные виды
+  // протеина, но данные возьми реальные а не выдуманные») ----------
+  // Сывороточный уже в базе — «Протеин сывороточный (сухой)» 386 ккал
+  // (foods-xl2). Здесь — остальные виды, каждая строка из открытой
+  // таблицы (источник в комментарии). Порция — 1 скуп ≈ 30 г
+  { id: 'protein-hemp', emoji: '🥤', name: 'Протеин конопляный', kcal: 437, p: 54.0, f: 14.0, c: 17.0, fib: 15.0, sug: 4.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // calorizator Konoplektika Hempgreen — та же строка, что в словаре рецептов (скрин Кати 02.12: её 10 г = 43.7)
+  { id: 'protein-casein', emoji: '🥤', name: 'Протеин казеиновый', kcal: 340, p: 83.0, f: 0.5, c: 1.0, fib: 0.0, sug: 1.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // health-diet «Казеиновый протеин [Ешь и Худей]»: 340/83/0.5/1
+  { id: 'protein-soy', emoji: '🥤', name: 'Протеин соевый', kcal: 388, p: 55.6, f: 5.6, c: 28.9, fib: 0.0, sug: 0.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // fitaudit «Соевый протеин»: 388/55.6/5.6/28.9
+  { id: 'protein-pea', emoji: '🥤', name: 'Протеин гороховый', kcal: 369, p: 76.7, f: 4.2, c: 2.5, fib: 0.0, sug: 0.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // dietadiary «гороховый протеин»: 369/76.67/4.22/2.47
+  { id: 'protein-egg', emoji: '🥤', name: 'Протеин яичный (альбумин сухой)', kcal: 340, p: 85.0, f: 0.0, c: 0.0, fib: 0.0, sug: 0.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // calorizator «Альбумин МилоБио сухой яичный белок»: 340/85/0/0
 ]

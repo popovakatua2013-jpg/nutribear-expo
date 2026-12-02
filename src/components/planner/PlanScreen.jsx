@@ -42,6 +42,9 @@ import { useProfileStore } from '@/store/useProfileStore'
 import { useShoppingStore } from '@/store/useShoppingStore'
 import { useFastingStore } from '@/store/useFastingStore'
 import { useActivityStore } from '@/store/useActivityStore'
+import { useProStore } from '@/store/useProStore'
+import { useWeekReviewStore } from '@/store/useWeekReviewStore'
+import { weekFoodStats } from '@/lib/week-review'
 import { dayDate, weekKeyOf, WEEKDAYS } from '@/store/useMealPlanStore'
 import { useToast } from '../ui/Toast'
 import { smoothPath } from '../ui/SvgAreaChart'
@@ -393,6 +396,20 @@ export function PlanScreen({ onOpenFasting }) {
   // «Интервальное питание» компенсирует высоту крупной шапкой и
   // кольцом 116 (просьба 30.11: «шапка очень мелкая, кольцо тоже»)
   const CAR_H = 320
+  // Пять карточек карусели (запрос Кати 02.12): «Разбор недели» ПЕРВОЙ,
+  // «Список покупок» — под блоком меню. Ширины: первые две — с выглядывающим
+  // краем следующей (menuCardW), остальные во всю ширину (fastCardW)
+  const CARDS_W = [menuCardW, menuCardW, fastCardW, fastCardW, fastCardW]
+  // Точки снапа — накопленные ширины + зазоры: 0 и границы карточек 2–5
+  const CAR_SNAP_OFFSETS = useMemo(() => {
+    const out = []
+    let acc = 0
+    for (let i = 0; i < CARDS_W.length - 1; i++) {
+      acc += CARDS_W[i] + CAR_GAP
+      out.push(acc)
+    }
+    return out
+  }, [menuCardW, fastCardW])
   // Три позиции снапа: «Меню на неделю» → «Интервальное питание» →
   // «Прогресс» (просьба Кати 27.11: «прогресс тоже сделай в карусель —
   // одинаково по размеру с остальными блоками в карусели»)
@@ -427,6 +444,10 @@ export function PlanScreen({ onOpenFasting }) {
   const [recipePick, setRecipePick] = useState(null)
   // Окно «Разбор недели» — Premium-функция этапа 2 монетизации
   const [reviewOpen, setReviewOpen] = useState(false)
+  // Разбор недели — ПЕРВАЯ карточка карусели (запрос Кати 02.12:
+  // «добавь в карусель первым — разбор недели от напарника»); данные
+  // разбора и дни недели считаются ниже — рядом с weekNow/days
+  const pro = useProStore((s) => s.pro)
 
   // — Данные: всё из сторов приложения, никаких заглушек —
   const goalId = useFoodStore((s) => s.goal)
@@ -478,6 +499,13 @@ export function PlanScreen({ onOpenFasting }) {
     () => Array.from({ length: 7 }, (_, i) => dayKeyOfDate(dayDate(weekNow, i))),
     [weekNow],
   )
+  // Разбор недели — статус для ПЕРВОЙ карточки карусели: готовый разбор
+  // текущей недели + сколько дней с записями (для подсказки)
+  const review = useWeekReviewStore((s) => s.reviews[weekNow])
+  const reviewLoggedDays = useMemo(
+    () => weekFoodStats(history, days).loggedDays,
+    [history, days],
+  )
   const todayIdx = days.indexOf(dayKeyOfDate(new Date()))
 
   const weekStats = useMemo(() => {
@@ -519,11 +547,14 @@ export function PlanScreen({ onOpenFasting }) {
     })
   }
 
-  // Покупки: сводка реального списка — некупленные сверху, до 5 строк
+  // Покупки: для карточки карусели — некупленные сверху, КУПЛЕННЫЕ
+  // следом; в карточке вертикальный скролл — длинный список больше не
+  // растягивает вкладку (запрос Кати 02.12: «список покупок очень
+  // растянулся — добавь тоже в карусель»)
   const shopRows = useMemo(() => {
     const undone = shopItems.filter((i) => !i.done)
     const done = shopItems.filter((i) => i.done)
-    return [...undone, ...done].slice(0, 5)
+    return [...undone, ...done]
   }, [shopItems])
 
   // Колокольчик: красная точка, пока не включено ни одного напоминания
@@ -673,20 +704,21 @@ export function PlanScreen({ onOpenFasting }) {
         })}
       </View>
 
-      {/* 2. «Меню на неделю» и «Интервальное питание» — КАРУСЕЛЬ, как в
-          Сбербанке (просьба Кати 27.11: «меню на неделю и листать/
-          смахнуть влево — там будет интервальное питание»): слева большая
-          карточка меню, справа из-за края выглядывает карточка голодания;
-          свайп влево — и она встаёт во всю ширину (snapToOffsets, без
-          точек-индикаторов — как в Сбере). paddingVertical — место для
-          ореолов свечения NeonCard, иначе горизонт ScrollView их обрежет */}
+      {/* 2. КАРУСЕЛЬ Плана — как в Сбербанке (просьба Кати 27.11), с 02.12
+          ПЯТЬ карточек: «Разбор недели» (первой — запрос Кати 02.12) →
+          «Меню на неделю» → «Список покупок» (тоже в карусель — запрос
+          02.12) → «Интервальное питание» → «Прогресс». Слева большая
+          карточка, справа из-за края выглядывает край следующей; свайп
+          влево ставит её во всю ширину (snapToOffsets, без точек-индикаторов
+          — как в Сбере). paddingVertical — место для ореолов свечения
+          NeonCard, иначе горизонт ScrollView их обрежет */}
       {/* Карусель: marginTop 8 — отступ от чипов целей (просьба Кати 27.11:
           «между блоками по всему приложению нет отступов» — раньше было 2) */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
-        snapToOffsets={[0, menuCardW + CAR_GAP, menuCardW + CAR_GAP + fastCardW + CAR_GAP]}
+        snapToOffsets={CAR_SNAP_OFFSETS}
         contentContainerStyle={{
           alignItems: 'stretch',
           gap: CAR_GAP,
@@ -695,9 +727,115 @@ export function PlanScreen({ onOpenFasting }) {
         }}
         style={{ marginTop: 8 }}
       >
+        {/* Первая карточка — «Разбор недели от напарника» (запрос Кати
+            02.12: «добавь в карусель первым — разбор недели»): статус —
+            сниппет готового разбора или подсказка, тап открывает окно
+            разбора (для free внутри — честный paywall) */}
+        <Pressable
+          onPress={() => setReviewOpen(true)}
+          style={{ width: menuCardW }}
+          accessibilityRole="button"
+          accessibilityLabel="Разбор недели от напарника — открыть"
+        >
+          <NeonCard radius={20} style={styles.cardC} innerStyle={[styles.cardInnerC, styles.reviewInner]}>
+            <View style={[styles.cardHead, styles.cardHeadC]}>
+              <View style={[styles.iconTile, styles.iconTileC]}>
+                <Sparkles size={15} color={P.accentText} />
+              </View>
+              <Text style={[styles.cardTitle, styles.cardTitleC]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                Разбор недели
+              </Text>
+              {!pro && (
+                <View style={styles.headRight}>
+                  <Text style={styles.headLink}>👑 Premium</Text>
+                </View>
+              )}
+            </View>
+            {pro && review ? (
+              <>
+                <Text numberOfLines={7} style={styles.revSnippet}>{review.text}</Text>
+                <Text style={styles.revMeta}>
+                  {review.source === 'ai' ? 'Разбор от ИИ-напарника' : 'Разбор по правилам (без ИИ)'} · {new Date(review.at).toLocaleDateString('ru-RU')}
+                </Text>
+              </>
+            ) : (
+              <Text numberOfLines={5} style={styles.revHint}>
+                {pro
+                  ? `Записи еды есть за ${reviewLoggedDays} из 7 дней. Медведь посчитает среднюю калорийность и белок и подскажет, что улучшить на следующей неделе.`
+                  : 'Напарник посмотрит дневник за 7 дней: что получилось и какие 2–3 шага дадут результат на следующей неделе.'}
+              </Text>
+            )}
+            <View style={styles.fastMore} pointerEvents="none">
+              <Text style={styles.fastMoreText} numberOfLines={1}>
+                {pro && review ? 'Открыть разбор' : pro ? 'Разобрать неделю' : 'Подробнее'}
+              </Text>
+              <ChevronRight size={15} color={P.accentInk} />
+            </View>
+          </NeonCard>
+        </Pressable>
+
         <View style={{ width: menuCardW }}>
           <MealPlanScreen compact />
         </View>
+
+        {/* Третья карточка — «Список покупок» (запрос Кати 02.12:
+            «список очень растянулся — добавь тоже в карусель под блоком
+            меню»): чек-лист в вертикальном скролле — длинный список
+            больше не растягивает вкладку; тап открывает полный экран */}
+        <Pressable
+          onPress={() => router.push('/shopping')}
+          style={{ width: fastCardW }}
+          accessibilityRole="button"
+          accessibilityLabel="Список покупок — открыть"
+        >
+          <NeonCard radius={20} style={styles.cardC} innerStyle={styles.cardInnerC}>
+            <View style={[styles.cardHead, styles.cardHeadC]}>
+              <View style={[styles.iconTile, styles.iconTileC]}>
+                <ShoppingCart size={15} color={P.accentText} />
+              </View>
+              <Text style={[styles.cardTitle, styles.cardTitleC]}>Список покупок</Text>
+              <View style={styles.headRight}>
+                {shopItems.length > 0 && (
+                  <Text style={styles.headLink}>
+                    {shopItems.length} {goodsWord(shopItems.length)}
+                  </Text>
+                )}
+                <ChevronRight size={14} color={P.text3} />
+              </View>
+            </View>
+            <View style={styles.shopBodyC}>
+              <ScrollView style={styles.shopListScroll} showsVerticalScrollIndicator={false} nestedScrollEnabled>
+                {shopItems.length === 0 ? (
+                  <Text style={styles.shopEmpty}>Пока пусто — добавьте из плана меню</Text>
+                ) : (
+                  shopRows.map((it) => (
+                    <View key={it.id} style={styles.shopRow}>
+                      <View style={[styles.shopCbx, it.done && styles.shopCbxOn]}>
+                        {it.done && <Check size={12} color={P.accentInk} strokeWidth={3} />}
+                      </View>
+                      <Text numberOfLines={1} style={[styles.shopName, it.done && styles.shopNameDone]}>
+                        {it.name}
+                      </Text>
+                      {it.qty > 1 && <Text style={styles.shopQty}>× {it.qty}</Text>}
+                    </View>
+                  ))
+                )}
+              </ScrollView>
+              <View style={styles.shopSideC} pointerEvents="none">
+                <Image
+                  source={SHOP_BAG}
+                  style={styles.shopArtC}
+                  resizeMode="contain"
+                  accessibilityLabel="Иллюстрация: пакет с продуктами"
+                />
+                <View style={styles.shopBtn}>
+                  <ShoppingCart size={13} color={P.accentInk} />
+                  <Text numberOfLines={1} style={styles.shopBtnText}>Открыть список</Text>
+                </View>
+              </View>
+            </View>
+          </NeonCard>
+        </Pressable>
 
         {/* Высота тап-обёртки — от карусели (alignItems: 'stretch'):
             карточка голодания тянется на высоту карточки меню, контент
@@ -726,9 +864,10 @@ export function PlanScreen({ onOpenFasting }) {
               Интервальное питание
             </Text>
           </View>
-          {/* Кольцо крупнее (та же просьба): 116/9 вместо 52/5. Слева —
-              кольцо, справа — окно и голодание; так блок заполнен без
-              пустых «громоздких» промежутков */}
+          {/* Компакт (отзыв Кати 02.12: «блок интервальное питание по
+              прежнему очень громоздкий»): кольцо 116 → 72 при сохранении
+              крупных подписей легенды — карточка занимает меньше места,
+              данные читаются; легенда слева от кольца */}
           <View style={styles.fastBody}>
             {/* toneOver={false} — просьба Кати: заполненное кольцо
                 голодания больше не красится оранжевым сверх цели,
@@ -736,8 +875,8 @@ export function PlanScreen({ onOpenFasting }) {
             <Ring
               pct={fastPct}
               runId={runId}
-              size={116}
-              stroke={9}
+              size={72}
+              stroke={7}
               centerText={fastStartedAt ? undefined : fastPlan}
               sub={fastStartedAt ? fastPlan : 'Режим'}
               toneOver={false}
@@ -769,7 +908,7 @@ export function PlanScreen({ onOpenFasting }) {
           </NeonCard>
         </Pressable>
 
-        {/* Третья карточка карусели — «Прогресс» (просьба Кати 27.11:
+        {/* Пятая карточка карусели — «Прогресс» (просьба Кати 27.11:
             «прогресс тоже сделай в карусель — одинаково по размеру
             с остальными блоками»): та же ширина (fastCardW — во всю
             ширину при снапе), та же высота ряда (stretch + flex:1),
@@ -856,25 +995,9 @@ export function PlanScreen({ onOpenFasting }) {
         </View>
       </View>
 
-      {/* Разбор недели от напарника — Premium (этап 2 монетизации):
-          строка в стиле прогноза, тап открывает окно разбора */}
-      <Pressable
-        style={styles.reviewRow}
-        onPress={() => setReviewOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel="Разбор недели от напарника — Premium"
-      >
-        <View style={styles.forecastIcon}>
-          <Sparkles size={14} color={P.accentText} />
-        </View>
-        <View style={styles.forecastTexts}>
-          <Text numberOfLines={1} style={styles.forecastTitle}>Разбор недели от напарника</Text>
-          <Text numberOfLines={1} style={styles.forecastSub}>
-            итоги и советы по дневнику · 👑 Premium
-          </Text>
-        </View>
-        <ChevronRight size={14} color={P.text3} />
-      </Pressable>
+      {/* Разбор недели переехал в ПЕРВУЮ карточку карусели, список
+          покупок — в третью (запрос Кати 02.12): под каруселью остаются
+          только прогноз, «Добавить рецепт» и окна */}
 
       {/* «Добавить рецепт» — компактный блок под каруселью: окно своих
           рецептов — создание, список, правка; «Записать» рецепта
@@ -902,64 +1025,6 @@ export function PlanScreen({ onOpenFasting }) {
           <ChevronRight size={15} color={P.text3} />
         </NeonCard>
       </Pressable>
-
-      {/* 4. Список покупок — чек-лист слева, иллюстрация и лаймовая кнопка
-          справа (как в макете); тап открывает экран «Покупки».
-          Оформление — NeonCard, как у «Прогресса» (единый стиль вкладки) */}
-      <NeonCard style={styles.card} innerStyle={styles.cardInner}>
-      <Pressable
-        onPress={() => router.push('/shopping')}
-        accessibilityRole="button"
-        accessibilityLabel="Открыть список покупок"
-      >
-        <View style={styles.cardHead}>
-          <View style={styles.iconTile}>
-            <ShoppingCart size={18} color={P.accentText} />
-          </View>
-          <Text style={styles.cardTitle}>Список покупок</Text>
-          <View style={styles.headRight}>
-            {shopItems.length > 0 && (
-              <Text style={styles.headLink}>
-                {shopItems.length} {goodsWord(shopItems.length)}
-              </Text>
-            )}
-            <ChevronRight size={15} color={P.text3} />
-          </View>
-        </View>
-
-        <View style={styles.shopBody}>
-          <View style={styles.shopList}>
-            {shopItems.length === 0 ? (
-              <Text style={styles.shopEmpty}>Пока пусто — добавьте из плана меню</Text>
-            ) : (
-              shopRows.map((it) => (
-                <View key={it.id} style={styles.shopRow}>
-                  <View style={[styles.shopCbx, it.done && styles.shopCbxOn]}>
-                    {it.done && <Check size={12} color={P.accentInk} strokeWidth={3} />}
-                  </View>
-                  <Text numberOfLines={1} style={[styles.shopName, it.done && styles.shopNameDone]}>
-                    {it.name}
-                  </Text>
-                  {it.qty > 1 && <Text style={styles.shopQty}>× {it.qty}</Text>}
-                </View>
-              ))
-            )}
-          </View>
-          <View style={styles.shopSide}>
-            <Image
-              source={SHOP_BAG}
-              style={styles.shopArt}
-              resizeMode="contain"
-              accessibilityLabel="Иллюстрация: пакет с продуктами"
-            />
-            <View style={styles.shopBtn}>
-              <ShoppingCart size={14} color={P.accentInk} />
-              <Text numberOfLines={1} style={styles.shopBtnText}>Открыть список</Text>
-            </View>
-          </View>
-        </View>
-      </Pressable>
-      </NeonCard>
 
       {/* Окно рецептов: монтируется только открытым — каждый раз
           стартует со списка (или формы, если рецептов ещё нет) */}
@@ -1175,21 +1240,6 @@ const makeStyles = (P) => ({
   forecastTexts: { flex: 1, minWidth: 0 },
   forecastTitle: { fontSize: 13.5, fontWeight: '700', fontFamily: F[700], color: P.text },
   forecastSub: { fontSize: 11.5, fontWeight: '400', fontFamily: F[400], color: P.text3, marginTop: 1 },
-  // Разбор недели — строка в стиле прогноза с рамкой сверху (граница
-  // «ИИ-блока» внутри карточки «Прогресс»)
-  reviewRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.m,
-    backgroundColor: P.accentFaint,
-    borderColor: P.accentBorder,
-    borderWidth: 1,
-    borderRadius: radius.row,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginTop: 8,
-  },
-  reviewRowC: { paddingVertical: 8, gap: 10 },
 
   // Переключатель показателя графика
   segRow: {
@@ -1221,15 +1271,15 @@ const makeStyles = (P) => ({
     flexDirection: 'row',
   },
 
-  // Покупки: чек-лист слева + иллюстрация и кнопка справа.
-  // Картинка с пакетом занимает ВСЁ свободное место (просьба Кати
-  // 30.11: «картинку с пакетом сделать крупнее, пусть занимает все
-  // свободное место»): вместо фикс-размера 94×58 пакет растягивается
-  // на всю высоту колонки и на её ширину 136
-  shopBody: { flexDirection: 'row', gap: 12, marginTop: spacing.m, alignItems: 'stretch' },
-  shopList: { flex: 1, minWidth: 0, gap: 8 },
+  // Покупки в КАРУСЕЛИ (запрос Кати 02.12): чек-лист в вертикальном
+  // скролле слева, иллюстрация и кнопка справа; высота ограничена рядом
+  // карусели — длинный список больше не растягивает вкладку
+  shopBodyC: { flexDirection: 'row', gap: 12, marginTop: 8, flex: 1, minHeight: 0, alignItems: 'stretch' },
+  shopListScroll: { flex: 1, minWidth: 0 },
+  shopSideC: { width: 116, alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
+  shopArtC: { flex: 1, width: '100%', minHeight: 56 },
   shopEmpty: { ...type.body, fontSize: 13, color: P.text2 },
-  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  shopRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 4 },
   shopCbx: {
     width: 20,
     height: 20,
@@ -1243,8 +1293,6 @@ const makeStyles = (P) => ({
   shopName: { ...type.body, fontSize: 13.5, color: P.text, flex: 1, minWidth: 0 },
   shopNameDone: { color: P.text3, textDecorationLine: 'line-through' },
   shopQty: { fontSize: 12, fontWeight: '600', fontFamily: F[600], color: P.text3 },
-  shopSide: { width: 136, alignItems: 'center' },
-  shopArt: { flex: 1, width: '100%', minHeight: 96, marginBottom: 4 },
   shopBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1265,19 +1313,16 @@ const makeStyles = (P) => ({
   // меню (alignItems: 'stretch' у contentContainer карусели), контент
   // распределён по высоте (fastInner space-between). фон/кайма/градиент —
   // NeonCard, паддинг — fastInner
+  // Компакт голодания (отзыв Кати 02.12: «по прежнему очень громоздкий»):
+  // кольцо 72 вместо 116, зазоры легенды ужаты — карточка легче,
+  // подписи остаются крупными
   fastCard: { flex: 1 },
-  // паддинг 12 — блок заполнен крупными элементами (шапка 44, кольцо
-  // 116, кнопка 34), «громоздких» пустот больше нет (правка Кати
-  // 30.11); space-between распределяет остаток по трём секциям
   fastInner: { padding: 12, flex: 1, justifyContent: 'space-between' },
-  // Шапка: обложка блока 44 + заголовок 15.5 (просьба Кати 30.11:
-  // «шапка очень мелкая» — была строка текста 11.5 без иконки)
   fastHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fastCover: { width: 44, height: 44, borderRadius: 13 },
   fastTitle: { ...type.title, fontSize: 15.5, color: P.text, flex: 1, lineHeight: 20 },
-  // Кольцо 116/9 слева (было 52/5), легенда справа — блок заполнен
-  fastBody: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  fastLegend: { flex: 1, minWidth: 0, gap: 12 },
+  fastBody: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  fastLegend: { flex: 1, minWidth: 0, gap: 8 },
   fastLegendRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   fastDot: { width: 8, height: 8, borderRadius: 4, marginTop: 4 },
   fastLegendTexts: { flex: 1, minWidth: 0 },
@@ -1297,10 +1342,31 @@ const makeStyles = (P) => ({
     gap: 5,
     backgroundColor: P.accent,
     borderRadius: 999,
-    height: 34,
+    height: 32,
     alignSelf: 'stretch',
   },
   fastMoreText: { fontSize: 13, fontWeight: '800', fontFamily: F[800], color: P.accentInk },
+
+  // «Разбор недели» — первая карточка карусели: сниппет готового разбора
+  // или подсказка между шапкой и кнопкой (запрос Кати 02.12)
+  reviewInner: { flex: 1, gap: 8 },
+  revSnippet: {
+    fontSize: 12.5,
+    fontWeight: '400',
+    fontFamily: F[400],
+    color: P.text,
+    lineHeight: 17,
+    flex: 1,
+  },
+  revMeta: { fontSize: 10.5, fontWeight: '600', fontFamily: F[600], color: P.text3 },
+  revHint: {
+    fontSize: 12.5,
+    fontWeight: '400',
+    fontFamily: F[400],
+    color: P.text2,
+    lineHeight: 17,
+    flex: 1,
+  },
 
   // «Добавить рецепт» — компактная строка-кнопка под каруселью:
   // иконка слева, тексты в столбик, шеврон справа; высота по контенту

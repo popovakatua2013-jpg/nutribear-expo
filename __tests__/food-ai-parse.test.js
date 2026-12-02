@@ -152,6 +152,31 @@ describe('estimateFromDescription — разбор состава рецепта
     expect(est.kcal100).toBe(125)
   })
 
+  // Запрос Кати 02.12: «добавь разные виды протеина и домашний майонез,
+  // данные реальные». Двухсловные фразы должны перебивать одиночное
+  // «протеин» (иначе конкретный вид получал бы среднее 380 ккал порошка)
+  test('виды протеина: сывороточный/казеин/соевый/гороховый/альбумин — свои ккал', () => {
+    const whey = estimateFromDescription('протеин сывороточный 30 грамм')
+    expect(whey.items[0]).toEqual({ name: 'Протеин сывороточный', grams: 30, kcal: 116 }) // 386 × 0.3
+    const casein = estimateFromDescription('казеин 30 грамм')
+    expect(casein.items[0]).toEqual({ name: 'Протеин казеиновый', grams: 30, kcal: 102 }) // 340 × 0.3
+    const soy = estimateFromDescription('соевый протеин 50 грамм')
+    expect(soy.items[0]).toEqual({ name: 'Протеин соевый', grams: 50, kcal: 194 }) // 388 × 0.5
+    const pea = estimateFromDescription('гороховый протеин 25 грамм')
+    expect(pea.items[0]).toEqual({ name: 'Протеин гороховый', grams: 25, kcal: 92 }) // 369 × 0.25 ≈ 92.25
+    const egg = estimateFromDescription('альбумин 20 грамм')
+    expect(egg.items[0]).toEqual({ name: 'Протеин яичный (альбумин)', grams: 20, kcal: 68 }) // 340 × 0.2
+    expect(estimateFromDescription('протеин конопляный 10 грамм').items[0].kcal).toBe(44) // не перебилась сывороткой
+  })
+
+  test('«майонез домашний» — 568; «майонез» без уточнения — 627', () => {
+    const home = estimateFromDescription('домашний майонез 20 грамм')
+    expect(home.items[0]).toEqual({ name: 'Майонез домашний', grams: 20, kcal: 114 }) // 568 × 0.2
+    const store = estimateFromDescription('майонез 20 грамм')
+    expect(store.items[0].name).toBe('Майонез')
+    expect(store.items[0].kcal).toBe(125) // 627 × 0.2
+  })
+
   test('битый вход — null, а не падение', () => {
     expect(estimateFromDescription('')).toBeNull()
     expect(estimateFromDescription(null)).toBeNull()
