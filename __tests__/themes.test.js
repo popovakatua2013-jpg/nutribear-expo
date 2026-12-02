@@ -96,13 +96,15 @@ describe('THEMES: структура палитры', () => {
     expect(lum(classic.colors.bg)).toBeLessThan(lum(classic.colors.deep))
     expect(lum(classic.colors.deep)).toBeLessThan(lum(classic.colors.card))
     expect(lum(classic.colors.card)).toBeLessThan(lum(classic.colors.pop))
-    // Значки — прежние ФИРМЕННЫЕ цвета (семья не серая)
+    // Нутриенты и семантика — прежние ФИРМЕННЫЕ цвета (семья не серая);
+    // метрики — оттенки ТЕМЫ (отзыв Кати 02.12: «Отчеты сделать согласно
+    // теме» — в классике графики отчётов были старыми разноцветными)
     const CLASSIC_FAMILY = {
       good: '#4ade80', warn: '#FBBF24', bad: '#FB7185',
       nutP: '#A78BFA', nutF: '#FB923C', nutC: '#38BDF8',
       nutFib: '#34D399', nutSug: '#F472B6',
-      mSteps: '#4ade80', mKcal: '#f87171', mWater: '#38bdf8',
-      mBurned: '#fb923c', mSleep: '#c084fc', mWeight: '#a78bfa',
+      mSteps: '#A78BFA', mKcal: '#A78BFA', mWater: '#C4B5FD',
+      mBurned: '#A78BFA', mSleep: '#C4B5FD', mWeight: '#A78BFA',
     }
     for (const [token, color] of Object.entries(CLASSIC_FAMILY)) {
       expect(classic.colors[token]).toBe(color)

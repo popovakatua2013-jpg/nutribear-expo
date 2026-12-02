@@ -51,6 +51,7 @@ import {
 } from '@/lib/data/exercises'
 import {
   WHO_WEEK_MIN,
+  WHO_DAY_MIN,
   weekStats,
   workoutStreak,
   recentWorkouts,
@@ -136,6 +137,17 @@ export function ExerciseSection({ flat = false }) {
   // ── Данные шапки и списков (чистые функции lib/data/exerciseStats) ──
   const week = useMemo(() => weekStats(logs), [logs])
   const exStreak = useMemo(() => workoutStreak(logs), [logs])
+  // СЕГОДНЯ для кольца шапки (отзыв Кати 02.12: «Тренировки за сегодня
+  // показывают 80% хотя ещё ничего не делала» — кольцо считало неделю
+  // (120 из 150 мин ВОЗ = 80%), а читалось как «за сегодня». Теперь
+  // кольцо — дневная доля нормы ВОЗ (~21 мин): пустой день = честный
+  // 0%, тренировка на 60 минут = 100%. Недельная статистика не пропала:
+  // она в подписи под заголовком и в тапе по кольцу
+  const todayMinutes = useMemo(
+    () => items.reduce((s, e) => s + (Number(e.minutes) || 0), 0),
+    [items]
+  )
+  const todayPct = Math.min(100, Math.round((todayMinutes / WHO_DAY_MIN) * 100))
   // Число тренировок за 7 дней — для строки под заголовком
   const weekCount = useMemo(() => {
     let n = 0
@@ -191,16 +203,11 @@ export function ExerciseSection({ flat = false }) {
     })
   }
 
-  // Тап по кольцу недели: минуты, серия, дельта к прошлой неделе
-  function weekToast() {
+  // Тап по кольцу: сегодня + неделя + серия
+  function ringToast() {
     toast({
-      title: `📅 Неделя: ${week.minutes} из ${WHO_WEEK_MIN} мин`,
-      description:
-        week.delta > 0
-          ? `Серия: ${exStreak} дн · +${week.delta}% к прошлой неделе`
-          : week.delta < 0
-            ? `Серия: ${exStreak} дн · ${week.delta}% к прошлой неделе`
-            : `Серия: ${exStreak} дн · норма недели — ${WHO_WEEK_MIN} мин (ВОЗ)`,
+      title: `💪 Сегодня: ${todayMinutes} из ${WHO_DAY_MIN} мин`,
+      description: `Дневная доля нормы ВОЗ (${fmtHours(WHO_WEEK_MIN)}/нед) · неделя: ${fmtHours(week.minutes)} (${week.pct}%) · серия: ${exStreak} дн`,
     })
   }
 
@@ -231,12 +238,12 @@ export function ExerciseSection({ flat = false }) {
           </Text>
         </View>
         <Pressable
-          onPress={weekToast}
+          onPress={ringToast}
           accessibilityRole="button"
-          accessibilityLabel={`Выполнено за неделю ${week.pct} процентов`}
+          accessibilityLabel={`Тренировки за сегодня: ${todayMinutes} из ${WHO_DAY_MIN} минут дневной нормы, выполнено ${todayPct} процентов`}
           className="shrink-0 items-center justify-center active:opacity-80"
         >
-          <MiniWeekRing pct={week.pct} />
+          <MiniDayRing pct={todayPct} />
         </Pressable>
       </View>
 
@@ -1078,10 +1085,11 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
   )
 }
 
-// Мини-кольцо недели в шапке: % недельной нормы — 150 минут ВОЗ.
-// Статичное (без анимации) — растёт с каждой записанной тренировкой;
-// тап по нему показывает минуты, серию и дельту к прошлой неделе
-function MiniWeekRing({ pct, size = 44 }) {
+// Мини-кольцо шапки «Тренировок»: % ДНЕВНОЙ доли нормы ВОЗ (~21 мин).
+// Статичное (без анимации) кольцо шапки «Тренировок»: прогресс СЕГОДНЯ
+// к дневной доле нормы ВОЗ (отзыв Кати 02.12 — кольцо недели читалось
+// как «за сегодня»); тап показывает сегодня + неделю + серию
+function MiniDayRing({ pct, size = 44 }) {
   const themeColors = useThemeColors()
   const sw = 5
   const r = (size - sw) / 2
@@ -1091,7 +1099,7 @@ function MiniWeekRing({ pct, size = 44 }) {
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size}>
         <Defs>
-          <SvgGrad id="miniWkRingGrad" x1="0" y1="0" x2="1" y2="1">
+          <SvgGrad id="miniDayRingGrad" x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={themeColors.accentBright} />
             <Stop offset="1" stopColor={themeColors.accent} />
           </SvgGrad>
@@ -1109,7 +1117,7 @@ function MiniWeekRing({ pct, size = 44 }) {
             cx={size / 2}
             cy={size / 2}
             r={r}
-            stroke="url(#miniWkRingGrad)"
+            stroke="url(#miniDayRingGrad)"
             strokeWidth={sw}
             fill="none"
             strokeLinecap="round"

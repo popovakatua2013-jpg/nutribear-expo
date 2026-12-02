@@ -73,12 +73,12 @@ module.exports = {
           nutC: bearVar('nutC', '#38BDF8'),
           nutFib: bearVar('nutFib', '#34D399'),
           nutSug: bearVar('nutSug', '#F472B6'),
-          mSteps: bearVar('mSteps', '#4ade80'),
-          mKcal: bearVar('mKcal', '#f87171'),
-          mWater: bearVar('mWater', '#38bdf8'),
-          mBurned: bearVar('mBurned', '#fb923c'),
-          mSleep: bearVar('mSleep', '#c084fc'),
-          mWeight: bearVar('mWeight', '#a78bfa'),
+          mSteps: bearVar('mSteps', '#A78BFA'),
+          mKcal: bearVar('mKcal', '#A78BFA'),
+          mWater: bearVar('mWater', '#C4B5FD'),
+          mBurned: bearVar('mBurned', '#A78BFA'),
+          mSleep: bearVar('mSleep', '#C4B5FD'),
+          mWeight: bearVar('mWeight', '#A78BFA'),
           // Подложки-«поля» (аудит 27.11: bg-white/* невидимы на светлых
           // темах — заменены на токены темы: белые тинты на тёмных
           // (как в исходном виде приложения), тёмные на светлых;

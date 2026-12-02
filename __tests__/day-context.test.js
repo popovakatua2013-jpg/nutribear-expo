@@ -23,6 +23,7 @@ const {
   fmtHours,
   dynamicsSeries,
   WHO_WEEK_MIN,
+  WHO_DAY_MIN,
 } = require('@/lib/data/exerciseStats')
 
 // Ключ дня со сдвигом от базовой даты
@@ -155,6 +156,19 @@ describe('exerciseStats: витрина тренировок', () => {
     expect(w.prevPct).toBe(40)
     expect(w.pct).toBe(Math.round((90 / WHO_WEEK_MIN) * 100))
     expect(w.delta).toBe(w.pct - 40)
+  })
+
+  // Кольцо шапки «Тренировок» — СЕГОДНЯ к дневной доле нормы (отзыв
+  // Кати 02.12: кольцо недели 80% читалось как «за сегодня» при пустом
+  // дне). Компонент считает Math.min(100, round(min/WHO_DAY_MIN*100))
+  test('WHO_DAY_MIN: дневная доля нормы ВОЗ = 150/7 ≈ 21 мин; пустой день = 0%', () => {
+    expect(WHO_DAY_MIN).toBe(Math.round(WHO_WEEK_MIN / 7))
+    expect(WHO_DAY_MIN).toBe(21)
+    const ringPctOf = (min) => Math.min(100, Math.round((min / WHO_DAY_MIN) * 100))
+    expect(ringPctOf(0)).toBe(0) // ничего не записано — честный 0%
+    expect(ringPctOf(30)).toBe(100) // бег 30 мин — дневная доля закрыта
+    expect(ringPctOf(10)).toBe(48) // частичная тренировка
+    expect(ringPctOf(120)).toBe(100) // капится, недельная норма — не здесь
   })
 
   test('workoutStreak: сегодня без записи серию не рвёт', () => {
