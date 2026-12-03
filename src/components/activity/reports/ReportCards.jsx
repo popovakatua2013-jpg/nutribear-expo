@@ -13,7 +13,12 @@
 // Сравнение с прошлым периодом (Δ%) — тоже по средним и ТОЛЬКО когда
 // по показателю есть данные прошлого периода (отзыв Кати: у новой
 // недели не с чем сравнивать — «0% к прошлой неделе» вводит в
-// заблуждение, ждём, пока соберутся данные).
+// заблуждение, ждём, пока соберутся данные). То же в обратную сторону
+// (отзыв Кати 03.12: «почему +100% при пустых данных?» — вода за неделю
+// не записывалась ни разу, а карточка показывала «−100% к прошлой
+// неделе»): пустой период — не ноль, а «данных нет», Δ% — только при
+// записях в ОБОИХ периодах (deltaPct), сама карточка без записей
+// показывает «—» и «пока нет записей» (как «Сон» и «Вес»).
 //
 // Футер цели — краткий «Цель: N/7 дн» у ВСЕХ карточек, включая
 // калории (отзыв Кати: «калории сейчас в рамках 1/7 дн — нужно как
@@ -35,7 +40,7 @@ import { useMemo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { ArrowDownRight, ArrowUpRight, Calendar, ChevronRight, MoonStar, Scale } from 'lucide-react-native'
-import { changePct, dailyAverage, deltaTone, discipline, prevLabel } from '@/lib/data/reports'
+import { dailyAverage, deltaPct, deltaTone, discipline, prevLabel } from '@/lib/data/reports'
 import { METRICS } from '@/lib/data/metrics'
 import { METRIC_TOKENS, withAlpha } from '@/lib/themes'
 import { fmtSleep, nightsInNorm, sleepAvg } from '@/lib/data/sleep'
@@ -291,7 +296,12 @@ function ReportCard({ m, rows, prevRows, days, goalMet = null, onPress = () => {
   // Среднее за день по ведённым дням; сравнение — тоже по средним
   const avg = useMemo(() => dailyAverage(rows, m.key), [rows, m.key])
   const prevAvg = useMemo(() => dailyAverage(prevRows, m.key), [prevRows, m.key])
-  const pct = prevAvg > 0 ? changePct(avg, prevAvg) : null
+  // Δ% — только когда есть записи показателя в ОБОИХ периодах (отзыв
+  // Кати 03.12: «почему 100% при пустых данных?» — вода за неделю не
+  // записывалась, а карточка показывала «−100% к прошлой неделе»);
+  // hasCur — для пустого состояния карточки ниже
+  const hasCur = useMemo(() => rows.some((r) => (r?.[m.key] || 0) > 0), [rows, m.key])
+  const pct = deltaPct(rows, m.key, prevAvg)
   const tone = pct == null ? themeColors.dim : deltaTone(pct, m.invert, themeColors.dim, themeColors.good, themeColors.bad)
   const Arrow = pct != null && pct < 0 ? ArrowDownRight : ArrowUpRight
   const spark = useMemo(() => sparkOf(rows, m.key), [rows, m.key])
@@ -300,7 +310,7 @@ function ReportCard({ m, rows, prevRows, days, goalMet = null, onPress = () => {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${m.label}: в среднем ${m.fmt(avg)} за день. Тап — история показателя`}
+      accessibilityLabel={`${m.label}: ${hasCur ? `в среднем ${m.fmt(avg)} за день` : 'пока нет записей'}. Тап — история показателя`}
       className="min-w-0 flex-1 active:opacity-90"
       style={{ borderRadius: 16 }}
     >
@@ -324,8 +334,12 @@ function ReportCard({ m, rows, prevRows, days, goalMet = null, onPress = () => {
           style={{ fontSize: s.value }}
         >
           {/* Единицы «ккал» у калорий и сожжённых (аудит по скрину Кати);
-              авто-сжатие держит строку в узкой колонке */}
-          {`${m.fmt(avg)}${m.key === 'kcal' || m.key === 'burned' ? ' ккал' : ''}`}
+              авто-сжатие держит строку в узкой колонке. Без записей —
+              «—» и «пока нет записей» (отзыв Кати 03.12: пустая карточка
+              не должна показывать ни ноль, ни «−100%»), как у «Сна»/«Веса» */}
+          {hasCur
+            ? `${m.fmt(avg)}${m.key === 'kcal' || m.key === 'burned' ? ' ккал' : ''}`
+            : '—'}
         </Text>
         <Text
           numberOfLines={1}
@@ -335,7 +349,7 @@ function ReportCard({ m, rows, prevRows, days, goalMet = null, onPress = () => {
           className="font-sans leading-tight text-bear-dim"
           style={{ fontSize: s.cap }}
         >
-          в среднем за день
+          {hasCur ? 'в среднем за день' : 'пока нет записей'}
         </Text>
         {/* Сколько дней периода цель достигнута — перенесено из карточки
             «Дисциплина» (отзыв Кати): в карточке показателя это уместнее,

@@ -15,6 +15,7 @@ const {
   weekdayMatrix,
   prevLabel,
   changePct,
+  deltaPct,
   nutrientsByDay,
   nutrientTotals,
   dayHasRecords,
@@ -375,6 +376,39 @@ describe('changePct — сравнение только с данными', () =
     // prev === 0 скрывает строку сравнения целиком
     expect(changePct(1234, 0)).toBe(0)
     expect(changePct(0, 0)).toBe(0)
+  })
+})
+
+describe('deltaPct — дельта только при данных обоих периодов (отзыв Кати 03.12: «почему 100% при пустых данных?»)', () => {
+  test('в текущем периоде записей нет — дельты нет (пусто ≠ ноль)', () => {
+    // Скан Кати: вода за неделю не записана ни разу, а карточка
+    // показывала «−100% к прошлой неделе» — среднее прошлого периода
+    // сравнивалось с нулём. Пустой период — «данных нет», не ноль
+    const rows = [
+      row({ steps: 3000 }),
+      row({ steps: 4000 }),
+      row({ steps: 2000 }),
+    ]
+    expect(deltaPct(rows, 'waterMl', 1200)).toBeNull()
+  })
+
+  test('есть записи в обоих периодах — обычная дельта по средним', () => {
+    // среднее текущего: (1000 + 1400) / 2 = 1200
+    const rows = [row({ waterMl: 1000 }), row({ waterMl: 1400 })]
+    expect(deltaPct(rows, 'waterMl', 1200)).toBe(0)
+    expect(deltaPct(rows, 'waterMl', 600)).toBe(100)
+    expect(deltaPct(rows, 'waterMl', 2400)).toBe(-50)
+  })
+
+  test('прошлый период пуст — дельты нет (прежнее правило)', () => {
+    expect(deltaPct([row({ waterMl: 1000 })], 'waterMl', 0)).toBeNull()
+  })
+
+  test('простои между записями среднее не топят: делятся только дни с показателем', () => {
+    // из трёх дней вода записана один (1500) — среднее 1500, не 500;
+    // против 1000 прошлого — +50%, а не −50% или −75%
+    const rows = [row(), row({ waterMl: 1500 }), row()]
+    expect(deltaPct(rows, 'waterMl', 1000)).toBe(50)
   })
 })
 
