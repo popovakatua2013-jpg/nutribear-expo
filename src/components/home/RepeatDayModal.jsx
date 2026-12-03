@@ -18,6 +18,12 @@ import { tapGuard } from '@/lib/tap-guard'
 import { formatNum, portionLabel } from '@/lib/format'
 import { MEALS } from '@/lib/data/meals'
 import { useThemeColors } from '@/lib/use-theme'
+// Русское склонение «N записей» — и медвежьи фразы не трогаем:
+// импорт ОБЯЗАТЕЛЕН — без него релизный Hermes падает с
+// «Property 'pluralRu' doesn't exist» при первом рендере шторки
+// (в дев-режиме было бы видно ReferenceError, а в релизе — краш
+// «Мишка споткнулся» на старте, APK v34/vc34, отзыв Кати 03.12)
+import { pluralRu } from '@/lib/bearPhrases'
 
 
 // Ключ дня «ГГГГ-ММ-ДД» — только такие попадают в список. Строки
@@ -35,6 +41,11 @@ function mealLabelOf(mealId, customMeals) {
 }
 
 const DAY_MS = 86400000
+
+// Сколько записей дня показывать в раскрытом списке «что я ела» —
+// остальное сворачивается в «и ещё N» (все записи копируются при
+// повторе дня независимо от лимита показа)
+const MAX_SHOWN = 8
 
 // Ключ дня по ЛОКАЛЬНЫМ часам — как в useHistoryStore и журнале
 const dayKey = (date) => {
