@@ -42,11 +42,12 @@ describe('кольцо голодания — по теме, без оранже
     expect(plan.match(/function Ring\(\{[^}]*toneOver = true/)).not.toBeNull()
     // Оранжевый «сверх нормы» в Ring теперь только под toneOver
     expect(plan.match(/stroke=\{over && toneOver \? P\.orange/)).not.toBeNull()
-    // Кольцо «Прогресса» (size={56} в карусели — правка Кати 30.11:
-    // «данные не читаются», кольца крупнее) не передаёт toneOver —
+    // Кольцо «Прогресса» (size={64}: с 03.12 карточка «Прогресса» снова
+    // по контенту под каруселью — разбор Кати «переделай эти блоки
+    // полностью (не карусель)», кольцу есть место) не передаёт toneOver —
     // сигнал перебора калорий остаётся; анкор без привязки к отступам
     const progressRing = ringBlock(plan, plan.match(/<Ring\n\s+pct=\{kcalGoal/)[0])
-    expect(progressRing).toContain('size={56}')
+    expect(progressRing).toContain('size={64}')
     expect(progressRing).not.toContain('toneOver')
   })
 
