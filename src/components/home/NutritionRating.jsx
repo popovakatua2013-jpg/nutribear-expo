@@ -20,7 +20,7 @@
 
 import { useRef, useState } from 'react'
 import { DeviceEventEmitter, findNodeHandle, Pressable, Text, View } from 'react-native'
-import { ChevronDown, ChevronUp, Leaf } from 'lucide-react-native'
+import { ChevronDown, ChevronUp, Leaf, TriangleAlert } from 'lucide-react-native'
 import { ProgressBar } from '../ui/ProgressBar'
 import { BodyChip } from '../ui/BodyChip'
 import { NeonCard } from '../ui/NeonCard'
@@ -132,17 +132,26 @@ export function NutritionRating() {
   const { label, emoji } = ratingLabel(r.overall)
 
   const noFiber = hasData && n.kcal > 0 && n.fib <= 0
+  // Подпись в одну строку: для месяца текст короче («в среднем за день
+  // с записями» не влезало на узком экране и подрезалось)
   const caption =
     mode === 'day'
       ? 'по записям еды за сегодня'
-      : `в среднем за день с записями · ${monthName} · ${n.days} дн.`
-  // Заметки-потолки в подписи под баллом (правка Кати 02.12: «съела сахар
+      : `среднее за день · ${monthName} · ${n.days} дн.`
+  // Заметки-потолки ПОД БАЛЛОМ (правка Кати 02.12: «съела сахар
   // и сладкие напитки — в рейтинге сахар не считается»: при 128 г сахара
-  // балл оставался «Средне»; теперь потолок по сахару виден прямо здесь)
+  // балл оставался «Средне»; потолок по сахару виден прямо в карточке).
+  // Правка Кати 03.12 («блоки выглядят не красиво»): заметки больше НЕ
+  // приклеиваются к подписи одной серой строкой (та переносилась посреди
+  // фразы — «балл не / выше «Слабо»» — и превращалась в серую стену из
+  // 3–4 строк). Теперь каждая заметка — компактный бейдж-пилюля на своей
+  // строке, с фактическим значением сахара, а подпись остаётся короткой
   const notes = []
-  if (noFiber) notes.push('без клетчатки балл не выше «Средне»')
-  if (n.sug > SUGAR_LIMIT * 2) notes.push('сахар больше 100 г — балл не выше «Слабо»')
-  else if (n.sug > SUGAR_LIMIT) notes.push('сахар больше 50 г — балл не выше «Средне»')
+  if (noFiber) notes.push('без клетчатки — балл не выше «Средне»')
+  if (n.sug > SUGAR_LIMIT * 2)
+    notes.push(`сахар ${Math.round(n.sug)} г — балл не выше «Слабо»`)
+  else if (n.sug > SUGAR_LIMIT)
+    notes.push(`сахар ${Math.round(n.sug)} г — балл не выше «Средне»`)
 
   // Полнота данных о витаминах (для развёрнутого вида). Длинная
   // подсказка «У блюд этого периода нет данных о витаминах…» убрана
@@ -233,9 +242,14 @@ export function NutritionRating() {
                   {'  '}{formatNum(Math.round(n.kcal))} ккал{mode === 'month' ? '/день' : ''}
                 </Text>
               </Text>
-              <Text maxFontSizeMultiplier={MAX} className="mt-0.5 font-sans text-[15px] leading-snug text-bear-dim">
+              {/* Подпись — ТОЛЬКО период (одна строка). Заметки-потолки —
+                  отдельными бейджами ниже, больше не приклеены к подписи */}
+              <Text
+                maxFontSizeMultiplier={MAX}
+                numberOfLines={1}
+                className="mt-0.5 font-sans text-[15px] leading-snug text-bear-dim"
+              >
                 {caption}
-                {notes.length > 0 ? ` · ${notes.join(' · ')}` : ''}
               </Text>
               {!explain && (
                 <Text
@@ -247,6 +261,28 @@ export function NutritionRating() {
               )}
             </View>
           </View>
+
+          {/* Заметки-потолки: компактные пилюли с иконкой предупреждения.
+              Каждая на своей строке — фраза не рвётся посреди предложения */}
+          {notes.length > 0 && (
+            <View className="mt-2.5 gap-1.5">
+              {notes.map((note) => (
+                <View
+                  key={note}
+                  className="flex-row items-center gap-1.5 self-start rounded-full border border-bear-accentBorder bg-bear-accentFaint px-3 py-1.5"
+                >
+                  <TriangleAlert size={13} color={themeColors.accentSoft} />
+                  <Text
+                    maxFontSizeMultiplier={MAX}
+                    numberOfLines={2}
+                    className="font-medium text-[14.5px] text-bear-soft"
+                  >
+                    {note}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
 
           {/* Пояснение: из чего складывается балл и как его поднять */}
           {explain && (
@@ -299,10 +335,12 @@ export function NutritionRating() {
                 <ChevronDown size={16} color={themeColors.accentSoft} />
               )}
               <Text
-                className="font-semibold text-[16.5px]"
+                maxFontSizeMultiplier={MAX}
+                numberOfLines={1}
+                className="flex-1 font-semibold text-[16.5px]"
                 style={{ color: themeColors.accentSoft }}
               >
-                {expanded ? 'Свернуть' : 'Подробнее · жиры, углеводы, витамины'}
+                {expanded ? 'Свернуть' : 'Подробнее'}
               </Text>
             </Pressable>
 

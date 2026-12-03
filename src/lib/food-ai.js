@@ -14,6 +14,7 @@
 // estimateByName(name)     — название → { kcal100, p, f, c, source }
 // estimateFromDescription(text) — состав с граммовками → { kcal100, p, f, c }
 
+import { Platform } from 'react-native'
 import { File, Paths } from 'expo-file-system'
 import { ImageManipulator, SaveFormat, manipulateAsync } from 'expo-image-manipulator'
 import { AI_CONFIG } from './ai-config'
@@ -1075,7 +1076,12 @@ export function estimateFromDescription(raw) {
 //  Один раз спросили у ИИ — запомнили; повторно блюдо оценивается
 //  бесплатно, даже после перезапуска приложения.
 // ═══════════════════════════════════════════════════════════════
-const CACHE_FILE = new File(Paths.document, 'nutribear-ai-cache.json')
+// На web новый API expo-file-system не работает (класс File без
+// validatePath падает при любом обращении) — и раньше это роняло ВЕСЬ
+// запуск на web, т.к. File создавался на уровне модуля. Кэш ИИ —
+// фича телефона: на web файла нет, все обращения уже в try/catch
+const CACHE_FILE =
+  Platform.OS === 'web' ? null : new File(Paths.document, 'nutribear-ai-cache.json')
 const CACHE_MAX = 400
 
 let cacheMem = null
@@ -1083,7 +1089,7 @@ let cacheMem = null
 function cacheLoad() {
   if (cacheMem) return cacheMem
   try {
-    if (CACHE_FILE.exists) cacheMem = JSON.parse(CACHE_FILE.text())
+    if (CACHE_FILE && CACHE_FILE.exists) cacheMem = JSON.parse(CACHE_FILE.text())
   } catch {}
   if (!cacheMem || typeof cacheMem !== 'object') cacheMem = {}
   return cacheMem
@@ -1106,7 +1112,7 @@ function cachePut(key, value) {
     const keys = Object.keys(c)
     if (keys.length > CACHE_MAX)
       for (const k of keys.slice(0, keys.length - CACHE_MAX)) delete c[k]
-    CACHE_FILE.write(JSON.stringify(c))
+    if (CACHE_FILE) CACHE_FILE.write(JSON.stringify(c))
   } catch {}
 }
 

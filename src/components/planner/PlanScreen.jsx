@@ -425,14 +425,6 @@ export function PlanScreen({ onOpenFasting }) {
       setFastNow(Date.now())
     }, [])
   )
-  // Тик раз в 15 с, только пока идёт сеанс голодания: кольцо и
-  // подпись «Идёт таймер…» ползут вперёд сами, без тапов
-  useEffect(() => {
-    if (!fastStartedAt) return undefined
-    setFastNow(Date.now())
-    const t = setInterval(() => setFastNow(Date.now()), 15000)
-    return () => clearInterval(t)
-  }, [fastStartedAt])
 
   // «Добавить рецепт» — блок в правой колонке под «Интервальным
   // питанием» (просьба Кати 09.11: вынести из карточки меню в пустое
@@ -465,6 +457,20 @@ export function PlanScreen({ onOpenFasting }) {
   const fastStartedAt = useFastingStore((s) => s.startedAt)
   const fastHours = useFastingStore((s) => s.fastHours)
   const reminder = useActivityStore((s) => s.reminder)
+  // Тик раз в 15 с, только пока идёт сеанс голодания: кольцо и
+  // подпись «Идёт таймер…» ползут вперёд сами, без тапов.
+  // Эффект стоит ПОСЛЕ объявления fastStartedAt: раньше он висел выше
+  // и в массиве зависимостей читал ещё не объявленную const — на web
+  // (нативные ES-модули, честная TDZ) это роняло вкладку «План» целиком
+  // («Cannot access 'Me' before initialization»), на Android Babel
+  // превращает const в var и ошибка была невидимой (зависимости при
+  // первом рендере читались как undefined)
+  useEffect(() => {
+    if (!fastStartedAt) return undefined
+    setFastNow(Date.now())
+    const t = setInterval(() => setFastNow(Date.now()), 15000)
+    return () => clearInterval(t)
+  }, [fastStartedAt])
 
   // Сегодня: суммы по живому дневнику (все приёмы, включая доп. перекусы)
   const todaySum = useMemo(
@@ -753,17 +759,21 @@ export function PlanScreen({ onOpenFasting }) {
             </View>
             {pro && review ? (
               <>
-                <Text numberOfLines={7} style={styles.revSnippet}>{review.text}</Text>
-                <Text style={styles.revMeta}>
-                  {review.source === 'ai' ? 'Разбор от ИИ-напарника' : 'Разбор по правилам (без ИИ)'} · {new Date(review.at).toLocaleDateString('ru-RU')}
-                </Text>
+                <View style={styles.revBodyC}>
+                  <Text numberOfLines={7} style={styles.revSnippet}>{review.text}</Text>
+                  <Text style={styles.revMeta}>
+                    {review.source === 'ai' ? 'Разбор от ИИ-напарника' : 'Разбор по правилам (без ИИ)'} · {new Date(review.at).toLocaleDateString('ru-RU')}
+                  </Text>
+                </View>
               </>
             ) : (
-              <Text numberOfLines={5} style={styles.revHint}>
-                {pro
-                  ? `Записи еды есть за ${reviewLoggedDays} из 7 дней. Медведь посчитает среднюю калорийность и белок и подскажет, что улучшить на следующей неделе.`
-                  : 'Напарник посмотрит дневник за 7 дней: что получилось и какие 2–3 шага дадут результат на следующей неделе.'}
-              </Text>
+              <View style={styles.revBodyC}>
+                <Text numberOfLines={5} style={styles.revHint}>
+                  {pro
+                    ? `Записи еды есть за ${reviewLoggedDays} из 7 дней. Медведь посчитает среднюю калорийность и белок и подскажет, что улучшить на следующей неделе.`
+                    : 'Напарник посмотрит дневник за 7 дней: что получилось и какие 2–3 шага дадут результат на следующей неделе.'}
+                </Text>
+              </View>
             )}
             <View style={styles.fastMore} pointerEvents="none">
               <Text style={styles.fastMoreText} numberOfLines={1}>
@@ -1348,15 +1358,18 @@ const makeStyles = (P) => ({
   fastMoreText: { fontSize: 13, fontWeight: '800', fontFamily: F[800], color: P.accentInk },
 
   // «Разбор недели» — первая карточка карусели: сниппет готового разбора
-  // или подсказка между шапкой и кнопкой (запрос Кати 02.12)
+  // или подсказка между шапкой и кнопкой (запрос Кати 02.12). Правка
+  // 03.12 («блоки выглядят не красиво»): текст центрируется в средней
+  // зоне карточки — раньше он прилипал к шапке, а между текстом и
+  // кнопкой оставалось пустое поле в полкарточки
   reviewInner: { flex: 1, gap: 8 },
+  revBodyC: { flex: 1, justifyContent: 'center', gap: 6 },
   revSnippet: {
     fontSize: 12.5,
     fontWeight: '400',
     fontFamily: F[400],
     color: P.text,
     lineHeight: 17,
-    flex: 1,
   },
   revMeta: { fontSize: 10.5, fontWeight: '600', fontFamily: F[600], color: P.text3 },
   revHint: {
@@ -1365,7 +1378,6 @@ const makeStyles = (P) => ({
     fontFamily: F[400],
     color: P.text2,
     lineHeight: 17,
-    flex: 1,
   },
 
   // «Добавить рецепт» — компактная строка-кнопка под каруселью:
