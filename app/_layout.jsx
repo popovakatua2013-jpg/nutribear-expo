@@ -7,6 +7,13 @@
 
 import '../global.css'
 
+// Глобальный вибро-отклик: подмена Pressable ДО первых рендеров
+// (запрос Кати 03.12: «поставил вибрацию — куда бы ни тапнул была
+// вибрация»; подробности — src/lib/press-haptics.js)
+import { installPressHaptics } from '@/lib/press-haptics'
+
+installPressHaptics()
+
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { Stack } from 'expo-router'

@@ -163,13 +163,6 @@ export async function hcStepsBetween(startMs, endMs) {
   }
 }
 
-// Шаги за локальный день «ГГГГ-ММ-ДД» (от полуночи до следующей)
-export async function hcStepsForDayKey(dayKey) {
-  const start = dayKeyStartMs(dayKey)
-  if (start == null) return 0
-  return hcStepsBetween(start, start + DAY_MS)
-}
-
 // Шаги с полуночи до сих пор — основная метрика для агента pedometer.js
 export async function hcStepsToday() {
   const now = new Date()

@@ -16,7 +16,10 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Te
 import ModalClose from '../ui/ModalClose'
 
 import { LinearGradient } from 'expo-linear-gradient'
-import { useToast } from '../ui/Toast'
+// Слой тостов ВНУТРИ окна: нативный Modal перекрывает корневой слой
+// — без своего слоя «Вес записан!» не виден (тот же механизм, что
+// в «Воде», отзыв Кати от 10.11)
+import { useToast, ToastLayer } from '../ui/Toast'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import {
   fmtDecimal,
@@ -52,6 +55,8 @@ export function WeightModal({ open, onClose, height, weight, goalWeight, onSave 
             onClose={onClose}
           />
         )}
+        {/* Тосты внутри окна — поверх шторки, как в «Воде» */}
+        <ToastLayer />
       </KeyboardAvoidingView>
     </Modal>
   )
@@ -89,41 +94,49 @@ function WeightBody({ height, weight, goalWeight, onSave, onClose }) {
   // регистрации (аудит Кати 27.11: «неверно рассчитывается норма бжу» —
   // раньше здесь был фиксированный −500 ккал, и норма «сами менялась»
   // после пересчёта); ниже безопасного пола не опускаемся (lib/goal.js).
-  // Спрашиваем только когда считаем заметно иначе, чем в целях сейчас
+  // Спрашиваем только когда считаем заметно иначе, чем в целях сейчас.
+  // ВЕСЬ расчёт в try/catch (отзыв Кати 03.12: при «+ добавить цель
+  // по весу приложение само перезапускается» — пусть пересчёт при любом
+  // сбое молча пропустится, окно и сохранение веса не должны падать;
+  // точная причина на девайсе не воспроизводится — защита от падения)
   function maybeRecalcKcal(goal, weight, height) {
-    const prof = useProfileStore.getState()
-    const ob = useOnboardingStore.getState().answers || {}
-    const pace = Number(ob.pace) || 0.5
-    // Беременность/ГВ — норму не режем и не поднимаем (то же правило,
-    // что в плане онбординга: «калории НЕ режем»); тренировки «4+»
-    // поднимают лёгкую активность до средней — как в плане (иначе
-    // пересчёт предлагал число, не совпадающее с планом регистрации)
-    const special = Array.isArray(ob.special) ? ob.special : []
-    const noDeficit = special.includes('pregnant') || special.includes('lactating')
-    const target = recommendedKcal({
-      sex: prof.sex,
-      age: prof.age,
-      heightCm: height,
-      weightKg: weight,
-      activityId: prof.activityId,
-      goalId: goal < weight ? 'lose' : goal > weight ? 'gain' : 'keep',
-      paceKgPerWeek: pace,
-      workouts: ob.workouts || null,
-      noDeficit,
-    })
-    const current = useGoalsStore.getState().goals.kcal
-    if (Math.abs(current - target) < 10) return
-    Alert.alert(
-      'Пересчитать норму калорий?',
-      `Для цели ${fmtDecimal(goal)} кг рекомендуем около ${target} ккал в день. Сейчас в целях ${current} ккал.`,
-      [
-        { text: 'Не менять', style: 'cancel' },
-        {
-          text: 'Пересчитать',
-          onPress: () => useGoalsStore.getState().setGoals({ kcal: target }),
-        },
-      ]
-    )
+    try {
+      const prof = useProfileStore.getState()
+      const ob = useOnboardingStore.getState().answers || {}
+      const pace = Number(ob.pace) || 0.5
+      // Беременность/ГВ — норму не режем и не поднимаем (то же правило,
+      // что в плане онбординга: «калории НЕ режем»); тренировки «4+»
+      // поднимают лёгкую активность до средней — как в плане (иначе
+      // пересчёт предлагал число, не совпадающее с планом регистрации)
+      const special = Array.isArray(ob.special) ? ob.special : []
+      const noDeficit = special.includes('pregnant') || special.includes('lactating')
+      const target = recommendedKcal({
+        sex: prof.sex,
+        age: prof.age,
+        heightCm: height,
+        weightKg: weight,
+        activityId: prof.activityId,
+        goalId: goal < weight ? 'lose' : goal > weight ? 'gain' : 'keep',
+        paceKgPerWeek: pace,
+        workouts: ob.workouts || null,
+        noDeficit,
+      })
+      const current = useGoalsStore.getState().goals.kcal
+      if (Math.abs(current - target) < 10) return
+      Alert.alert(
+        'Пересчитать норму калорий?',
+        `Для цели ${fmtDecimal(goal)} кг рекомендуем около ${target} ккал в день. Сейчас в целях ${current} ккал.`,
+        [
+          { text: 'Не менять', style: 'cancel' },
+          {
+            text: 'Пересчитать',
+            onPress: () => useGoalsStore.getState().setGoals({ kcal: target }),
+          },
+        ]
+      )
+    } catch (e) {
+      console.warn('Пересчёт нормы калорий пропущен:', e)
+    }
   }
 
   function handleSave() {

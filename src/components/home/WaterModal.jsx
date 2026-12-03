@@ -257,7 +257,12 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
           <LinearGradient
             start={{ x: 0, y: 0 }}
             end={{ x: 0, y: 1 }}
-            colors={['#16234A', themeColors.pop, '#101A36']}
+            // Фон шторки — ТОКЕНЫ ТЕМЫ (правка Кати 03.12: «вода — фон
+            // чужой теме»): раньше градиент был захардкожен тёмно-синими
+            // #16234A/#101A36 — на «Лайме» края шторки оставались синими.
+            // Теперь deep→pop→deep активной темы (в plain-теме deep/pop
+            // однотонные — градиент вырождается в ровный фон)
+            colors={[themeColors.deep, themeColors.pop, themeColors.deep]}
           >
             <ScrollView
               ref={scrollRef}
@@ -405,7 +410,9 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
                                 accessibilityRole="button"
                                 accessibilityLabel="Сохранить изменения"
                                 className="min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-lg py-2 active:opacity-80"
-                                style={{ backgroundColor: '#22C55E' }}
+                                // good ТЕМЫ, а не чужой зелёный #22C55E
+                                // (правка Кати 03.12)
+                                style={{ backgroundColor: themeColors.good }}
                               >
                                 <Check size={16} color="#fff" strokeWidth={2.5} />
                                 <Text className="font-bold text-[15px] text-white">Сохранить</Text>

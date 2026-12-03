@@ -19,8 +19,6 @@ export const EXERCISES = [
   { id: 'elliptical', emoji: '🌀', name: 'Эллипсоид', met: 5.5, typ: 30 },
 ]
 
-export const QUICK_MINUTES = [15, 30, 45, 60, 90]
-
 // Для «своей тренировки»: набор иконок и уровни интенсивности (MET).
 // Интенсивность выбрана человеческими словами — MET считается внутри.
 export const CUSTOM_EMOJIS = ['🔥', '🥊', '🏸', '⛷️', '🚣', '🤸', '🧗', '🥋', '🏄', '⛹️']
@@ -61,8 +59,4 @@ export function parseManualKcal(v, max = 10000) {
   const n = Math.round(Number(String(v ?? '').trim().replace(',', '.')) || 0)
   if (!Number.isFinite(n) || n < 1 || n > max) return null
   return n
-}
-
-export function getExercise(id) {
-  return EXERCISES.find((e) => e.id === id) || EXERCISES[0]
 }

@@ -3,13 +3,8 @@
 // Блоки «Мотивация», «Пищевые привычки» и «Привычки» срезаны ради
 // быстрого опроса — их константы (WHY/DIET/BEHAVIOR и пр.) удалены
 // как мёртвый код, вернуть можно из истории git.
-
-export const GOAL_OPTIONS = [
-  { id: 'lose', emoji: '🔥', label: 'Похудеть', hint: 'мягкий дефицит калорий' },
-  { id: 'cut', emoji: '⚡', label: 'Сушка', hint: 'сохранить мышцы, убрать жир' },
-  { id: 'maintain', emoji: '⚖️', label: 'Поддержать вес', hint: 'держать текущую форму' },
-  { id: 'gain', emoji: '💪', label: 'Набрать вес', hint: 'профицит для роста мышц' },
-]
+// Аудит 03.12: GOAL_OPTIONS/STEPS_OPTIONS не использовались нигде
+// (цель и шаги в анкете берутся из GOALS и других списков) — удалены.
 
 // Темп изменения веса, кг в неделю → дефицит/профицит ккал в день
 export const PACE_OPTIONS = [
@@ -25,14 +20,6 @@ export const ACTIVITY_LEVELS = [
   { id: 'moderate', mult: 1.55, label: 'Средняя', hint: '3–5 тренировок в неделю' },
   { id: 'high', mult: 1.725, label: 'Высокая', hint: '6–7 тренировок в неделю' },
   { id: 'athlete', mult: 1.9, label: 'Тяжёлая физическая работа', hint: 'спорт + физический труд' },
-]
-
-export const STEPS_OPTIONS = [
-  { value: 'lt3', label: 'до 3 тыс.' },
-  { value: '3-5', label: '3–5 тыс.' },
-  { value: '5-8', label: '5–8 тыс.' },
-  { value: '8-12', label: '8–12 тыс.' },
-  { value: 'gt12', label: '12+ тыс.' },
 ]
 
 export const WORKOUT_OPTIONS = [

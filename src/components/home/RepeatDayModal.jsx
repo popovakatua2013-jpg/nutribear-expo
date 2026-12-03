@@ -1,10 +1,14 @@
 // Модалка «Повторить день»: выбираешь любой из последних дней с записями
-// (новые сверху) — и все его блюда копируются в сегодняшний дневник,
-// каждый в свой приём пищи. Замена старой кнопки «копировать вчера»:
+// (новые сверху) — и его блюда копируются в сегодняшний дневник, каждый
+// в свой приём пищи. Замена старой кнопки «копировать вчера»:
 // теперь день виден списком, с числом записей и калориями.
 // Если в сегодняшнем дневнике уже есть еда — сначала спросим
 // «добавить к имеющимся?», а в тосте «День повторён» есть кнопка
 // «Отменить» — убирает только что скопированные блюда.
+// Отзыв Кати 03.12: у каждого продукта в раскрытом дне — кружок-отметка
+// СПРАВА (вместо картинок-эмодзи слева): тап по строке снимает/ставит
+// галочку, копируются только отмеченные (по умолчанию отмечены все;
+// свернутые строки «и ещё N» тоже отмечены и копируются).
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -13,6 +17,7 @@ import ModalClose from '../ui/ModalClose'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useToast } from '@/components/ui/Toast'
+import { hapticFeedback } from '@/lib/haptics'
 import { readdRow } from '@/lib/data/readd'
 import { tapGuard } from '@/lib/tap-guard'
 import { formatNum, portionLabel } from '@/lib/format'
@@ -73,6 +78,14 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
   const { toast } = useToast()
   const insets = useSafeAreaInsets()
   const [picked, setPicked] = useState(null)
+  // Отмеченные записи выбранного дня (запрос Кати 03.12): Set id,
+  // по умолчанию ВСЕ строки дня отмечены — тап по строке снимает/ставит.
+  // При выборе другого дня отмечаем его строки заново
+  const [checkedIds, setCheckedIds] = useState(() => new Set())
+  useEffect(() => {
+    setCheckedIds(new Set(rowsOfDay(picked).map((r) => r.id)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picked, history])
 
   const todayKey = dayKey(Date.now())
 
@@ -151,18 +164,21 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
       .map(([key, agg]) => ({ key, ...agg }))
   }, [history, entries, diaryDay, todayKey])
 
-  // Скопировать все записи выбранного дня в сегодняшний дневник.
-  // Источник: журнал истории, а если он пуст — сегодняшние записи дневника.
+  // Скопировать ОТМЕЧЕННЫЕ записи выбранного дня (запрос Кати 03.12:
+  // кружки-отметки — копируются не все подряд, а отмеченные). Источник —
+  // тот же rowsOfDay, что рисует список (id строк совпадают с отметками).
   // Если в сегодняшнем дневнике уже есть еда — сначала подтверждение:
   // добавляем к имеющимся, ничего не затирая
   function repeatPicked() {
-    let rows = history.filter((h) => h.day === picked)
-    if (!rows.length && picked === dayKey(Date.now())) {
-      rows = Object.values(entries || {})
-        .flat()
-        .map((e, i) => ({ ...e, id: `${e.id}-rp-${i}`, mealId: e.mealId || 'snack' }))
-    }
+    const display = rowsOfDay(picked)
+    const rows = display.filter((r) => checkedIds.has(r.id))
     if (!rows.length) return
+
+    // Записи из живого дневника «сегодня» получают свежие id при копировании
+    const toCopy =
+      picked === dayKey(Date.now())
+        ? rows.map((e, i) => ({ ...e, id: `${e.id}-rp-${i}`, mealId: e.mealId || 'snack' }))
+        : rows
 
     const hasFoodToday = Object.values(entries || {}).some((arr) => (arr || []).length > 0)
     if (hasFoodToday) {
@@ -171,12 +187,12 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
         `Добавить ${rows.length} скопированных записей к имеющимся? Ничего не будет затёрто.`,
         [
           { text: 'Отмена', style: 'cancel' },
-          { text: 'Добавить', onPress: () => doCopy(rows) },
+          { text: 'Добавить', onPress: () => doCopy(toCopy) },
         ]
       )
       return
     }
-    doCopy(rows)
+    doCopy(toCopy)
   }
 
   // Защита от двойного тапа — двойной тап по «Повторить день» успевал
@@ -320,9 +336,24 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
                         </View>
                       </Pressable>
 
-                      {/* Раскрытый день: что именно ела — по приёмам пищи */}
+                      {/* Раскрытый день: что именно ела — по приёмам пищи;
+                          кружки-отметки справа у каждого продукта (запрос
+                          Кати 03.12) — копируются только отмеченные */}
                       {isPicked && (
-                        <DayEntries rows={rowsOfDay(d.key)} customMeals={customMeals} />
+                        <DayEntries
+                          rows={rowsOfDay(d.key)}
+                          customMeals={customMeals}
+                          checkedIds={checkedIds}
+                          onToggle={(id) => {
+                            hapticFeedback('selection')
+                            setCheckedIds((prev) => {
+                              const next = new Set(prev)
+                              if (next.has(id)) next.delete(id)
+                              else next.add(id)
+                              return next
+                            })
+                          }}
+                        />
                       )}
                     </View>
                   )
@@ -331,25 +362,28 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
             )}
           </ScrollView>
 
-          {/* Кнопка копирования — активна, когда день выбран */}
+          {/* Кнопка копирования — активна, когда день выбран и есть
+              хоть одна отмеченная запись */}
           <View className="border-t border-bear-line px-4 pt-3">
             <Pressable
               onPress={repeatPicked}
-              disabled={!picked}
+              disabled={!picked || checkedIds.size === 0}
               accessibilityRole="button"
-              accessibilityLabel="Скопировать выбранный день в сегодняшние приёмы пищи"
-              accessibilityState={{ disabled: !picked }}
+              accessibilityLabel="Скопировать отмеченные записи выбранного дня в сегодняшние приёмы пищи"
+              accessibilityState={{ disabled: !picked || checkedIds.size === 0 }}
               className={`flex-row items-center justify-center gap-2 rounded-2xl py-3 ${
-                picked ? 'bg-bear-accent active:opacity-80' : 'bg-bear-overlay'
+                picked && checkedIds.size > 0 ? 'bg-bear-accent active:opacity-80' : 'bg-bear-overlay'
               }`}
             >
-              <Copy size={17} color={picked ? '#FFFFFF' : themeColors.dim} />
+              <Copy size={17} color={picked && checkedIds.size > 0 ? '#FFFFFF' : themeColors.dim} />
               <Text
-                className={`font-bold text-[17.5px] ${picked ? 'text-white' : 'text-bear-sub2'}`}
+                className={`font-bold text-[17.5px] ${picked && checkedIds.size > 0 ? 'text-white' : 'text-bear-sub2'}`}
               >
-                {picked
-                  ? `Скопировать в сегодня (${dayTitle(picked)})`
-                  : 'Выбери день выше'}
+                {picked && checkedIds.size > 0
+                  ? `Скопировать в сегодня (${checkedIds.size} ${pluralRu(checkedIds.size, ['запись', 'записи', 'записей'])})`
+                  : picked
+                    ? 'Отметьте хотя бы одну запись'
+                    : 'Выбери день выше'}
               </Text>
             </Pressable>
           </View>
@@ -362,8 +396,13 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
 // Раскрытый день — «что я ела»: записи дня по приёмам пищи в
 // хронологическом порядке (отзыв Кати 02.12: «не видно что ела вчера,
 // или пару тройку дней назад»). Больше MAX_SHOWN строк — сворачивается
-// в «и ещё N», при копировании переносятся ВСЕ записи дня
-function DayEntries({ rows, customMeals }) {
+// в «и ещё N».
+// Отзыв Кати 03.12: вместо картинок-эмодзи — кружок-отметка СПРАВА у
+// каждого продукта: тап по строке снимает/ставит галочку, копируются
+// только отмеченные (по умолчанию — все; свернутые строки тоже
+// отмечены и копируются)
+function DayEntries({ rows, customMeals, checkedIds, onToggle }) {
+  const themeColors = useThemeColors()
   const groups = useMemo(() => {
     const byMeal = new Map()
     for (const r of rows) {
@@ -408,26 +447,44 @@ function DayEntries({ rows, customMeals }) {
   }
 
   return (
-    <View className="mt-2 gap-1.5 border-t border-bear-line pt-2">
-      {shown.map((r) => (
-        <View key={r.id} className="flex-row items-center gap-2">
-          <Text className="text-[15px]">{r.emoji || '🍽'}</Text>
-          <View className="min-w-0 flex-1">
-            <Text numberOfLines={1} className="font-medium text-[15px] text-bear-text">
-              {r.name}
+    <View className="mt-2 gap-1 border-t border-bear-line pt-2">
+      {shown.map((r) => {
+        const isOn = checkedIds.has(r.id)
+        return (
+          <Pressable
+            key={r.id}
+            onPress={() => onToggle(r.id)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isOn }}
+            accessibilityLabel={`${r.name}, ${formatNum(Math.round(Number(r.kcal) || 0))} калорий. ${isOn ? 'Отмечено — будет скопировано' : 'Не отмечено'}. Нажмите, чтобы переключить`}
+            className="flex-row items-center gap-2 rounded-lg px-1 py-1 active:opacity-70"
+          >
+            <View className="min-w-0 flex-1">
+              <Text numberOfLines={1} className="font-medium text-[15px] text-bear-text">
+                {r.name}
+              </Text>
+              <Text numberOfLines={1} className="font-sans text-[13px] text-bear-sub2">
+                {[r.mealLabel, portionLabel(r), r.time].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+            <Text className="shrink-0 font-semibold text-[14px] text-bear-sub">
+              {`${formatNum(Math.round(Number(r.kcal) || 0))} ккал`}
             </Text>
-            <Text numberOfLines={1} className="font-sans text-[13px] text-bear-sub2">
-              {[r.mealLabel, portionLabel(r), r.time].filter(Boolean).join(' · ')}
-            </Text>
-          </View>
-          <Text className="shrink-0 font-semibold text-[14px] text-bear-sub">
-            {`${formatNum(Math.round(Number(r.kcal) || 0))} ккал`}
-          </Text>
-        </View>
-      ))}
+            {/* Кружок-отметка справа (запрос Кати 03.12): тап по строке
+                снимает/ставит галочку */}
+            <View
+              className={`h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border ${
+                isOn ? 'border-bear-accentSoft bg-bear-accentFaint3' : 'border-bear-line'
+              }`}
+            >
+              {isOn && <Check size={14} color={themeColors.link} strokeWidth={3} />}
+            </View>
+          </Pressable>
+        )
+      })}
       {more > 0 && (
         <Text className="font-sans text-[13.5px] text-bear-sub2">
-          {`… и ещё ${more} ${pluralRu(more, ['запись', 'записи', 'записей'])} — при копировании перенесутся все`}
+          {`… и ещё ${more} ${pluralRu(more, ['запись', 'записи', 'записей'])} — тоже отмечены и скопируются`}
         </Text>
       )}
     </View>

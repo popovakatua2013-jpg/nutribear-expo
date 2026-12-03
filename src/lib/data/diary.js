@@ -2,11 +2,6 @@
 
 import { bjuSum, round1 } from './bju'
 
-// Сумма калорий по приёму пищи
-export function mealConsumed(entries, mealId) {
-  return (entries[mealId] || []).reduce((sum, e) => sum + e.kcal, 0)
-}
-
 // Общая сумма калорий за день
 export function totalConsumed(entries) {
   return Object.values(entries)

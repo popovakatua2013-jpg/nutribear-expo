@@ -61,23 +61,6 @@ export function formatLiters(ml) {
   return `${l.toFixed(1).replace('.', ',').replace(',0', '')} л`
 }
 
-// Недельные корзины для графика «Сравнение по неделям»: последние
-// `weeks` недель, старые раньше. Текущая неделя — с живым «сегодня».
-export function weeksComparison(weeks, today) {
-  const out = []
-  for (let w = weeks - 1; w >= 0; w--) {
-    const bucket = emptyTotals()
-    for (let d = w * 7; d < w * 7 + 7; d++) {
-      const row = dayValue(d, d === 0 ? today : null)
-      FIELDS.forEach((f) => {
-        bucket[f] += row[f] || 0
-      })
-    }
-    out.push({ label: `${weeks - w} нед`, ...bucket })
-  }
-  return out
-}
-
 // ===== Дисциплина, теплокарта, рекорды, нутриенты периода =====
 
 // Дисциплина периода: сколько дней дневник вели (есть любая запись —
