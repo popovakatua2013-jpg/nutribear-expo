@@ -39,6 +39,7 @@ export function WeekReviewModal({ open, onClose }) {
   const macroNorms = useGoalsStore((s) => s.goals.macroNorms)
   const name = useProfileStore((s) => s.name)
   const sex = useProfileStore((s) => s.sex)
+  const weightKg = useProfileStore((s) => s.weightKg)
   const goalId = useFoodStore((s) => s.goal)
   const setReview = useWeekReviewStore((s) => s.setReview)
   const [busy, setBusy] = useState(false)
@@ -53,16 +54,17 @@ export function WeekReviewModal({ open, onClose }) {
   const stats = useMemo(() => weekFoodStats(history, dayKeys), [history, dayKeys])
 
   // Нормы для разбора: свои из целей (0 = авто) или авто — те же доли,
-  // что в плане онбординга и сводке дня (macroNormsFor)
+  // что в плане онбординга и сводке дня (macroNormsFor); вес — для
+  // потолка белка 2,2 г/кг в авто-нормах
   const norms = useMemo(() => {
-    const auto = macroNormsFor(kcalGoal, goalId)
+    const auto = macroNormsFor(kcalGoal, goalId, weightKg)
     const n = macroNorms || {}
     return {
       p: n.p > 0 ? n.p : auto.p,
       f: n.f > 0 ? n.f : auto.f,
       c: n.c > 0 ? n.c : auto.c,
     }
-  }, [kcalGoal, macroNorms, goalId])
+  }, [kcalGoal, macroNorms, goalId, weightKg])
 
   const GOAL_LABEL = { lose: 'похудеть', cut: 'подсушиться', maintain: 'удержать вес', gain: 'набрать вес' }
 

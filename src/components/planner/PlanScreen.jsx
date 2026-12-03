@@ -490,7 +490,8 @@ export function PlanScreen({ onOpenFasting }) {
   // Нормы: свои из целей (0 = авто) или авто от нормы ккал — те же доли,
   // что в плане онбординга (macroNormsFor)
   const norms = useMemo(() => {
-    const auto = macroNormsFor(kcalGoal, goalId)
+    // вес — для потолка белка 2,2 г/кг в авто-нормах (см. macroNormsFor)
+    const auto = macroNormsFor(kcalGoal, goalId, weightKg)
     const n = macroNorms || {}
     return {
       p: n.p > 0 ? n.p : auto.p,
@@ -498,7 +499,7 @@ export function PlanScreen({ onOpenFasting }) {
       c: n.c > 0 ? n.c : auto.c,
       fib: n.fib > 0 ? n.fib : auto.fib,
     }
-  }, [kcalGoal, macroNorms, goalId])
+  }, [kcalGoal, macroNorms, goalId, weightKg])
 
   // Текущая неделя (Пн–Вс): съедено по дням из журнала дневника
   const weekNow = useMemo(() => weekKeyOf(new Date()), [])

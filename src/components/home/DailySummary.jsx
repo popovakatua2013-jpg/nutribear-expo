@@ -66,6 +66,7 @@ import { formatNum, pluralDays } from '@/lib/format'
 import { remainderOf } from '@/lib/data/remainder'
 import { macroNormsFor } from '@/lib/data/bju'
 import { useGoalsStore } from '@/store/useGoalsStore'
+import { useProfileStore } from '@/store/useProfileStore'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useDayTypesStore } from '@/store/useDayTypesStore'
 import { DAY_TYPES } from '@/lib/data/dayContext'
@@ -73,6 +74,7 @@ import { dayKeyOf as cycleDayKeyOf } from '@/store/useCycleStore'
 import { useToast } from '../ui/Toast'
 import { BodyChip } from '../ui/BodyChip'
 import { NeonCard } from '../ui/NeonCard'
+import { NutrientInfoModal } from '../food/NutrientInfoModal'
 import { Check, RotateCcw } from 'lucide-react-native'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -106,10 +108,17 @@ function shiftDayKey(key, n) {
 // Иконка 16px и подпись 14px с дожимом шрифта: на узком экране (361dp)
 // «Углеводы» и «Клетчатка» при 15px не влезали и резались до «Угле…» /
 // «Клет…» — теперь полное слово помещается, а adjustsFontSizeToFit
-// страхует на случай увеличенного системного шрифта
-function NutrientCell({ label, value, target, color, Icon }) {
+// страхует на случай увеличенного системного шрифта.
+// Тап по ячейке — окно «Нутриент · подробнее» (запрос Кати 03.12:
+// сколько не хватает или перебор — тапом на блок)
+function NutrientCell({ label, value, target, color, Icon, onPress }) {
   return (
-    <View className="min-w-0 flex-1 flex-row items-center gap-1">
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${formatNum(Math.round(value))} из ${formatNum(target)} грамм. Тап — подробнее: сколько не хватает или перебор`}
+      className="min-w-0 flex-1 flex-row items-center gap-1 active:opacity-70"
+    >
       <Icon size={16} color={color} />
       <View className="min-w-0 flex-1">
         <Text
@@ -131,7 +140,7 @@ function NutrientCell({ label, value, target, color, Icon }) {
           {`${formatNum(Math.round(value))} / ${formatNum(target)} г`}
         </Text>
       </View>
-    </View>
+    </Pressable>
   )
 }
 
@@ -334,7 +343,9 @@ export function DailySummary({
   // те же доли, что в плане онбординга; клетчатка 25 г)
   const macroNorms = goals.macroNorms || { p: 0, f: 0, c: 0, fib: 0 }
   const goalId = useFoodStore((s) => s.goal)
-  const autoNorms = macroNormsFor(target, goalId)
+  const weightKg = useProfileStore((s) => s.weightKg)
+  // вес — для потолка белка 2,2 г/кг в авто-нормах (см. macroNormsFor)
+  const autoNorms = macroNormsFor(target, goalId, weightKg)
   const norms = {
     p: macroNorms.p > 0 ? macroNorms.p : autoNorms.p,
     f: macroNorms.f > 0 ? macroNorms.f : autoNorms.f,
@@ -414,6 +425,8 @@ export function DailySummary({
 
   // Окно правки своих норм нутриентов (карандашик в строке нутриентов)
   const [normsOpen, setNormsOpen] = useState(false)
+  // Тап по нутриенту — окно подробностей (не хватает/перебор): ключ 'p'|'f'|'c'|'fib'
+  const [infoKey, setInfoKey] = useState(null)
   const [normsDraft, setNormsDraft] = useState({ p: '', f: '', c: '', fib: '' })
 
   // Окно правки прибавки особого дня (карандашик на строке типа в окне
@@ -730,11 +743,11 @@ export function DailySummary({
         }
         className="mt-2.5 flex-row items-center"
       >
-        <NutrientCell label="Белки" value={bju.p} target={norms.p} color={themeColors.nutP} Icon={Hexagon} />
+        <NutrientCell label="Белки" value={bju.p} target={norms.p} color={themeColors.nutP} Icon={Hexagon} onPress={() => setInfoKey('p')} />
         <VDivider />
-        <NutrientCell label="Жиры" value={bju.f} target={norms.f} color={themeColors.nutF} Icon={Flame} />
+        <NutrientCell label="Жиры" value={bju.f} target={norms.f} color={themeColors.nutF} Icon={Flame} onPress={() => setInfoKey('f')} />
         <VDivider />
-        <NutrientCell label="Углеводы" value={bju.c} target={norms.c} color={themeColors.nutC} Icon={Droplet} />
+        <NutrientCell label="Углеводы" value={bju.c} target={norms.c} color={themeColors.nutC} Icon={Droplet} onPress={() => setInfoKey('c')} />
         <VDivider />
         <NutrientCell
           label="Клетчатка"
@@ -742,6 +755,7 @@ export function DailySummary({
           target={norms.fib}
           color={themeColors.nutFib}
           Icon={Leaf}
+          onPress={() => setInfoKey('fib')}
         />
         <Pressable
           onPress={openNormsEdit}
@@ -753,6 +767,18 @@ export function DailySummary({
           <Pencil size={14} color={themeColors.dim} />
         </Pressable>
       </View>
+
+      {/* Тап по нутриенту — окно «Нутриент · подробнее»: сколько не хватает
+          или перебор, % от нормы, калории из нутриента и подсказка
+          «зачем и где взять» (запрос Кати 03.12) */}
+      <NutrientInfoModal
+        visible={infoKey != null}
+        onClose={() => setInfoKey(null)}
+        nutrientKey={infoKey || 'p'}
+        amount={infoKey ? Number(bju[infoKey]) || 0 : 0}
+        goal={infoKey ? Number(norms[infoKey]) || 0 : 0}
+        scope="day"
+      />
 
       {/* Окно правки своих норм нутриентов: 4 поля, пустое — авто от цели калорий */}
       <Modal

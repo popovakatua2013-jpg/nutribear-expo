@@ -27,6 +27,7 @@ export function FoodInsight() {
   const goalId = useFoodStore((s) => s.goal)
   const goals = useGoalsStore((s) => s.goals)
   const weights = useProfileStore((s) => s.weights)
+  const weightKg = useProfileStore((s) => s.weightKg)
   const waterMl = useActivityStore((s) => s.waterMl)
   const historyDays = useHistoryStore((s) => s.days)
   const insightHiddenDay = useUiPrefsStore((s) => s.insightHiddenDay)
@@ -51,9 +52,9 @@ export function FoodInsight() {
         sleepMin: Number(historyDays[key]?.sleepMin) || 0,
       })
     }
-    return foodInsight({ rows, goals, weights, goalId })
+    return foodInsight({ rows, goals, weights, goalId, weightKg })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [foodHistory, goals, weights, waterMl, historyDays, goalId])
+  }, [foodHistory, goals, weights, waterMl, historyDays, goalId, weightKg])
 
   // Скрыли крестиком сегодня — не показываем (завтра может прийти другая)
   if (!insight || insightHiddenDay === dayKeyOf()) return null

@@ -31,12 +31,13 @@ describe('правки «Отчётов» 27.11: ряды не схлопыва�
 
   test('плитки «Нутриентов» без flex-1 на внутреннем View', () => {
     const nutrients = read('src/components/activity/reports/NutrientsCard.jsx')
-    const stat = nutrients.match(/<GradientTile\n([\s\S]*?)\n    >/)[0]
-    expect(stat).not.toBeNull()
-    // Внутренней View (className) — только паддинги, никакого flex
-    expect(stat.match(/className="([^"]*)"/)[1]).toBe('px-3 py-2.5')
-    // Ширину в ряду даёт внешний контейнер
-    expect(stat).toContain('style={{ flex: 1, minWidth: 0 }}')
+    // 03.12: плитка обёрнута в Pressable (тап — окно «Нутриент · подробнее»),
+    // GradientTile — паддинги без flex; ширину ряда даёт Pressable
+    const stat = nutrients.match(/<GradientTile[^\n]*/)[0]
+    expect(stat).toContain('className="px-3 py-2.5"')
+    expect(stat).not.toContain('flex')
+    // Ширину в ряду даёт внешний контейнер (Pressable вокруг плитки)
+    expect(nutrients).toContain('style={{ flex: 1, minWidth: 0 }}')
   })
 
   test('чипы «Графика веса» под замком видны: без opacity 0.5, с рамкой темы', () => {

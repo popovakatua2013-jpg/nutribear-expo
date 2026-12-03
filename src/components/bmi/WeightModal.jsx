@@ -92,7 +92,14 @@ function WeightBody({ height, weight, goalWeight, onSave, onClose }) {
   // Спрашиваем только когда считаем заметно иначе, чем в целях сейчас
   function maybeRecalcKcal(goal, weight, height) {
     const prof = useProfileStore.getState()
-    const pace = Number(useOnboardingStore.getState().answers?.pace) || 0.5
+    const ob = useOnboardingStore.getState().answers || {}
+    const pace = Number(ob.pace) || 0.5
+    // Беременность/ГВ — норму не режем и не поднимаем (то же правило,
+    // что в плане онбординга: «калории НЕ режем»); тренировки «4+»
+    // поднимают лёгкую активность до средней — как в плане (иначе
+    // пересчёт предлагал число, не совпадающее с планом регистрации)
+    const special = Array.isArray(ob.special) ? ob.special : []
+    const noDeficit = special.includes('pregnant') || special.includes('lactating')
     const target = recommendedKcal({
       sex: prof.sex,
       age: prof.age,
@@ -101,6 +108,8 @@ function WeightBody({ height, weight, goalWeight, onSave, onClose }) {
       activityId: prof.activityId,
       goalId: goal < weight ? 'lose' : goal > weight ? 'gain' : 'keep',
       paceKgPerWeek: pace,
+      workouts: ob.workouts || null,
+      noDeficit,
     })
     const current = useGoalsStore.getState().goals.kcal
     if (Math.abs(current - target) < 10) return

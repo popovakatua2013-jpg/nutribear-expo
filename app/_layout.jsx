@@ -325,39 +325,48 @@ export default function RootLayout() {
   // компактный экран согласия вместо приложения
   if (obStatus === 'done' && !consentOk) {
     return (
-      <ToastProvider>
-        <Shell>
+      <Shell>
+        {/* ToastProvider ВНУТРИ Shell (правка Кати 03.12: «на лаймовой
+            теме уведомление чужой темы»): слой тостов наследует
+            CSS-переменные темы обёртки — раньше тост оставался
+            в «Классике» на любой теме */}
+        <ToastProvider>
           <StatusBar style="light" />
           <LegacyConsentScreen />
           <OfflineBar />
-        </Shell>
-      </ToastProvider>
+        </ToastProvider>
+      </Shell>
     )
   }
 
   // Онбординг не завершён — флоу вместо приложения
   if (obStatus !== 'done') {
     return (
-      <ToastProvider>
-        <Shell>
+      <Shell>
+        {/* ToastProvider внутри Shell — тосты в цвете темы (см. выше) */}
+        <ToastProvider>
           <StatusBar style="light" />
           <OnboardingFlow />
           <OfflineBar />
-        </Shell>
-      </ToastProvider>
+        </ToastProvider>
+      </Shell>
     )
   }
 
   return (
-    <ToastProvider>
-      <Shell>
+    <Shell>
+      {/* ToastProvider внутри Shell — слой тостов наследует CSS-переменные
+          темы (правка Кати 03.12: «на лаймовой теме уведомление чужой
+          темы»: слой тостов был СНАРУЖИ обёртки с переменными и оставался
+          в fallback-«Классике» — тёмно-синим на любой теме) */}
+      <ToastProvider>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }}>
           <Stack.Screen name="(tabs)" />
         </Stack>
         {/* Полоска «Нет сети» поверх всех экранов: тонкая, некликабельная */}
         <OfflineBar />
-      </Shell>
-    </ToastProvider>
+      </ToastProvider>
+    </Shell>
   )
 }

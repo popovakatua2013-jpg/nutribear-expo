@@ -419,10 +419,13 @@ describe('tdeeExplainer — пояснение нормы от активнос�
     expect(tdeeExplainer('female', 1400, 1.9, 2660)).toContain('× 1,9 ')
   })
 
-  test('связь с целью: «Похудение» минус ~500, пол заземляет минимум', () => {
+  test('связь с целью: дефицит/профицит по темпу, пол заземляет минимум', () => {
     const f = tdeeExplainer('female', 1375, 1.375, 1891)
     expect(f).toContain('«Моей цели»')
-    expect(f).toContain('~500 ккал')
+    // аудит 03.12: дефицит считается от ТЕМПА (0,5 кг/нед = ±550 ккал),
+    // а не фиксированными ~500 — текст объясняет это живой цифрой
+    expect(f).toContain('±550 ккал')
+    expect(f).toContain('0,5 кг/нед')
     expect(f).toContain('не ниже 1200 ккал')
     const m = tdeeExplainer('male', 1700, 1.375, 2338)
     expect(m).toContain('не ниже 1500 ккал')

@@ -63,11 +63,21 @@ function ToastItem({ item, onDismiss }) {
       style={{ transform: pos.getTranslateTransform(), opacity: fade }}
       {...pan.panHandlers}
     >
-      <View className="flex-row items-start gap-2 rounded-2xl border border-bear-line bg-bear-pop px-4 py-3 shadow-lg shadow-black/40">
+      {/* Фон/рамка/текст — ТОКЕНАМИ ТЕМЫ через useThemeColors, а не
+          классами bear-* (правка Кати 03.12: «на лаймовой теме
+          уведомление чужой темы»): слой тостов (ToastLayer) рендерится
+          вне обёртки Shell, которая задаёт CSS-переменные темы, поэтому
+          класс bg-bear-pop резолвился в fallback «Классики» — тост
+          оставался тёмно-синим на любой теме. useThemeColors — значения
+          из стора темы, работают в любом поддереве */}
+      <View
+        className="flex-row items-start gap-2 rounded-2xl px-4 py-3 shadow-lg shadow-black/40"
+        style={{ borderWidth: 1, borderColor: themeColors.line, backgroundColor: themeColors.pop }}
+      >
         <View className="min-w-0 flex-1">
-          <Text className="font-semibold text-[17.5px] text-bear-text">{item.title}</Text>
+          <Text className="font-semibold text-[17.5px]" style={{ color: themeColors.text }}>{item.title}</Text>
           {item.description ? (
-            <Text className="mt-0.5 font-sans text-[15px] text-bear-sub">{item.description}</Text>
+            <Text className="mt-0.5 font-sans text-[15px]" style={{ color: themeColors.sub }}>{item.description}</Text>
           ) : null}
           {item.action ? (
             <Pressable

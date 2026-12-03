@@ -1,11 +1,11 @@
 // Расчёт плана онбординга: BMR по Миффлину–Сан Жеору, TDEE с учётом
 // активности, целевые КБЖУ и прогнозная кривая веса к цели.
 
-import { ACTIVITY_LEVELS } from './onboarding-options'
 import { getDailyTarget } from './goals'
 import { macroNormsFor } from './bju'
+import { tdeeMult } from './bmi'
+import { kcalDelta } from '@/lib/goal'
 
-const KCAL_PER_KG = 7700 // энергетическая ценность 1 кг жира
 const round1 = (v) => Math.round(v * 10) / 10
 
 // Единицы измерения: всегда храним метрику, на экране конвертируем
@@ -21,11 +21,10 @@ export function calcBmr({ sex, weightKg, heightCm, age }) {
 }
 
 export function calcTdee(bmr, activityId, workouts) {
-  const level = ACTIVITY_LEVELS.find((a) => a.id === activityId)
-  let mult = level ? level.mult : 1.375
-  // частые тренировки поднимают «лёгкую» активность до средней
-  if (workouts === '4+' && (activityId === 'sedentary' || activityId === 'light')) mult = 1.55
-  return Math.round(bmr * mult)
+  // коэффициент — общий с пересчётом нормы (tdeeMult, bmi.js):
+  // «4+» тренировок поднимают сидячую/лёгкую активность до средней —
+  // план регистрации и пересчёт в «Записать вес» совпадают
+  return Math.round(bmr * tdeeMult(activityId, workouts))
 }
 
 // Доли БЖУ плана — общая macroNormsFor (bju.js): при «Сушке» белка
@@ -40,8 +39,6 @@ export function calcTdee(bmr, activityId, workouts) {
 export function calcPlan(answers) {
   const a = answers
   const noDeficit = a.special.includes('pregnant') || a.special.includes('lactating')
-  const dailyDelta =
-    a.goalId === 'maintain' || noDeficit ? 0 : (a.pace * KCAL_PER_KG) / 7
 
   const hasBio =
     (a.sex === 'female' || a.sex === 'male') &&
@@ -70,11 +67,17 @@ export function calcPlan(answers) {
 
   const bmr = calcBmr(a)
   const tdee = calcTdee(bmr, a.activity, a.workouts)
-  const raw = a.goalId === 'gain' ? tdee + dailyDelta : tdee - dailyDelta
+  // Дельта — общая с пересчётом нормы (kcalDelta, lib/goal.js):
+  // профицит набора ограничен ~15% TDEE (темп «1 кг/нед» давил +1100 ккал —
+  // такой набор почти целиком уходит в жир), беременность/ГВ — без дельты
+  const dailyDelta = noDeficit ? 0 : kcalDelta(a.goalId, a.pace, tdee)
+  const raw = tdee + dailyDelta
   const floor = a.sex === 'female' ? 1200 : 1500 // пол безопасности
   const targetKcal = Math.max(Math.round(raw), floor)
-  // Ключи protein/fat/carbs (не p/f/c) — их читает RevealStep
-  const norms = macroNormsFor(targetKcal, a.goalId)
+  // Ключи protein/fat/carbs (не p/f/c) — их читает RevealStep.
+  // Вес — для потолка белка (не выше 2,2 г/кг: при высокой норме
+  // 30% ккал белком давало 200+ г — завышение, остаток уходит в углеводы)
+  const norms = macroNormsFor(targetKcal, a.goalId, a.weightKg)
 
   const plan = {
     bmr,

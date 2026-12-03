@@ -72,10 +72,15 @@ export function goalRewardAfterSave({
 // пересчёт в «Записать вес» предлагал норму, не совпадающую с планом
 // регистрации — норма и БЖУ «сами менялись»). Теперь формулы совпадают
 // дословно с calcPlan (lib/data/onboarding.js): lose/cut — TDEE − дефицит
-// от темпа, gain — TDEE + профицит от темпа, поддержка — TDEE как есть.
-// Ниже безопасного пола (1200/1500 ккал) не опускаемся.
+// от темпа, gain — TDEE + профицит от темпа (с потолком см. kcalDelta),
+// поддержка — TDEE как есть. Ниже безопасного пола (1200/1500 ккал)
+// не опускаемся.
 // goalId: 'lose' | 'cut' | 'gain' | 'maintain'/'keep'/пусто — поддержка;
-// paceKgPerWeek — темп из анкеты (answers.pace), по умолчанию 0,5 кг/нед
+// paceKgPerWeek — темп из анкеты (answers.pace), по умолчанию 0,5 кг/нед;
+// workouts — ответ анкеты «сколько тренировок» (‘4+’ поднимает лёгкую
+// активность до средней — то же правило, что в плане онбординга, иначе
+// пересчёт расходился с планом); noDeficit — беременность/ГВ: калории
+// НЕ режем и НЕ добавляем, норма = TDEE (то же правило, что в calcPlan)
 export function recommendedKcal({
   sex,
   age,
@@ -84,27 +89,48 @@ export function recommendedKcal({
   activityId,
   goalId,
   paceKgPerWeek = 0.5,
+  workouts = null,
+  noDeficit = false,
 }) {
   const bmr = bmrMifflin(sex, age, heightCm, weightKg)
-  const tdee = tdeeKcal(bmr, tdeeMult(activityId))
+  const tdee = tdeeKcal(bmr, tdeeMult(activityId, workouts))
   const floor = sex === 'male' ? 1500 : 1200
-  const pace = Math.max(0.1, Math.min(1.5, Number(paceKgPerWeek) || 0.5))
-  const delta = Math.round((pace * 7700) / 7) // ≈ 1100 ккал на каждый 1 кг/нед
-  const raw =
-    goalId === 'gain'
-      ? tdee + delta
-      : goalId === 'lose' || goalId === 'cut'
-        ? tdee - delta
-        : tdee
-  return Math.max(Math.round(raw), floor)
+  const delta = noDeficit ? 0 : kcalDelta(goalId, paceKgPerWeek, tdee)
+  return Math.max(Math.round(tdee + delta), floor)
+}
+
+// Темп анкеты: число кг/нед, по умолчанию 0,5; граница 0,1…1,5
+export function clampPace(pace) {
+  return Math.max(0.1, Math.min(1.5, Number(pace) || 0.5))
+}
+
+// Суточная дельта калорий по цели — ОДНА функция для плана онбординга
+// (calcPlan) и пересчёта в «Записать вес» (recommendedKcal): план и
+// пересчёт всегда сходятся (отзыв Кати 27.11).
+//   lose/cut — минус (pace × 7700 ÷ 7): темп 0,5 кг/нед ≈ −550 ккал/день;
+//   maintain/keep/пусто — 0;
+//   gain — плюс от темпа, но ПРОФИЦИТ НАБОРА ОГРАНИЧЕН ~15% TDEE
+//   (аудит калорий 03.12: при темпе «1 кг/нед» профицит давил +1100 ккал —
+//   при норме 1900 это +58%: такой набор почти целиком уходит в жир.
+//   Спортивная норма «набора сухой массы» — +10…20% к норме; потолок
+//   15% даёт, например, при TDEE 1900 профицит +285 ккал независимо
+//   от выбранного темпа; дефицит похудения не ограничиваем — его снизу
+//   страхует безопасный пол 1200/1500 ккал).
+export function kcalDelta(goalId, pace, tdee) {
+  if (goalId !== 'lose' && goalId !== 'cut' && goalId !== 'gain') return 0
+  const delta = Math.round((clampPace(pace) * 7700) / 7) // ≈ 1100 ккал на 1 кг/нед
+  if (goalId === 'gain') return Math.min(delta, Math.round(tdee * 0.15))
+  return -delta
 }
 
 // План перехода «на поддержку» после достижения цели по весу: норма
 // калорий без дефицита/профицита. С заполненными биоданными — личный
 // TDEE по Миффлину, без них — средний пресет поддержки. Уже на
-// поддержке возвращаем null — кнопка перехода не нужна.
+// поддержке возвращаем null — кнопка перехода не нужна
+// ('maintain'/'keep'/пусто — все варианты «поддержки», как в
+// recommendedKcal; раньше ловили только точный 'maintain')
 export function supportSwitchPlan({ goalId, hasBio, sex, age, heightCm, weightKg, activityId }) {
-  if (goalId === 'maintain') return null
+  if (goalId !== 'lose' && goalId !== 'cut' && goalId !== 'gain') return null
   if (hasBio) {
     return {
       kcal: recommendedKcal({ sex, age, heightCm, weightKg, activityId, goalId: 'maintain' }),

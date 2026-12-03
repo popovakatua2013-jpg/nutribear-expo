@@ -28,10 +28,11 @@ import { SLEEP_NORM_MIN } from './sleep'
 // Автонормы от цели по калориям — те же доли, что в плане онбординга
 // и сводке дня (macroNormsFor: 30/30/40, «Сушка» 35/25/40)
 
-// Нормы с учётом своих значений из целей (0 = авто)
-export function insightNorms(goals, goalId) {
+// Нормы с учётом своих значений из целей (0 = авто);
+// weightKg — для потолка белка 2,2 г/кг в авто-нормах (см. macroNormsFor)
+export function insightNorms(goals, goalId, weightKg = null) {
   const g = goals || {}
-  const auto = macroNormsFor(g.kcal || 0, goalId)
+  const auto = macroNormsFor(g.kcal || 0, goalId, weightKg)
   const norms = g.macroNorms || {}
   return {
     kcal: g.kcal > 0 ? g.kcal : 0,
@@ -56,8 +57,8 @@ export function weightStands(weights, now = Date.now()) {
 const THREE_DAYS_WORD = 'дня'
 
 // Главная подсказка: { id, title, text } | null
-export function foodInsight({ rows = [], goals = null, weights = [], goalId = null }) {
-  const norms = insightNorms(goals, goalId)
+export function foodInsight({ rows = [], goals = null, weights = [], goalId = null, weightKg = null }) {
+  const norms = insightNorms(goals, goalId, weightKg)
   // Ночи по трекеру сна: строки с записанным sleepMin (в minutes).
   // Ночь живёт в дне пробуждения — считаем по последним записанным.
   // Правило сна независимо от дневника питания: вести еду не обязательно
