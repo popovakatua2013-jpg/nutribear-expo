@@ -16,8 +16,11 @@ describe('сахар выше нормы — полная полоса bad, а �
 
   test('MetricRow умеет перебор: полная ширина и цвет bad темы', () => {
     // правка 05.12 №2 («исправь недочёты»): у MetricRow ещё и note —
-    // пометка «перебор +N г сверх нормы» под строкой
-    expect(src).toContain('function MetricRow({ label, value, norm, score, over, note })')
+    // пометка «перебор +N г сверх нормы» под строкой; сборка #31: ещё
+    // и кликабельность (open/hint/onToggle)
+    expect(src).toContain(
+      'function MetricRow({ label, value, norm, score, over, note, open, hint, onToggle })',
+    )
     expect(src).toContain('pct={over ? 100 : score}')
     expect(src).toMatch(/const bar = over\s*\n\s*\? themeColors\.bad/)
   })

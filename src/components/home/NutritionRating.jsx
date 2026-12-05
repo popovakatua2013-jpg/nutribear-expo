@@ -4,7 +4,9 @@
 // остальное — жиры, углеводы, витамины/минералы — под «Подробнее».
 // Тап по крупному баллу слева сразу раскрывает метрики и доскролливает
 // до раздела «Подробнее»; ссылка «Что даёт этот балл?» показывает
-// простое объяснение состава оценки и как её поднять.
+// простое объяснение состава оценки и как её поднять. Тап по строке
+// метрики — короткая подсказка «как поднять» именно её (запрос Кати
+// 05.12 из списка предложений; сборка #31).
 // Расчёты — src/lib/data/nutrition.js; данные дня — дневник (entries),
 // месяца — журнал приёмов (history) со средними за день с записями.
 // Норма клетчатки — своя из целей «Съедено за сегодня» (если задана),
@@ -54,8 +56,37 @@ const MONTHS = [
   'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
 ]
 
-// Тап по крупному баллу: сразу к «Подробнее» с раскрытыми метриками.
-function MetricRow({ label, value, norm, score, over, note }) {
+// Подсказки «как поднять метрику» (запрос Кати 05.12 из списка
+// предложений: «строки рейтинга кликабельные»). Тап по строке —
+// раскрывает текст под полосой. Без медицинских рекомендаций —
+// простая еда и ориентиры ВОЗ/МЗ РФ, те же, что в общем пояснении
+// балла и в подсказках нутриентов (NutrientInfoModal)
+const METRIC_HINTS = {
+  fiber:
+    'Клетчатка — сытость и ровный сахар в крови. Поднимают: овощи, ягоды, цельнозерновые крупы и хлеб, бобовые, орехи. Норма ВОЗ — 25 г/день: порция салата и тарелка гречки — уже половина нормы.',
+  sugar:
+    'Сахар сильнее всего снижает балл. Прячется в сладких напитках, соках, десертах, выпечке, йогуртах с добавками и соусах. Замена: вода и чай без сахара, ягоды или фрукт на десерт. ВОЗ: лучше до 25–50 г/день.',
+  protein:
+    'Белок бережёт мышцы и даёт сытость — ориентир 15–30% калорий дня. Поднимают: мясо, рыба, яйца, творог, йогурт, бобовые, тофу. Источник белка в каждом приёме — самый простой способ.',
+  fat:
+    'Жиры — энергия, гормоны и усвоение витаминов A, D, E, K; норма 20–35% калорий, ниже ~20% опускаться не стоит. Полезные: оливковое масло, орехи, авокадо, жирная рыба. Много жареного и майонеза — баланс ломается.',
+  carbs:
+    'Углеводы — топливо мозга и тренировок; норма 45–65% калорий. Лучшие: крупы, цельнозерновой хлеб, картофель, овощи, фрукты. Сладкое даёт ту же цифру, но без клетчатки и пользы.',
+  fe: 'Железо — перенос кислорода и энергия. Поднимают: красное мясо, печень, гречка, бобовые. Витамин C в том же приёме улучшает усвоение, а чай и кофе сразу после еды — снижают.',
+  ca: 'Кальций — кости, зубы и работа мышц. Поднимают: творог, сыр, йогурт, кунжут, рыба с костями, зелень. Данные о кальции есть у блюд из базы — записывайте еду через базу, счёт точнее.',
+  k: 'Калий — давление и работа мышц и сердца. Поднимают: картофель, бананы, сухофрукты, бобовые, зелень. Данные о калии есть у блюд из базы.',
+  mg: 'Магний — сон, нервы и мышцы. Поднимают: орехи, гречка, бобовые, тёмная зелень, какао. Данные о магнии есть у блюд из базы.',
+  vitc:
+    'Витамин C — иммунитет и усвоение железа; не накапливается, важен каждый день. Поднимают: перец, цитрусовые, ягоды, капуста, киви. Данные есть у блюд из базы.',
+  vita:
+    'Витамин A — зрение, кожа и иммунитет. Поднимают: морковь, тыква, сладкий перец, яйца, печень. Данные есть у блюд из базы.',
+}
+
+// Тап по строке метрики — раскрывает короткую подсказку «как поднять»
+// (запрос Кати 05.12 из списка предложений: «строки рейтинга
+// кликабельные»). Повторный тап — сворачивает; шеврон справа от нормы
+// показывает, что строку можно нажать.
+function MetricRow({ label, value, norm, score, over, note, open, hint, onToggle }) {
   const themeColors = useThemeColors()
   // ЗОЛОТЫЕ ВЕЗДЕ (правка Кати 25.11, четвёртый круг: «рейтинг питания —
   // где-то серые, где-то золотые полоски — сделать золотые везде; менее
@@ -80,38 +111,63 @@ function MetricRow({ label, value, norm, score, over, note }) {
   // тоже bad, чтобы сигнал совпадал у полосы и цифры
   const tone = over ? themeColors.bad : done ? themeColors.accentBright : themeColors.accent
   return (
-    <View>
-      <View className="flex-row items-baseline justify-between gap-2">
-        <Text maxFontSizeMultiplier={MAX} className="font-medium text-[17px] text-bear-soft">
-          {label}
-        </Text>
-        <Text maxFontSizeMultiplier={MAX} className="font-sans text-[15px] text-bear-dim">
-          {norm}
-        </Text>
-      </View>
-      <View className="mt-1 flex-row items-center gap-2">
-        <View className="flex-1">
-          <ProgressBar pct={over ? 100 : score} h={6} color={bar} />
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}, ${norm}. ${open ? 'Свернуть подсказку' : 'Показать подсказку'}`}
+      accessibilityState={{ selected: !!open }}
+      className="active:opacity-80"
+    >
+      <View>
+        <View className="flex-row items-center justify-between gap-2">
+          <Text maxFontSizeMultiplier={MAX} className="font-medium text-[17px] text-bear-soft">
+            {label}
+          </Text>
+          <View className="min-w-0 flex-row items-center gap-1">
+            <Text maxFontSizeMultiplier={MAX} className="font-sans text-[15px] text-bear-dim">
+              {norm}
+            </Text>
+            {open ? (
+              <ChevronUp size={14} color={themeColors.dim} />
+            ) : (
+              <ChevronDown size={14} color={themeColors.dim} />
+            )}
+          </View>
         </View>
-        <Text
-          maxFontSizeMultiplier={MAX}
-          className="w-14 text-right font-bold text-[16.5px]"
-          style={{ color: tone }}
-        >
-          {value}
-        </Text>
+        <View className="mt-1 flex-row items-center gap-2">
+          <View className="flex-1">
+            <ProgressBar pct={over ? 100 : score} h={6} color={bar} />
+          </View>
+          <Text
+            maxFontSizeMultiplier={MAX}
+            className="w-14 text-right font-bold text-[16.5px]"
+            style={{ color: tone }}
+          >
+            {value}
+          </Text>
+        </View>
+        {note ? (
+          <Text
+            maxFontSizeMultiplier={MAX}
+            numberOfLines={1}
+            className="mt-1 font-sans text-[13px] leading-tight"
+            style={{ color: themeColors.bad }}
+          >
+            {note}
+          </Text>
+        ) : null}
+        {open && hint ? (
+          <View className="mt-1.5 rounded-2xl border border-bear-accentBorder bg-bear-accentFaint px-3.5 py-2.5">
+            <Text
+              maxFontSizeMultiplier={MAX}
+              className="font-sans text-[14px] leading-[17px] text-bear-sub"
+            >
+              {hint}
+            </Text>
+          </View>
+        ) : null}
       </View>
-      {note ? (
-        <Text
-          maxFontSizeMultiplier={MAX}
-          numberOfLines={1}
-          className="mt-1 font-sans text-[13px] leading-tight"
-          style={{ color: themeColors.bad }}
-        >
-          {note}
-        </Text>
-      ) : null}
-    </View>
+    </Pressable>
   )
 }
 
@@ -127,6 +183,9 @@ export function NutritionRating() {
   const [expanded, setExpanded] = useState(false)
   // Пояснение «что даёт балл»: тап по крупной цифре или по ссылке
   const [explain, setExplain] = useState(false)
+  // Раскрытая подсказка строки метрики (запрос Кати 05.12: тап по строке
+  // — «как поднять»): ключ строки или null
+  const [openMetric, setOpenMetric] = useState(null)
   // Блок «Подробнее» с метриками: тап по баллу раскрывает его и
   // просит главный экран доскроллить до этого блока
   const metricsRef = useRef(null)
@@ -358,7 +417,13 @@ export function NutritionRating() {
           <View ref={metricsRef} collapsable={false}>
             <View className="mt-4 gap-3">
               {visibleRows.map(({ key, ...rest }) => (
-                <MetricRow key={key} {...rest} />
+                <MetricRow
+                  key={key}
+                  {...rest}
+                  open={openMetric === key}
+                  hint={METRIC_HINTS[key]}
+                  onToggle={() => setOpenMetric((cur) => (cur === key ? null : key))}
+                />
               ))}
             </View>
 

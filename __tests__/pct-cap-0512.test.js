@@ -147,7 +147,10 @@ describe('рейтинг питания: у сахара виден размер
   const src = read('src/components/home/NutritionRating.jsx')
 
   test('MetricRow умеет строку-пометку note под полосой (цвет bad)', () => {
-    expect(src).toContain('function MetricRow({ label, value, norm, score, over, note })')
+    // сборка #31: у MetricRow теперь и кликабельность (open/hint/onToggle)
+    expect(src).toContain(
+      'function MetricRow({ label, value, norm, score, over, note, open, hint, onToggle })',
+    )
     expect(src).toMatch(/note \? \(/)
     expect(src).toMatch(/style=\{\{ color: themeColors\.bad \}\}/)
   })
