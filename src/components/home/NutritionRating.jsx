@@ -17,6 +17,13 @@
 // 25.11, четвёртый круг («золотые везде, ярче — если выполнено»):
 // полоса всегда акцент темы, прозрачность растёт вместе с заполнением,
 // у выполненной (100) — ярчайший accentBright; серого dim больше нет
+// Правка Кати 05.12 («у сахара невидимая линия или что, сделать по
+// темам»): при сахаре выше нормы (больше 50 г/день) балл сахара = 0,
+// полоса рисовалась шириной 0% — оставался только трек, «невидимая
+// линия». Теперь перебор виден сразу и в ЛЮБОЙ теме: полоса ПОЛНАЯ
+// в семантике bad активной темы (роза у тёмных тем, терракота у
+// «Кремовой») — тем же языком, что «перебор» в «Нутриентах»
+// (nutrientStatus из lib/data/bju.js); цифра значения тоже bad
 
 import { useRef, useState } from 'react'
 import { DeviceEventEmitter, findNodeHandle, Pressable, Text, View } from 'react-native'
@@ -47,21 +54,27 @@ const MONTHS = [
   'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
 ]
 
-function MetricRow({ label, value, norm, score }) {
+function MetricRow({ label, value, norm, score, over }) {
   const themeColors = useThemeColors()
   // ЗОЛОТЫЕ ВЕЗДЕ (правка Кати 25.11, четвёртый круг: «рейтинг питания —
   // где-то серые, где-то золотые полоски — сделать золотые везде; менее
   // золотая, если полоска не до конца; ярче, если выполнено»):
   // полоса всегда золотится акцентом темы — серый dim больше не участвует.
   // Выполнено (100) — ярчайший accentBright; не до конца — тот же акцент,
-  // но прозрачнее: чем меньше заполнение, тем бледнее золото
+  // но прозрачнее: чем меньше заполнение, тем бледнее золото.
+  // ПЕРЕБОР НОРМЫ (over — сахар больше 50 г/день, правка Кати 05.12):
+  // полоса ПОЛНАЯ в цвете bad темы — превышение читается сразу, а пустой
+  // трек больше не выглядит «невидимой линией»
   const done = score >= 100
-  const bar = done
-    ? themeColors.accentBright
-    : withAlpha(themeColors.accent, 0.4 + 0.6 * (Math.min(100, Math.max(0, score)) / 100))
+  const bar = over
+    ? themeColors.bad
+    : done
+      ? themeColors.accentBright
+      : withAlpha(themeColors.accent, 0.4 + 0.6 * (Math.min(100, Math.max(0, score)) / 100))
   // Значение рядом с полосой — тем же золотом, но без прозрачности:
-  // цифра должна читаться на любом уровне заполнения
-  const tone = done ? themeColors.accentBright : themeColors.accent
+  // цифра должна читаться на любом уровне заполнения; при переборе —
+  // тоже bad, чтобы сигнал совпадал у полосы и цифры
+  const tone = over ? themeColors.bad : done ? themeColors.accentBright : themeColors.accent
   return (
     <View>
       <View className="flex-row items-baseline justify-between gap-2">
@@ -74,7 +87,7 @@ function MetricRow({ label, value, norm, score }) {
       </View>
       <View className="mt-1 flex-row items-center gap-2">
         <View className="flex-1">
-          <ProgressBar pct={score} h={6} color={bar} />
+          <ProgressBar pct={over ? 100 : score} h={6} color={bar} />
         </View>
         <Text
           maxFontSizeMultiplier={MAX}
@@ -166,7 +179,7 @@ export function NutritionRating() {
 
   const rows = [
     { key: 'fiber', label: 'Клетчатка', value: `${round1(r.fiber.value)} г`, norm: `норма ${r.fiber.norm} г/день`, score: r.fiber.score },
-    { key: 'sugar', label: 'Сахар', value: `${round1(r.sugar.value)} г`, norm: `лучше до ${SUGAR_LIMIT} г/день`, score: r.sugar.score },
+    { key: 'sugar', label: 'Сахар', value: `${round1(r.sugar.value)} г`, norm: `лучше до ${SUGAR_LIMIT} г/день`, score: r.sugar.score, over: r.sugar.value > SUGAR_LIMIT },
     { key: 'protein', label: 'Белки', value: `${r.protein.value}%`, norm: 'норма 15–30% ккал', score: r.protein.score },
     { key: 'fat', label: 'Жиры', value: `${r.fat.value}%`, norm: 'норма 20–35% ккал', score: r.fat.score },
     { key: 'carbs', label: 'Углеводы', value: `${r.carbs.value}%`, norm: 'норма 45–65% ккал', score: r.carbs.score },
