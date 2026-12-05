@@ -106,8 +106,15 @@ export function offlineWeekReview({ kcalGoal = 0, norms = {}, stats, weekdays = 
   )
   if (kcalGoal > 0) {
     const ratio = stats.avgKcal / Math.max(1, kcalGoal)
+    // Правило Кати 05.12 («почему такие большие % — обычно до 100 максимум»):
+    // процент показываем только когда он ≤ 100 (недобор/выход в цель);
+    // при переборе вместо «(130%)» — «— выше цели», а СКОЛЬКО сверху,
+    // говорит следующая строка-совет. Большой процент в скобках пугал
+    const pct = Math.round(ratio * 100)
     lines.push(
-      `Средняя калорийность — ${stats.avgKcal} ккал при цели ${kcalGoal} ккал (${Math.round(ratio * 100)}%).`,
+      pct <= 100
+        ? `Средняя калорийность — ${stats.avgKcal} ккал при цели ${kcalGoal} ккал (${pct}%).`
+        : `Средняя калорийность — ${stats.avgKcal} ккал при цели ${kcalGoal} ккал — выше цели.`,
     )
     if (ratio < 0.8) {
       lines.push(

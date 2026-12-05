@@ -1,6 +1,11 @@
 // Мягкий бейдж фазы цикла на Главной (трекер по отзыву из Google Play):
 // показывается только если цикл включён и рассчитана фаза. Тон —
 // поддержка и объяснение аппетита/веса, без медицинских рекомендаций.
+// Правка Кати 05.12 («исправь недочёты» — тематизация из списка
+// предложений): рамка и подложка были жёстким розовым #F472B6 —
+// на «Кремовой» и неонах читались чужим цветом. Теперь — токены
+// активной темы (accentBorder + accentFaint), тот же язык, что у
+// кольца цикла в «Здоровье» (CycleCard) и остальных карточек Главной
 
 import { Text, View } from 'react-native'
 import { useCycleStore, phaseOf, phaseHint, daysToNext } from '@/store/useCycleStore'
@@ -22,7 +27,7 @@ export function CycleBadge() {
   return (
     <View
       accessibilityLabel={`Цикл: ${hint.title}, день ${phase.dayInCycle}`}
-      className="rounded-3xl border border-[#F472B6]/25 bg-[#F472B6]/[0.06] p-4"
+      className="rounded-3xl border border-bear-accentBorder bg-bear-accentFaint p-4"
     >
       <View className="flex-row items-start gap-3">
         <Text className="text-[22px]">{hint.emoji}</Text>

@@ -154,10 +154,14 @@ describe('аудит калорий 03.12: набор, беременность,
     expect(nutrientStatus(28, 135)).toEqual({ tone: 'warn', title: 'Не хватает 107 г', sub: '21% от нормы' })
     // клетчатка 0 из 25 — не хватает 25 г
     expect(nutrientStatus(0, 25)).toEqual({ tone: 'warn', title: 'Не хватает 25 г', sub: '0% от нормы' })
-    // ±5% от нормы — «в норме»: 140 из 135 — 104%
-    expect(nutrientStatus(140, 135).tone).toBe('good')
-    // перебор: 150 из 135 — +15 г (111%)
-    expect(nutrientStatus(150, 135)).toEqual({ tone: 'bad', title: 'Перебор +15 г', sub: '111% от нормы' })
+    // ±5% от нормы — «в норме»: 140 из 135 — 104%; процент показан
+    // ограниченным до 100 (правило Кати 05.12: «до 100% максимум»)
+    expect(nutrientStatus(140, 135)).toEqual({ tone: 'good', title: 'В норме', sub: '100% от нормы' })
+    // перебор: 150 из 135 — +15 г, процент словами «выше нормы»
+    // (раньше тут было «111% от нормы» — большие % пугали)
+    expect(nutrientStatus(150, 135)).toEqual({ tone: 'bad', title: 'Перебор +15 г', sub: 'выше нормы' })
+    // большой перебор: 300 из 100 — тройная норма, но % по-прежнему нет
+    expect(nutrientStatus(300, 100)).toEqual({ tone: 'bad', title: 'Перебор +200 г', sub: 'выше нормы' })
     // нормы нет — статуса нет
     expect(nutrientStatus(100, 0)).toBeNull()
     expect(nutrientStatus(100, null)).toBeNull()

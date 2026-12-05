@@ -15,7 +15,9 @@ describe('сахар выше нормы — полная полоса bad, а �
   const src = read('src/components/home/NutritionRating.jsx')
 
   test('MetricRow умеет перебор: полная ширина и цвет bad темы', () => {
-    expect(src).toContain('function MetricRow({ label, value, norm, score, over })')
+    // правка 05.12 №2 («исправь недочёты»): у MetricRow ещё и note —
+    // пометка «перебор +N г сверх нормы» под строкой
+    expect(src).toContain('function MetricRow({ label, value, norm, score, over, note })')
     expect(src).toContain('pct={over ? 100 : score}')
     expect(src).toMatch(/const bar = over\s*\n\s*\? themeColors\.bad/)
   })
@@ -25,7 +27,8 @@ describe('сахар выше нормы — полная полоса bad, а �
   })
 
   test('строка «Сахар» передаёт over: значение выше SUGAR_LIMIT', () => {
-    expect(src).toMatch(/key: 'sugar'.*over: r\.sugar\.value > SUGAR_LIMIT/)
+    // строка сахара многострочная (появился note) — [\s\S] вместо «.*»
+    expect(src).toMatch(/key: 'sugar',[\s\S]{0,400}?over: r\.sugar\.value > SUGAR_LIMIT/)
   })
 
   test('другим метрикам over не достался (перебор — только у «лучше до»)', () => {

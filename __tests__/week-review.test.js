@@ -151,8 +151,11 @@ describe('offlineWeekReview — разбор по правилам без сет
 
   test('перебор и недобор получают разные советы', () => {
     const tOver = offlineWeekReview({ kcalGoal: 2000, norms: { p: 100 }, stats: over })
-    expect(tOver).toContain('130%')
-    expect(tOver).toContain('выше цели')
+    // Правило Кати 05.12 («до 100% максимум»): при переборе процента нет —
+    // «— выше цели» (раньше было «(130%)»)
+    expect(tOver).toContain('2600 ккал при цели 2000 ккал — выше цели')
+    expect(tOver).not.toContain('130%')
+    expect(tOver).toContain('В среднем выше цели')
     const tUnder = offlineWeekReview({ kcalGoal: 2000, norms: { p: 100 }, stats: under })
     expect(tUnder).toContain('недобор')
     expect(tUnder).toContain('Белок в среднем 50 г при норме 100 г — маловато')

@@ -169,9 +169,13 @@ function Ring({ pct, runId, size = 64, stroke = 7, sub, centerText, toneOver = t
   const plain = useThemePlain()
   const styles = makeStyles(P)
   const over = pct > 1.05
-  // Дуга рисуется до 100% максимум; число в центре — реальное
+  // Дуга И число в центре — до 100% максимум (правило Кати 05.12:
+  // «проценты — обычно до 100 максимум»; раньше число показывало
+  // реальный процент и при переборе выходило «130%»). Перебор виден
+  // по оранжевой дуге (toneOver) и точным цифрам «съедено / норма»
+  // в легенде рядом
   const frac = Math.max(0, Math.min(1, pct))
-  const target = Math.max(0, pct * 100)
+  const target = Math.min(100, Math.max(0, pct * 100))
   const rc = (size - stroke) / 2
   const cc = 2 * Math.PI * rc
   const arcVal = useRef(new Animated.Value(0)).current

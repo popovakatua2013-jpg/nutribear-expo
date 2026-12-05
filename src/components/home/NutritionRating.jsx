@@ -54,7 +54,8 @@ const MONTHS = [
   'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь',
 ]
 
-function MetricRow({ label, value, norm, score, over }) {
+// Тап по крупному баллу: сразу к «Подробнее» с раскрытыми метриками.
+function MetricRow({ label, value, norm, score, over, note }) {
   const themeColors = useThemeColors()
   // ЗОЛОТЫЕ ВЕЗДЕ (правка Кати 25.11, четвёртый круг: «рейтинг питания —
   // где-то серые, где-то золотые полоски — сделать золотые везде; менее
@@ -64,7 +65,10 @@ function MetricRow({ label, value, norm, score, over }) {
   // но прозрачнее: чем меньше заполнение, тем бледнее золото.
   // ПЕРЕБОР НОРМЫ (over — сахар больше 50 г/день, правка Кати 05.12):
   // полоса ПОЛНАЯ в цвете bad темы — превышение читается сразу, а пустой
-  // трек больше не выглядит «невидимой линией»
+  // трек больше не выглядит «невидимой линией». Той же правкой («исправь
+  // недочёты» — из списка предложений): под строкой — маленькая пометка
+  // «перебор +N г сверх нормы» (note): видно НЕ ТОЛЬКО что перебор,
+  // но и НА СКОЛЬКО, не разворачивая «Подробнее»
   const done = score >= 100
   const bar = over
     ? themeColors.bad
@@ -97,6 +101,16 @@ function MetricRow({ label, value, norm, score, over }) {
           {value}
         </Text>
       </View>
+      {note ? (
+        <Text
+          maxFontSizeMultiplier={MAX}
+          numberOfLines={1}
+          className="mt-1 font-sans text-[13px] leading-tight"
+          style={{ color: themeColors.bad }}
+        >
+          {note}
+        </Text>
+      ) : null}
     </View>
   )
 }
@@ -179,7 +193,19 @@ export function NutritionRating() {
 
   const rows = [
     { key: 'fiber', label: 'Клетчатка', value: `${round1(r.fiber.value)} г`, norm: `норма ${r.fiber.norm} г/день`, score: r.fiber.score },
-    { key: 'sugar', label: 'Сахар', value: `${round1(r.sugar.value)} г`, norm: `лучше до ${SUGAR_LIMIT} г/день`, score: r.sugar.score, over: r.sugar.value > SUGAR_LIMIT },
+    {
+      key: 'sugar',
+      label: 'Сахар',
+      value: `${round1(r.sugar.value)} г`,
+      norm: `лучше до ${SUGAR_LIMIT} г/день`,
+      score: r.sugar.score,
+      over: r.sugar.value > SUGAR_LIMIT,
+      // «На сколько перебрала?» — сразу под строкой, без «Подробнее»
+      note:
+        r.sugar.value > SUGAR_LIMIT
+          ? `перебор +${Math.round(r.sugar.value - SUGAR_LIMIT)} г сверх нормы`
+          : null,
+    },
     { key: 'protein', label: 'Белки', value: `${r.protein.value}%`, norm: 'норма 15–30% ккал', score: r.protein.score },
     { key: 'fat', label: 'Жиры', value: `${r.fat.value}%`, norm: 'норма 20–35% ккал', score: r.fat.score },
     { key: 'carbs', label: 'Углеводы', value: `${r.carbs.value}%`, norm: 'норма 45–65% ккал', score: r.carbs.score },
