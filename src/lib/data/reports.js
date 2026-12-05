@@ -174,6 +174,62 @@ export function deltaPct(rows, key, prevAvg) {
   return changePct(dailyAverage(rows, key), prevAvg)
 }
 
+// Минимальная база прошлого периода для сравнения: дней с показателем
+// должно быть хотя бы MIN_DELTA_DAYS, иначе проценты взлетают (запрос
+// Кати 05.12: «почему такие большие %» — клетчатка в старых записях ИИ
+// не считалась вовсе, и рост с почти нуля дал «+1309% к прошлому периоду»)
+export const MIN_DELTA_DAYS = 3
+
+// Δ к прошлому периоду в читаемом виде (запрос Кати 05.12: «почему такие
+// большие %, обычно до 100% максимум» — в плитках «Нутриентов» было
+// «358%», «1309% к прошлому периоду»): проценты выше сотни читаются как
+// ошибка. Правила:
+//  - в прошлом периоде нет данных (prev <= 0) — сравнения нет;
+//  - дней с показателем в прошлом периоде мало (prevDays < MIN_DELTA_DAYS)
+//    — сравнения тоже нет: база почти нулевая, любой рост на ней даёт
+//    сотни процентов;
+//  - рост больше +100% — словами: «в 4,6 раза больше» (а не «+358%»);
+//  - остальное — процент СО ЗНАКОМ: «+35%» / «−30%» (падение всегда
+//    ≤ 100%, там процент читается нормально).
+// Возвращает { kind, text, pct }: kind — 'none' | 'percent' | 'times';
+// pct — честный процент со знаком (для стрелки и цвета), в 'none' — null.
+// prevDays — число дней с показателем в прошлом периоде; null — база
+// неизвестна (гейт по дням не применяется, работает только prev > 0).
+export function deltaDisplay(cur, prev, prevDays = null) {
+  if (!(prev > 0)) return { kind: 'none', text: 'в прошлом периоде нет данных', pct: null }
+  if (prevDays != null && prevDays < MIN_DELTA_DAYS) {
+    return { kind: 'none', text: 'мало данных для сравнения', pct: null }
+  }
+  const ratio = cur / prev
+  const pct = Math.round((ratio - 1) * 100)
+  if (pct > 100) {
+    const n = ratio >= 10 ? Math.round(ratio) : Math.round(ratio * 10) / 10
+    // «раз»/«раза» по-русски: 2–4 — «раза» (но 11–14 — «раз»),
+    // 5–20 — «раз», дробные — «раза» (4,6 раза)
+    const whole = Math.floor(n)
+    const mod10 = whole % 10
+    const mod100 = whole % 100
+    const word =
+      !Number.isInteger(n) || (mod10 >= 2 && mod10 <= 4 && (mod100 < 11 || mod100 > 14))
+        ? 'раза'
+        : 'раз'
+    return { kind: 'times', text: `в ${String(n).replace('.', ',')} ${word} больше`, pct }
+  }
+  const sign = pct > 0 ? '+' : pct < 0 ? '−' : ''
+  return { kind: 'percent', text: `${sign}${Math.abs(pct)}%`, pct }
+}
+
+// Сколько дней периода со сдвигом offset содержит показатель field —
+// база для гейта сравнения периодов (см. deltaDisplay). today — живые
+// значения «сегодня», как в periodTotals.
+export function countDaysWith(days, offset, field, today) {
+  let n = 0
+  for (let i = offset; i < offset + days; i++) {
+    if ((dayValue(i, today)[field] || 0) > 0) n += 1
+  }
+  return n
+}
+
 // Сетка точечной теплокарты «по дням недели» (окно истории): столбцы
 // Пн…Вс, строки — недели периода, старшая сверху. Начало дополняется
 // пустыми клетками до понедельника, конец — до полной недели.

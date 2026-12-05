@@ -142,6 +142,22 @@ export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, g
                   </Text>
                 </View>
               ) : null}
+              {/* Сколько не доели (или перебрали) ЗА ВЕСЬ ПЕРИОД — запрос
+                  Кати 05.12: «не видно сколько не доели нутриентов за весь
+                  период». Норма на день × дни с едой − съеденное */}
+              {isPeriod && period && status && status.tone !== 'good' ? (
+                <View className="flex-row items-center justify-between">
+                  <Text className="font-sans text-[15px] text-bear-sub">
+                    {status.tone === 'warn' ? 'Не хватает за период' : 'Перебор за период'}
+                  </Text>
+                  <Text
+                    className="font-bold text-[15px]"
+                    style={{ color: themeColors[status.tone === 'warn' ? 'warn' : 'bad'] }}
+                  >
+                    {`${status.tone === 'bad' ? '+' : ''}${formatNum(Math.round(Math.abs(goal - amount) * Math.max(0, period.recorded)))} г`}
+                  </Text>
+                </View>
+              ) : null}
             </View>
 
             {/* Подсказка: зачем нутриент и где взять */}

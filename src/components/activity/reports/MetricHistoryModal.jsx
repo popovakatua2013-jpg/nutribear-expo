@@ -36,11 +36,11 @@ import { METRICS, WEIGHT_METRIC } from '@/lib/data/metrics'
 import {
   bestDay,
   bestDays,
-  changePct,
   closestToGoal,
   dailyAverage,
   dayHasRecords,
   dayLevel,
+  deltaDisplay,
   deltaTone,
   diaryAgeDays,
   periodLocked,
@@ -351,12 +351,19 @@ export function MetricHistoryModal({
   const hasData = isWeight ? measured.length > 0 : hasAny && hasMetric
   const avg = isWeight ? 0 : dailyAverage(rows, metric.key)
   const prevAvg = isWeight ? 0 : dailyAverage(prevRows, metric.key)
-  // Сравнение с прошлым периодом — только когда там есть данные:
+  // Сравнение с прошлым периодом — общее правило deltaDisplay (запрос
+  // Кати 05.12: «почему такие большие %»): без прошлого или при малой
+  // базе (меньше 3 дней с показателем) Δ нет вовсе; рост выше +100% —
+  // «в N раза больше» словами; остальное — процент со знаком.
   // «0% к прошлой неделе» без прошлого вводит в заблуждение (отзыв
-  // Кати) — ждём, пока соберутся данные, и не показываем Δ вовсе
-  const pct = isWeight || prevAvg <= 0 ? null : changePct(avg, prevAvg)
-  const tone = pct == null ? themeColors.dim : deltaTone(pct, metric.invert, themeColors.dim, themeColors.good, themeColors.bad)
-  const Arrow = pct != null && pct < 0 ? ArrowDownRight : ArrowUpRight
+  // Кати) — ждём, пока соберутся данные
+  const prevDaysWith = prevRows.filter((r) => (r?.[metric.key] || 0) > 0).length
+  const delta = isWeight || prevAvg <= 0 ? null : deltaDisplay(avg, prevAvg, prevDaysWith)
+  const tone =
+    delta == null || delta.kind === 'none'
+      ? themeColors.dim
+      : deltaTone(delta.pct, metric.invert, themeColors.dim, themeColors.good, themeColors.bad)
+  const Arrow = delta != null && delta.pct < 0 ? ArrowDownRight : ArrowUpRight
 
   // ===== Вес: текущий замер, Δ за период и шкала столбиков =====
   const lastMeasure = measured.length ? measured[measured.length - 1] : null
@@ -621,11 +628,13 @@ export function MetricHistoryModal({
                                   </View>
                                 ) : null
                               ) : (
-                                pct != null && (
+                                delta != null && delta.kind !== 'none' && (
                                   <View className="mt-2 flex-row items-center gap-1">
-                                    {pct !== 0 && <Arrow size={14} color={tone} />}
+                                    {delta.pct !== 0 && <Arrow size={14} color={tone} />}
                                     <Text maxFontSizeMultiplier={1.2} className="font-medium text-[13.5px]" style={{ color: tone }}>
-                                      {`${pct > 0 ? '+' : ''}${pct}% ${prevLabel(days)}`}
+                                      {delta.kind === 'times'
+                                        ? `${delta.text}, чем в прошлом периоде`
+                                        : `${delta.text} ${prevLabel(days)}`}
                                     </Text>
                                   </View>
                                 )

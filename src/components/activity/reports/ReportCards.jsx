@@ -40,7 +40,7 @@ import { useMemo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { ArrowDownRight, ArrowUpRight, Calendar, ChevronRight, MoonStar, Scale } from 'lucide-react-native'
-import { dailyAverage, deltaPct, deltaTone, discipline, prevLabel } from '@/lib/data/reports'
+import { dailyAverage, deltaDisplay, deltaTone, discipline, prevLabel } from '@/lib/data/reports'
 import { METRICS } from '@/lib/data/metrics'
 import { METRIC_TOKENS, withAlpha } from '@/lib/themes'
 import { fmtSleep, nightsInNorm, sleepAvg } from '@/lib/data/sleep'
@@ -296,14 +296,23 @@ function ReportCard({ m, rows, prevRows, days, goalMet = null, onPress = () => {
   // Среднее за день по ведённым дням; сравнение — тоже по средним
   const avg = useMemo(() => dailyAverage(rows, m.key), [rows, m.key])
   const prevAvg = useMemo(() => dailyAverage(prevRows, m.key), [prevRows, m.key])
-  // Δ% — только когда есть записи показателя в ОБОИХ периодах (отзыв
-  // Кати 03.12: «почему 100% при пустых данных?» — вода за неделю не
-  // записывалась, а карточка показывала «−100% к прошлой неделе»);
-  // hasCur — для пустого состояния карточки ниже
+  // Δ к прошлому периоду — общее правило deltaDisplay (запрос Кати
+  // 05.12: «почему такие большие %, обычно до 100% максимум»): только
+  // при записях показателя в ОБОИХ периодах (03.12) И при достаточной
+  // базе прошлого (минимум 3 дня с показателем — иначе база почти
+  // нулевая и проценты взлетают до «+1309%»); рост выше +100% —
+  // словами «в N раза больше», остальное — процент со знаком
   const hasCur = useMemo(() => rows.some((r) => (r?.[m.key] || 0) > 0), [rows, m.key])
-  const pct = deltaPct(rows, m.key, prevAvg)
-  const tone = pct == null ? themeColors.dim : deltaTone(pct, m.invert, themeColors.dim, themeColors.good, themeColors.bad)
-  const Arrow = pct != null && pct < 0 ? ArrowDownRight : ArrowUpRight
+  const prevDaysWith = useMemo(
+    () => prevRows.filter((r) => (r?.[m.key] || 0) > 0).length,
+    [prevRows, m.key]
+  )
+  const delta = hasCur && prevAvg > 0 ? deltaDisplay(avg, prevAvg, prevDaysWith) : null
+  const tone =
+    delta == null || delta.kind === 'none'
+      ? themeColors.dim
+      : deltaTone(delta.pct, m.invert, themeColors.dim, themeColors.good, themeColors.bad)
+  const Arrow = delta != null && delta.pct > 0 ? ArrowUpRight : delta != null && delta.pct < 0 ? ArrowDownRight : null
   const spark = useMemo(() => sparkOf(rows, m.key), [rows, m.key])
 
   return (
@@ -358,22 +367,24 @@ function ReportCard({ m, rows, prevRows, days, goalMet = null, onPress = () => {
             у калорий цель — уложиться в норму, день засчитан когда поел
             и не перебрал; у сожжённых цель burnKcal. goalMet = null
             (цель не задана) — строки нет */}
-        {/* Лента: спарклайн, а без данных — Δ% к прошлому периоду
-            (только когда есть с чем сравнивать — отзыв Кати), иначе
-            пусто. Одна лента вместо двух слотов — середина карточки
-            больше не пустует (скрин Кати 07.11: «так же» громоздкие);
-            точный % и график за период — в окне истории по тапу */}
+        {/* Лента: спарклайн, а без данных — Δ к прошлому периоду
+            (только когда есть с чем сравнивать и база достаточна),
+            иначе пусто. Одна лента вместо двух слотов — середина
+            карточки больше не пустует (скрин Кати 07.11: «так же»
+            громоздкие); точный % и график за период — в окне истории */}
         <CardBand data={spark} color={mc} height={s.band}>
-          {pct != null && (
+          {delta != null && delta.kind !== 'none' && (
             <View className="flex-row items-center gap-0.5">
-              <Arrow size={12} color={tone} />
+              {Arrow ? <Arrow size={12} color={tone} /> : null}
               <Text
                 numberOfLines={2}
                 maxFontSizeMultiplier={1.2}
                 className="min-w-0 flex-1 font-medium text-[10.5px] leading-[11px]"
                 style={{ color: tone }}
               >
-                {`${Math.abs(pct)}% ${prevLabel(days)}`}
+                {delta.kind === 'times'
+                  ? delta.text
+                  : `${delta.text} ${prevLabel(days)}`}
               </Text>
             </View>
           )}

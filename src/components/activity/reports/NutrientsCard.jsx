@@ -22,13 +22,29 @@
 // «в пределах нормы»), в окне — цифры, % и подсказка. Норма — та же,
 // что в сводке дня: свои значения из целей (макросы > 0) или авто от
 // цели по калориям (macroNormsFor с потолком белка 2,2 г/кг веса)
+//
+// Правка Кати 05.12 (две):
+// 1. «Не видно сколько не доели нутриентов за весь период» — строка
+//    статуса теперь показывает недобор/перебор и ЗА ПЕРИОД (норма на
+//    день × дни с едой − съеденное): «не хватает 44 г/день · 264 г за
+//    период»; то же добавлено в окно «Нутриент · подробнее».
+// 2. «Почему такие большие %» (скрин: «358%», «1309% к прошлому
+//    периоду») — Δ к прошлому периоду сравнивает СРЕДНЕЕ ЗА ДЕНЬ С
+//    ЕДОЙ, а не суммы (дней с записями в периодах может быть поровну,
+//    а может — шесть против двух: суммы растут сами, даже без смены
+//    рациона), и только при достаточной базе — минимум 3 дня с этим
+//    нутриентом в прошлом периоде, иначе «мало данных для сравнения».
+//    Рост больше +100% показывается словами «в 4,6 раза больше» —
+//    проценты выше сотни читаются как ошибка (правило — deltaDisplay
+//    в src/lib/data/reports.js)
 
 import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ArrowDownRight, ArrowUpRight, Wheat } from 'lucide-react-native'
-import { changePct, nutrientTotals, nutrientsByDay } from '@/lib/data/reports'
+import { deltaDisplay, nutrientTotals, nutrientsByDay } from '@/lib/data/reports'
 import { FIBER_NORM } from '@/lib/data/nutrition'
 import { macroNormsFor, nutrientStatus } from '@/lib/data/bju'
+import { dayKeyOf } from '@/store/useHistoryStore'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useGoalsStore } from '@/store/useGoalsStore'
 import { useProfileStore } from '@/store/useProfileStore'
@@ -49,20 +65,27 @@ const STATS = [
   { key: 'c', label: 'Углеводы', token: 'nutC' },
   { key: 'fib', label: 'Клетчатка', token: 'nutFib' },
 ]
+const NUTRIENT_KEYS = ['p', 'f', 'c', 'fib']
 
-// Статус к дневной норме для строки в плитке: текст с «/день»
-function tileStatus(avg, goal) {
+// Статус к дневной норме для строки в плитке: «/день» + СКОЛЬКО НЕ
+// ДОЕЛИ (или перебор) ЗА ВЕСЬ ПЕРИОД — запрос Кати 05.12. За период
+// считается по дням с едой: норма на день × дни с едой − съеденное
+// (простой без еды в недобор не попадает — его нет и в среднем)
+function tileStatus(avg, goal, recorded) {
   const st = nutrientStatus(avg, goal)
   if (!st) return null
   if (st.tone === 'good') return { tone: st.tone, text: 'в пределах нормы' }
   const left = goal - avg
-  if (st.tone === 'warn') return { tone: 'warn', text: `не хватает ${Math.round(left)} г/день` }
-  return { tone: 'bad', text: `+${Math.round(-left)} г/день сверх нормы` }
+  const per = Math.round(Math.abs(left) * Math.max(0, recorded))
+  if (st.tone === 'warn') {
+    return { tone: 'warn', text: `не хватает ${Math.round(left)} г/день · ${per} г за период` }
+  }
+  return { tone: 'bad', text: `+${Math.round(-left)} г/день сверх нормы · +${per} г за период` }
 }
 
-function Stat({ label, color, value, sub, pct, status, onPress, a11y }) {
+function Stat({ label, color, value, sub, delta, status, onPress, a11y }) {
   const themeColors = useThemeColors()
-  const Arrow = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : null
+  const Arrow = delta?.pct > 0 ? ArrowUpRight : delta?.pct < 0 ? ArrowDownRight : null
   const statusColor =
     status?.tone === 'warn' ? themeColors.warn
       : status?.tone === 'bad' ? themeColors.bad
@@ -93,11 +116,12 @@ function Stat({ label, color, value, sub, pct, status, onPress, a11y }) {
         <Text numberOfLines={1} className="font-sans text-[14.5px] text-bear-dim">
           {sub}
         </Text>
-        {/* Сколько не хватает или перебор к дневной норме (запрос Кати
-            03.12) — строка есть у всех четырёх плиток, высота ровная */}
+        {/* Сколько не хватает или перебор — в день и ЗА ВЕСЬ ПЕРИОД
+            (запросы Кати 03.12 и 05.12) — строка есть у всех четырёх
+            плиток; две строки на узких экранах — ряд выравнивается */}
         {status ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             adjustsFontSizeToFit
             minimumFontScale={0.75}
             maxFontSizeMultiplier={1.15}
@@ -107,11 +131,17 @@ function Stat({ label, color, value, sub, pct, status, onPress, a11y }) {
             {status.text}
           </Text>
         ) : null}
-        {pct != null && Arrow ? (
+        {/* Δ к прошлому периоду — deltaDisplay: среднее за день с едой,
+            при достаточной базе; рост выше +100% — «в N раза больше» */}
+        {delta ? (
           <View className="mt-1 flex-row items-center gap-0.5">
-            <Arrow size={15} color={themeColors.dim} />
-            <Text className="font-sans text-[14.5px] text-bear-dim">
-              {`${Math.abs(pct)}% к прошлому периоду`}
+            {Arrow ? <Arrow size={15} color={themeColors.dim} /> : null}
+            <Text maxFontSizeMultiplier={1.15} className="font-sans text-[14.5px] text-bear-dim">
+              {delta.kind === 'times'
+                ? `${delta.text}, чем в прошлом периоде`
+                : delta.kind === 'percent'
+                  ? `${delta.text} к прошлому периоду`
+                  : delta.text}
             </Text>
           </View>
         ) : null}
@@ -129,6 +159,28 @@ export function NutrientsCard({ days }) {
   const byDay = useMemo(() => nutrientsByDay(foodHistory), [foodHistory])
   const cur = useMemo(() => nutrientTotals(byDay, days, 0), [byDay, days])
   const prev = useMemo(() => nutrientTotals(byDay, days, days), [byDay, days])
+  // Дни ПРОШЛОГО периода, где каждый нутриент реально был в журнале —
+  // база для гейта сравнения (deltaDisplay: меньше 3 дней — сравнения
+  // нет, проценты на почти пустой базе взлетают до сотен)
+  const prevDays = useMemo(() => {
+    const out = { p: 0, f: 0, c: 0, fib: 0 }
+    const now = new Date()
+    for (let i = days; i < 2 * days; i++) {
+      const d = new Date(now)
+      d.setDate(d.getDate() - i)
+      const row = byDay[dayKeyOf(d)]
+      if (!row) continue
+      for (const k of NUTRIENT_KEYS) if ((row[k] || 0) > 0) out[k] += 1
+    }
+    return out
+  }, [byDay, days])
+  // Δ для плитки: среднее за день с едой (а не суммы — дней с записями
+  // в периодах может быть поровну, а может шесть против двух) против
+  // такого же среднего прошлого периода
+  const statDelta = (s) => {
+    if (prev.recorded <= 0) return null
+    return deltaDisplay(cur[s.key] / cur.recorded, prev[s.key] / prev.recorded, prevDays[s.key])
+  }
   // Нормы в день — те же, что в сводке «Съедено за сегодня»: свои из
   // целей (макросы > 0) или авто от цели калорий (потолок белка 2,2 г/кг)
   const norms = useMemo(() => {
@@ -181,10 +233,10 @@ export function NutrientsCard({ days }) {
                   color={themeColors[s.token]}
                   value={`${round1(avg)} г/день`}
                   sub={`${Math.round(cur[s.key])} г за период`}
-                  pct={prev.recorded > 0 ? changePct(cur[s.key], prev[s.key]) : null}
-                  status={tileStatus(avg, norms[s.key] || 0)}
+                  delta={statDelta(s)}
+                  status={tileStatus(avg, norms[s.key] || 0, cur.recorded)}
                   onPress={() => setInfoKey(s.key)}
-                  a11y={`${s.label}: ${round1(avg)} грамм в день из ${norms[s.key]} — ${tileStatus(avg, norms[s.key] || 0)?.text || ''}. Тап — подробности`}
+                  a11y={`${s.label}: ${round1(avg)} грамм в день из ${norms[s.key]} — ${tileStatus(avg, norms[s.key] || 0, cur.recorded)?.text || ''}. Тап — подробности`}
                 />
               )
             })}
@@ -203,10 +255,10 @@ export function NutrientsCard({ days }) {
                       ? `норма ${FIBER_NORM} г/день · ${Math.round(cur[s.key])} г за период`
                       : `${Math.round(cur[s.key])} г за период`
                   }
-                  pct={prev.recorded > 0 ? changePct(cur[s.key], prev[s.key]) : null}
-                  status={tileStatus(avg, norms[s.key] || 0)}
+                  delta={statDelta(s)}
+                  status={tileStatus(avg, norms[s.key] || 0, cur.recorded)}
                   onPress={() => setInfoKey(s.key)}
-                  a11y={`${s.label}: ${round1(avg)} грамм в день из ${norms[s.key]} — ${tileStatus(avg, norms[s.key] || 0)?.text || ''}. Тап — подробности`}
+                  a11y={`${s.label}: ${round1(avg)} грамм в день из ${norms[s.key]} — ${tileStatus(avg, norms[s.key] || 0, cur.recorded)?.text || ''}. Тап — подробности`}
                 />
               )
             })}

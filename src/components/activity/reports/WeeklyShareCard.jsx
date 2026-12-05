@@ -12,7 +12,7 @@ import { captureRef } from 'react-native-view-shot'
 import * as Sharing from 'expo-sharing'
 import { ArrowDownRight, ArrowUpRight, BookOpen, Droplets, Flame, Footprints, Share2, Sparkles, Timer, X } from 'lucide-react-native'
 import { formatNum, pluralDays } from '@/lib/format'
-import { formatLiters, changePct, deltaTone } from '@/lib/data/reports'
+import { formatLiters, deltaDisplay, deltaTone } from '@/lib/data/reports'
 import { METRICS } from '@/lib/data/metrics'
 import { withAlpha } from '@/lib/themes'
 import { useThemeColors } from '@/lib/use-theme'
@@ -125,14 +125,16 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
                 </Text>
                 <View className="mt-1.5 flex-row flex-wrap gap-x-3 gap-y-1">
                   {METRICS.filter((m) => m.key !== 'sleepMin' && (prev?.[m.key] || 0) > 0 && (totals?.[m.key] || 0) > 0).map((m) => {
-                    const pct = changePct(totals?.[m.key] || 0, prev[m.key])
-                    const tone = deltaTone(pct, m.invert, themeColors.dim, themeColors.good, themeColors.bad)
-                    const Arrow = pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : null
+                    // Общее правило deltaDisplay (запрос Кати 05.12):
+                    // рост выше +100% — «в N раза больше» вместо «+358%»
+                    const delta = deltaDisplay(totals?.[m.key] || 0, prev?.[m.key] || 0)
+                    const tone = deltaTone(delta.pct, m.invert, themeColors.dim, themeColors.good, themeColors.bad)
+                    const Arrow = delta.pct > 0 ? ArrowUpRight : delta.pct < 0 ? ArrowDownRight : null
                     return (
                       <View key={m.key} className="flex-row items-center gap-1">
                         {Arrow ? <Arrow size={13} color={tone} /> : null}
                         <Text maxFontSizeMultiplier={MAX} className="font-semibold text-[12.5px]" style={{ color: tone }}>
-                          {`${m.label.toLowerCase()} ${pct > 0 ? '+' : ''}${pct}%`}
+                          {`${m.label.toLowerCase()} ${delta.text}`}
                         </Text>
                       </View>
                     )
