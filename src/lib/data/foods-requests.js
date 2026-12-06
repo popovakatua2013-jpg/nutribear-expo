@@ -13,9 +13,17 @@ export const REQUESTED_FOODS = [
   { id: 'milk-35', emoji: '🥛', name: 'Молоко 3.5%', kcal: 62, p: 2.9, f: 3.5, c: 4.7, fib: 0.0, sug: 4.7, defaultGrams: 250, tags: ['breakfast', 'snack'] },
   { id: 'milk-baked', emoji: '🥛', name: 'Молоко топлёное 4%', kcal: 68, p: 3.0, f: 4.0, c: 4.7, fib: 0.0, sug: 4.7, defaultGrams: 250, tags: ['breakfast', 'snack'] },
 
+  // ---------- Крупы в сухом виде ----------
+  // «Овсяные хлопья» — ходовая крупа для составов рецептов: в базе были
+  // только брендовые позиции («Геркулес», «Экстра»), а обычных — нет
+  // (скрин Кати 06.12: каша на молоке считалась без овсянки). 366 ккал /
+  // Б 11.9 / Ж 7.2 / У 69.3 — те же табличные значения, что у
+  // калькуляторов, с которыми Катя сверяется (35 г → 128 ккал)
+  { id: 'oat-flakes', emoji: '🌾', name: 'Овсяные хлопья', kcal: 366, p: 11.9, f: 7.2, c: 69.3, fib: 10.0, sug: 1.0, defaultGrams: 50, tags: ['breakfast'] },
+
   // ---------- Напитки и прочее ----------
   { id: 'coffee-milk-sugar', emoji: '☕', name: 'Кофе с молоком и сахаром', kcal: 46, p: 1.4, f: 1.3, c: 7.3, fib: 0.0, sug: 6.5, defaultGrams: 200, tags: ['breakfast', 'snack'] },
-  { id: 'sugar', emoji: '🥄', name: 'Сахар-песок', kcal: 387, p: 0.0, f: 0.0, c: 99.8, fib: 0.0, sug: 99.8, defaultGrams: 10, tags: ['breakfast', 'snack'] },
+  { id: 'sugar', emoji: '🥄', name: 'Сахар-песок', kcal: 399, p: 0.0, f: 0.0, c: 99.8, fib: 0.0, sug: 99.8, defaultGrams: 10, tags: ['breakfast', 'snack'] },
   { id: 'fried-egg', emoji: '🍳', name: 'Яйцо жареное', kcal: 184, p: 13.6, f: 14.0, c: 0.8, fib: 0.0, sug: 0.3, defaultGrams: 60, tags: ['breakfast'] },
 
   // ---------- Хлеб и горячее ----------

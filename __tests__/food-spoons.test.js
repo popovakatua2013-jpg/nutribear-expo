@@ -69,12 +69,13 @@ describe('база: ложки подмешаны в FOODS', () => {
     expect(sugar.tbsp).toBe(25)
   })
 
-  test('пример Кати: 1 ч.л. сахара ≈ 31 ккал', () => {
+  test('пример Кати: 1 ч.л. сахара ≈ 32 ккал', () => {
     const sugar = byId('sugar')
-    // 387 ккал/100 г × 8 г = 30.96 → 31
-    expect(kcalForPortion(sugar, 8)).toBe(31)
-    // 1 ст.л. ≈ 97 ккал
-    expect(kcalForPortion(sugar, 25)).toBe(97)
+    // 399 ккал/100 г × 8 г = 31.92 → 32 (сахар-песок: 4 ккал × 99.8 г,
+    // согласовано со словарём ингредиентов и калькулятором Кати)
+    expect(kcalForPortion(sugar, 8)).toBe(32)
+    // 1 ст.л. ≈ 100 ккал
+    expect(kcalForPortion(sugar, 25)).toBe(100)
   })
 
   test('«Макфа» мука тоже с ложками, а пельмени — нет', () => {

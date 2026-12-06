@@ -8,7 +8,7 @@
 // бесплатное, «Обновить» пересчитывает.
 
 import { useMemo, useRef, useState } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
 import { RefreshCw, Sparkles } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { tapGuard } from '@/lib/tap-guard'
@@ -32,6 +32,12 @@ import { spacing, radius, F, type } from '@/features/workouts/theme'
 export function WeekReviewModal({ open, onClose }) {
   const { P } = usePlanPalette()
   const styles = makeStyles(P)
+  // Пиксельный лимит высоты шторки: процентные maxHeight внутри Modal
+  // на Android местами игнорируются — шторка растягивалась по
+  // контенту, overflow hidden резал низ, а ScrollView считал, что
+  // листать нечего (скрин Кати 06.12: «не видно кнопки и не листает,
+  // чтобы прочесть до конца»). Пиксели работают одинаково везде
+  const { height: winH } = useWindowDimensions()
   const { toast } = useToast()
   const pro = useProStore((s) => s.pro)
   const history = useFoodStore((s) => s.history)
@@ -108,14 +114,14 @@ export function WeekReviewModal({ open, onClose }) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          {/* Шапка закреплена, содержимое — в одном скролле (отзыв Кати
-              02.12: «разбор недели невозможно просмотреть полностью — не
-              листается верх/вниз»): длинный разбор и paywall-карточка
-              Premium могут быть выше экрана, а раньше скролл был только
-              у Premium-ветки да ещё с жёстким maxHeight 360. Паттерн
-              эталонного EditAiFoodModal: шторка flexShrink, скролл
-              flexShrink — сжимается и листается на любой высоте контента */}
+        <Pressable style={[styles.sheet, { maxHeight: Math.round(winH * 0.86) }]} onPress={() => {}}>
+          {/* Шапка закреплена, кнопка действия закреплена ВНИЗУ шторки
+              (вне скролла — видна всегда, скрин Кати 06.12: «не видно
+              кнопки»), между ними — скролл с содержимым. Прежний фикс
+              02.12 (flexShrink у шторки и скролла) снова не сработал на
+              её Android: кнопка уходила за низ окна и прочесть до конца
+              было нечем. Плюс шторка больше не полагается на процентный
+              maxHeight и скролл включён nestedScrollEnabled (Android) */}
           <View style={styles.sheetHead}>
             <View style={styles.iconTile}>
               <Sparkles size={16} color={P.accentText} />
@@ -131,6 +137,7 @@ export function WeekReviewModal({ open, onClose }) {
             style={styles.body}
             contentContainerStyle={{ gap: spacing.m, paddingBottom: 4 }}
             showsVerticalScrollIndicator={false}
+            nestedScrollEnabled
           >
             {!pro ? (
               <>
@@ -149,18 +156,6 @@ export function WeekReviewModal({ open, onClose }) {
                   {review.source === 'ai' ? 'Разбор от ИИ-напарника' : 'Разбор по правилам (без ИИ)'} ·{' '}
                   {new Date(review.at).toLocaleDateString('ru-RU')}
                 </Text>
-                <Pressable
-                  onPress={run}
-                  disabled={busy}
-                  style={[styles.runBtn, busy && styles.runBtnBusy]}
-                  accessibilityRole="button"
-                  accessibilityLabel={busy ? 'Медведь пересчитывает разбор' : 'Обновить разбор недели'}
-                >
-                  <RefreshCw size={14} color={P.accentInk} />
-                  <Text style={styles.runBtnText}>
-                    {busy ? 'Медведь разбирает неделю…' : 'Обновить разбор'}
-                  </Text>
-                </Pressable>
               </>
             ) : (
               <>
@@ -168,18 +163,6 @@ export function WeekReviewModal({ open, onClose }) {
                   Записи еды есть за {stats.loggedDays} из 7 дней. Разбор посчитает среднюю
                   калорийность, белок и подскажет, что улучшить на следующей неделе.
                 </Text>
-                <Pressable
-                  onPress={run}
-                  disabled={busy}
-                  style={[styles.runBtn, busy && styles.runBtnBusy]}
-                  accessibilityRole="button"
-                  accessibilityLabel={busy ? 'Медведь разбирает неделю' : 'Разобрать неделю'}
-                >
-                  <Sparkles size={14} color={P.accentInk} />
-                  <Text style={styles.runBtnText}>
-                    {busy ? 'Медведь разбирает неделю…' : 'Разобрать неделю'}
-                  </Text>
-                </Pressable>
                 <Text style={styles.note}>
                   {busy
                     ? 'Обычно 10–30 секунд. Без сети разбор посчитается по правилам'
@@ -188,6 +171,33 @@ export function WeekReviewModal({ open, onClose }) {
               </>
             )}
           </ScrollView>
+
+          {/* Кнопка действия — закреплена под скроллом: длинный разбор
+              больше не прячет её за низом окна (скрин Кати 06.12) */}
+          {pro && (
+            <Pressable
+              onPress={run}
+              disabled={busy}
+              style={[styles.runBtn, busy && styles.runBtnBusy]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                busy
+                  ? 'Медведь разбирает неделю'
+                  : review
+                    ? 'Обновить разбор недели'
+                    : 'Разобрать неделю'
+              }
+            >
+              {review && !busy ? (
+                <RefreshCw size={14} color={P.accentInk} />
+              ) : (
+                <Sparkles size={14} color={P.accentInk} />
+              )}
+              <Text style={styles.runBtnText}>
+                {busy ? 'Медведь разбирает неделю…' : review ? 'Обновить разбор' : 'Разобрать неделю'}
+              </Text>
+            </Pressable>
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -203,10 +213,12 @@ const makeStyles = (P) => ({
     borderRadius: radius.screen,
     padding: spacing.xl,
     width: '88%',
-    maxHeight: '86%',
+    // Пиксельный maxHeight подмешивается снаружи (useWindowDimensions):
+    // процентные высоты внутри Modal на Android нестабильны — шторка
+    // растягивалась по контенту и резала низ (отзыв Кати 06.12:
+    // «не видно кнопки и не листает, чтобы прочесть до конца»)
     // flexShrink + overflow hidden: при длинном контенте шторка сжимается
-    // до maxHeight и внутренний ScrollView листается (отзыв Кати 02.12:
-    // «не листается верх/вниз» — без shrink контент вылезал за кайму)
+    // до maxHeight и внутренний ScrollView листается
     flexShrink: 1,
     overflow: 'hidden',
     gap: spacing.m,
