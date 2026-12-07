@@ -3,6 +3,11 @@
 // окно правки названия/ккал/БЖУ на 100 г, если распознавание ошиблось.
 // Комментарий («без масла», «на воде»…) пишется прямо здесь — отзыв
 // Кати 20.11: «с возможностью добавить комментарий» (как у конкурента).
+// Выбор приёма пищи пилюлями (просьба Кати 07.12: «чтобы рецепт можно
+// было записать — выбрать — завтрак, обед, ужин, перекус»): рецепт из
+// окна «Рецепты» падает сразу на этот экран, где вкладок приёмов нет —
+// раньше всё молча уходило в перекус. Выбор виден и на кнопке —
+// «Добавить в „Завтрак“», и в тосте после записи
 
 import { useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -18,6 +23,7 @@ import { useFoodStore } from '@/store/useFoodStore'
 import { useToast } from '../ui/Toast'
 import { GramsPicker } from '../home/GramsPicker'
 import { Pills } from '../ui/Pills'
+import { MealTabs } from './MealTabs'
 import { toBuildItem } from '@/lib/data/to-item'
 import { EditAiFoodModal } from './EditAiFoodModal'
 import { useThemeColors } from '@/lib/use-theme'
@@ -27,7 +33,7 @@ import { useThemeColors } from '@/lib/use-theme'
 // продукты ошибаются редко, но поправить под себя можно всегда
 const EDITABLE_SOURCES = ['ai', 'off', 'base', 'user', 'label']
 
-export function SelectedFood({ mealId, meal, item, dayOff = 0, onDayOffChange, onBack, onClose }) {
+export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, dayOff = 0, onDayOffChange, onBack, onClose }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
   const addEntry = useFoodStore((s) => s.addEntry)
@@ -215,6 +221,19 @@ export function SelectedFood({ mealId, meal, item, dayOff = 0, onDayOffChange, o
         className="border-t border-bear-line p-5 pt-3.5"
         style={{ paddingBottom: 20 + insets.bottom }}
       >
+        {/* В какой приём записываем (просьба Кати 07.12): те же вкладки,
+            что в шапке окна добавления (MealTabs — равные кнопки одной
+            строкой, «Перекус» вместо длинного имени); подпись отдельной
+            строкой. Свои перекусы («Перекус 2»…) видны только когда окно
+            открыто именно в них — как и в шапке */}
+        {meals.length > 1 && onMealChange ? (
+          <View className="mb-3">
+            <Text className="font-sans text-[15px] text-bear-sub">В какой приём?</Text>
+            {/* mt-3 — собственный отступ MealTabs, как в шапке окна */}
+            <MealTabs meals={meals} mealId={mealId} onChange={onMealChange} />
+          </View>
+        ) : null}
+
         {/* За какой день: выбор из шапки виден и здесь — приём после
             полуночи уходит во вчера, поменять можно прямо перед добавлением */}
         <View className="mb-3 flex-row items-center justify-between">

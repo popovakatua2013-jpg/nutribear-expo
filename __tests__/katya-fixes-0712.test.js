@@ -210,6 +210,41 @@ describe('юнит: portion-hint — тап по чипу порции', () => {
   })
 })
 
+describe('экран порции: выбор приёма пищи (просьба Кати 07.12 «рецепт можно было записать — выбрать — завтрак, обед, ужин, перекус»)', () => {
+  const portion = read('src/components/food/SelectedFood.jsx')
+  const modal = read('src/components/food/AddFoodModal.jsx')
+  const plan = read('src/components/planner/PlanScreen.jsx')
+
+  test('на экране порции есть подпись «В какой приём?» и те же вкладки MealTabs', () => {
+    expect(portion).toContain('В какой приём?')
+    // Вкладки — тот же компонент, что в шапке окна добавления (равные
+    // кнопки одной строкой), а не своя копия пилюль
+    expect(portion).toContain('<MealTabs meals={meals} mealId={mealId} onChange={onMealChange} />')
+  })
+
+  test('список приёмов приходит пропами — без своей копии MEALS', () => {
+    expect(portion).toContain('meals = []')
+    expect(portion).toContain('onMealChange')
+    // Один источник списка приёмов: экран порции не импортирует meals.js
+    expect(portion.match(/from '@\/lib\/data\/meals'/)).toBeNull()
+  })
+
+  test('AddFoodModal передаёт список и смену приёма в экран порции', () => {
+    expect(modal).toContain('meals={meals}')
+    expect(modal).toContain('onMealChange={onMealIdChange}')
+    // Кнопка и тост называют выбранный приём: meal пересчитывается из mealId
+    expect(portion).toContain('Добавить в «${meal.name}»')
+    expect(portion).toContain('— в «${meal.name}»')
+  })
+
+  test('рецепт с «Плана»: дефолт-перекус остался, приём выбирается на экране порции', () => {
+    // Дефолт прежний (snack), но теперь выбор есть — раньше рецепт
+    // молча уходил в перекус, поменять было нечем
+    expect(plan).toContain("setAddMealId('snack')")
+    expect(plan).toContain('просьба Кати 07.12')
+  })
+})
+
 describe('юнит: usePhotoQueueStore.add сохраняет подсказку', () => {
   jest.requireActual('./helpers/react-native-stub')
   jest.requireActual('./helpers/async-storage-stub')

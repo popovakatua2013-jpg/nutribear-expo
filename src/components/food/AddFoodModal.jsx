@@ -126,6 +126,14 @@ export function AddFoodModal({ open, onClose, mealId, onMealIdChange, initialPic
               key={picked.name}
               mealId={mealId}
               meal={meal}
+              // Список приёмов + смена прямо на экране порции (просьба
+              // Кати 07.12: «чтобы рецепт можно было записать — выбрать —
+              // завтрак, обед, ужин, перекус»): рецепт из окна «Рецепты»
+              // попадает на этот экран, минуя вкладки шапки, — без
+              // пилюль выбор приёма был бы невозможен. meal пересчитается
+              // сам — кнопка и тост всегда называют выбранный приём
+              meals={meals}
+              onMealChange={onMealIdChange}
               item={picked}
               dayOff={dayOff}
               onDayOffChange={setDayOff}
