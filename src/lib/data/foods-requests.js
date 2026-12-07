@@ -76,4 +76,23 @@ export const REQUESTED_FOODS = [
   { id: 'protein-soy', emoji: '🥤', name: 'Протеин соевый', kcal: 388, p: 55.6, f: 5.6, c: 28.9, fib: 0.0, sug: 0.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // fitaudit «Соевый протеин»: 388/55.6/5.6/28.9
   { id: 'protein-pea', emoji: '🥤', name: 'Протеин гороховый', kcal: 369, p: 76.7, f: 4.2, c: 2.5, fib: 0.0, sug: 0.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // dietadiary «гороховый протеин»: 369/76.67/4.22/2.47
   { id: 'protein-egg', emoji: '🥤', name: 'Протеин яичный (альбумин сухой)', kcal: 340, p: 85.0, f: 0.0, c: 0.0, fib: 0.0, sug: 0.0, defaultGrams: 30, tags: ['breakfast', 'snack'] }, // calorizator «Альбумин МилоБио сухой яичный белок»: 340/85/0/0
+
+  // ---------- Красная рыба во всех приготовлениях (запрос Кати 07.12:
+  // «добавь в базу форель, лосось — в масле, жареную, тушеную,
+  // запечённую и т.д»; на её скрине «Форель 65 гр» в разборе блюда
+  // показывала жёлтую пометку «нет в базе») ----------
+  // Значения — calorizator/health-diet, на 100 г готового продукта;
+  // «в масле» = жареная на масле (рыбу жарят именно на нём), сырьё —
+  // филе без заливки, как у сельди/тунца/горбуши в словаре составов
+  { id: 'trout-raw', emoji: '🐟', name: 'Форель (филе сырая)', kcal: 141, p: 19.2, f: 6.1, c: 0, fib: 0.0, sug: 0.0, defaultGrams: 150, tags: ['lunch', 'dinner'] }, // calorizator «Форель»: 140.6/19.2/6.1
+  { id: 'trout-boiled', emoji: '🐟', name: 'Форель отварная', kcal: 131, p: 20.0, f: 5.0, c: 0, fib: 0.0, sug: 0.0, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['форель варёная', 'форель на пару'] }, // health-diet «Форель отварная»: 131/20/5
+  { id: 'trout-fried', emoji: '🐟', name: 'Форель жареная в масле', kcal: 232, p: 21.5, f: 14.5, c: 0, fib: 0.0, sug: 0.0, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['форель жареная', 'форель в масле'] }, // calorizator «Форель жареная»: 232/21.5/14.5
+  { id: 'trout-stewed', emoji: '🐟', name: 'Форель тушёная', kcal: 155, p: 21.0, f: 7.0, c: 1.0, fib: 0.0, sug: 0.5, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['форель тушеная'] }, // усреднение отварной и запечённой: варка без масла 131, запекание 185
+  // «Форель запечённая» (174) и «Лосось слабосолёный» (188) уже были в
+  // foods-xl — дублировать нельзя (тест уникальности базы), они остаются
+  { id: 'trout-salted', emoji: '🐟', name: 'Форель слабосолёная', kcal: 210, p: 20.5, f: 13.0, c: 0, fib: 0.0, sug: 0.0, defaultGrams: 100, tags: ['breakfast', 'snack'], al: ['солёная форель'] }, // calorizator «Форель слабосоленая»: 209/20.5/13
+  { id: 'salmon-raw', emoji: '🐟', name: 'Лосось (сёмга, филе сырая)', kcal: 208, p: 20.4, f: 13.4, c: 0, fib: 0.0, sug: 0.0, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['сёмга сырая', 'сырой лосось'] }, // USDA Atlantic salmon raw: 208/20.4/13.4
+  { id: 'salmon-boiled', emoji: '🐟', name: 'Лосось отварной', kcal: 205, p: 22.0, f: 12.0, c: 0, fib: 0.0, sug: 0.0, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['сёмга отварная', 'варёный лосось', 'лосось на пару'] }, // calorizator «Лосось отварной»: 204.8/22/12
+  { id: 'salmon-fried', emoji: '🐟', name: 'Лосось жареный в масле', kcal: 255, p: 21.5, f: 17.5, c: 0, fib: 0.0, sug: 0.0, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['сёмга жареная', 'лосось жареный', 'лосось в масле'] }, // calorizator «Лосось жареный»: 255/21.5/17.5
+  { id: 'salmon-stewed', emoji: '🐟', name: 'Лосось тушёный', kcal: 180, p: 22.0, f: 10.5, c: 1.0, fib: 0.0, sug: 0.5, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['сёмга тушёная'] }, // усреднение отварного (205) и тушения с овощами без масла
 ]
