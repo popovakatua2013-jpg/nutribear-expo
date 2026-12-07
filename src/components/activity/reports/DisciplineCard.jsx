@@ -5,6 +5,9 @@
 // Разбивка «цель достигнута N из M дней» по шагам/воде/калориям —
 // в карточках показателей ниже (ReportCards), а не здесь: плитки в этой
 // карточке дублировали их и обрезались на узких экранах (отзыв Кати).
+// Правка Кати 07.12: под полосой — КАЛЕНДАРЬ периода (DisciplineCalendar):
+// клетка на каждый день — заполненная (была запись) или «×» (пропущен);
+// тогда «дней с записями 7/7» видно не только числом, но и по дням.
 // Поверхность — NeonCard (градиентная кайма + ореолы свечения, как у
 // всех блоков приложения — правка Кати 25.11 «блоки белые не перекрашены
 // в градиент, всё одинаково на всех вкладках»), шапка — BodyChip.
@@ -23,6 +26,7 @@ import { discipline } from '@/lib/data/reports'
 import { useGoalsStore } from '@/store/useGoalsStore'
 import { BodyChip } from '../../ui/BodyChip'
 import { NeonCard } from '../../ui/NeonCard'
+import { DisciplineCalendar } from './DisciplineCalendar'
 import { withAlpha } from '@/lib/themes'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -69,6 +73,10 @@ export function DisciplineCard({ rows }) {
       <View className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-bear-line">
         <View className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: tone }} />
       </View>
+
+      {/* Календарь периода: клетка на каждый день — заполненная или «×»
+          (просьба Кати 07.12 «как в стандартных приложениях») */}
+      <DisciplineCalendar rows={rows} />
 
       <Text className="mt-3 font-sans text-[15px] leading-snug text-bear-dim">
         {recorded === 0

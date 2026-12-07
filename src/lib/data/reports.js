@@ -129,6 +129,39 @@ export function dayLevel(key, value, goal) {
   return 'low'
 }
 
+// ===== Календарь дисциплины (просьба Кати 07.12: «в дисциплине не
+// хватает сводки календаря — как в стандартных приложениях: день
+// успешный заполняется, нет — что день пропущен») =====
+
+// Клетка календаря из строки дневной истории. Правила — те же, что у
+// счётчика «дней с записями» в discipline(): день велся, когда есть
+// ЛЮБАЯ запись (шаги, еда, вода, тренировка, сон). todayKey — ключ
+// сегодняшнего дня: клетка обводится рамкой, как в трекерах привычек.
+export function disciplineCells(rows, todayKey = '') {
+  return (rows || []).map((r) => ({
+    key: r.key,
+    d: parseInt(String(r.key || '').slice(8, 10), 10) || null,
+    logged: Boolean(r.steps || r.kcal || r.waterMl || r.burned || r.sleepMin),
+    today: r.key === todayKey,
+  }))
+}
+
+// Клеток в ряду календаря: 7 дней — одна строка (под ней буквы дней
+// недели), 30 — по 6 в ряду, 90 — по 10 (клетка ≈30dp — влезает
+// на узкий экран 361dp с паддингами карточки)
+export function calendarCols(n) {
+  if (n <= 7) return 7
+  if (n <= 30) return 6
+  return 10
+}
+
+// Буква дня недели из ключа «ГГГГ-ММ-ДД» — подпись над рядом недели
+const WEEKDAY_LETTERS = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+export function weekdayLetterRu(key) {
+  const d = new Date(`${key}T00:00:00`)
+  return Number.isNaN(d.getTime()) ? '' : WEEKDAY_LETTERS[d.getDay()]
+}
+
 // Лучший день периода: максимум показателя по дням (0 — записей нет).
 // Для «калорий» не показываем: есть больше всех — не достижение.
 export function bestDay(rows, key) {

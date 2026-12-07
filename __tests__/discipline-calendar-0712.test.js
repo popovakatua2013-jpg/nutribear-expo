@@ -1,0 +1,130 @@
+// Календарь дисциплины (просьба Кати 07.12: «в дисциплине не хватает
+// сводки календаря — как в стандартных приложениях: день успешный
+// заполняется, если нет — что день пропущен»).
+// Часть 1 — математика cells/cols/букв дней недели (Node-тест reports.js).
+// Часть 2 — статический аудит компонента (как reports-layout-audit.test.js):
+// клетки на каждый день, цвета темы, квадратные клетки без хрупких
+// aspect-классов, легенда, подключение в карточку «Дисциплина».
+
+// RN-стабы должны встать до импортов стора (dayKeyOf живёт рядом с ним)
+jest.requireActual('./helpers/react-native-stub')
+jest.requireActual('./helpers/async-storage-stub')
+
+const { disciplineCells, calendarCols, weekdayLetterRu, discipline } = require('@/lib/data/reports')
+const fs = require('fs')
+const path = require('path')
+
+const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8')
+
+describe('календарь дисциплины: клетки дней', () => {
+  // rows как их строит history(): каждый день периода, последний — сегодня
+  const rows = [
+    { key: '2026-11-30', steps: 0, kcal: 0, waterMl: 0, burned: 0, sleepMin: 0 }, // пропущен
+    { key: '2026-12-01', steps: 6000, kcal: 0, waterMl: 0, burned: 0, sleepMin: 0 }, // только шаги — день велся
+    { key: '2026-12-02', steps: 0, kcal: 1420, waterMl: 0, burned: 0, sleepMin: 0 }, // только еда
+    { key: '2026-12-03', steps: 0, kcal: 0, waterMl: 500, burned: 0, sleepMin: 0 }, // только вода
+    { key: '2026-12-04', steps: 0, kcal: 0, waterMl: 0, burned: 120, sleepMin: 0 }, // тренировка
+    { key: '2026-12-05', steps: 0, kcal: 0, waterMl: 0, burned: 0, sleepMin: 480 }, // сон
+    { key: '2026-12-06', steps: 0, kcal: 0, waterMl: 0, burned: 0, sleepMin: 0 }, // пропущен
+  ]
+
+  test('клетка на каждый день периода, порядок сохранён', () => {
+    const cells = disciplineCells(rows, '2026-12-06')
+    expect(cells.length).toBe(7)
+    expect(cells.map((c) => c.key)).toEqual(rows.map((r) => r.key))
+    // Число дня — из ключа «ГГГГ-ММ-ДД»
+    expect(cells[0].d).toBe(30)
+    expect(cells[1].d).toBe(1)
+    expect(cells[6].d).toBe(6)
+  })
+
+  test('день велся = есть ЛЮБАЯ запись (те же правила, что у «дней с записями»)', () => {
+    const cells = disciplineCells(rows, '2026-12-06')
+    expect(cells.map((c) => c.logged)).toEqual([false, true, true, true, true, true, false])
+    // Согласовано со счётчиком дисциплины: записанных дней 5 из 7
+    const { recorded, days } = discipline(rows, {})
+    expect(recorded).toBe(5)
+    expect(days).toBe(7)
+    expect(cells.filter((c) => c.logged).length).toBe(recorded)
+  })
+
+  test('рамка «сегодня» — только у клетки с ключом todayKey', () => {
+    const cells = disciplineCells(rows, '2026-12-06')
+    expect(cells.filter((c) => c.today).map((c) => c.key)).toEqual(['2026-12-06'])
+    // todayKey не из набора — рамок нет вовсе
+    expect(disciplineCells(rows, '2026-12-31').every((c) => !c.today)).toBe(true)
+    // пустой todayKey — тоже (безопасный дефолт)
+    expect(disciplineCells(rows).every((c) => !c.today)).toBe(true)
+  })
+
+  test('пустые строки и null — безопасно', () => {
+    expect(disciplineCells(null, '')).toEqual([])
+    expect(disciplineCells([], '')).toEqual([])
+    expect(disciplineCells([{}], '').length).toBe(1)
+  })
+})
+
+describe('календарь дисциплины: разметка и подписи', () => {
+  test('клеток в ряду: 7 дней — 7, 30 — 6, 90 — 10 (влезает на 361dp)', () => {
+    expect(calendarCols(7)).toBe(7)
+    expect(calendarCols(5)).toBe(7)
+    expect(calendarCols(30)).toBe(6)
+    expect(calendarCols(90)).toBe(10)
+    expect(calendarCols(0)).toBe(7)
+  })
+
+  test('буквы дней недели из ключа: 2026-12-07 — понедельник', () => {
+    expect(weekdayLetterRu('2026-12-07')).toBe('Пн')
+    expect(weekdayLetterRu('2026-12-06')).toBe('Вс')
+    expect(weekdayLetterRu('2026-12-05')).toBe('Сб')
+    expect(weekdayLetterRu('мусор')).toBe('')
+    expect(weekdayLetterRu(undefined)).toBe('')
+  })
+})
+
+describe('календарь дисциплины: аудит компонента', () => {
+  const calendar = read('src/components/activity/reports/DisciplineCalendar.jsx')
+  const card = read('src/components/activity/reports/DisciplineCard.jsx')
+
+  test('календарь подключён в карточку «Дисциплина» под полосой', () => {
+    expect(card).toContain("import { DisciplineCalendar } from './DisciplineCalendar'")
+    expect(card).toContain('<DisciplineCalendar rows={rows} />')
+  })
+
+  test('заполненный день — акцент темы, пропущенный — bad темы', () => {
+    // Заливка клетки-с-записями — accent/accentBright темы
+    expect(calendar).toContain('themeColors.accentBright')
+    expect(calendar.match(/themeColors\.accent\b/)).not.toBeNull()
+    // Пропущенный — бейдж bad с полупрозрачной рамкой
+    expect(calendar).toContain('withAlpha(themeColors.bad, 0.1)')
+    expect(calendar).toContain('withAlpha(themeColors.bad, c.today ? 0.8 : 0.4)')
+    // Отметка пропуска — «×», заполненного — число дня
+    expect(calendar).toContain("{c.logged ? c.d : '×'}")
+  })
+
+  test('клетки квадратные через aspectRatio: 1 (без хрупких aspect-классов)', () => {
+    expect(calendar).toContain('aspectRatio: 1')
+    expect(calendar.match(/aspect-/)).toBeNull()
+    // Ряд — flex-строка равных клеток (flex-1 в ряду, а не фиксированная ширина)
+    expect(calendar).toContain('min-w-0 flex-1 items-center justify-center')
+  })
+
+  test('буквы недели — только у однострочного периода (7 дней)', () => {
+    expect(calendar).toContain('cells.length <= 7')
+    expect(calendar).toContain('weekdayLetterRu(c.key)')
+  })
+
+  test('легенда объясняет отметки, у клеток есть a11y-подписи', () => {
+    expect(calendar).toContain('день с записями')
+    expect(calendar).toContain('день пропущен')
+    expect(calendar).toContain("accessibilityLabel={`${c.d} числа:")
+    expect(calendar).toContain('accessibilityLabel="Календарь дисциплины"')
+  })
+
+  test('правила дня — те же, что у счётчика «дней с записями» (одна формула)', () => {
+    // В components не должно быть своей копии критерия «день велся»:
+    // клетка берёт logged из disciplineCells (reports.js)
+    const ownRule = calendar.match(/r\.steps\s*\|\|/)
+    expect(ownRule).toBeNull()
+  })
+})
