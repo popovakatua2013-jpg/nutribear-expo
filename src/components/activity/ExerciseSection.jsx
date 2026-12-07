@@ -41,7 +41,6 @@ import Svg, { Circle, Defs, LinearGradient as SvgGrad, Stop } from 'react-native
 import { useFocusEffect } from 'expo-router'
 import { useExerciseStore, todayKey, syncHistoryBurned, calibrateCustomFromKcal } from '@/store/useExerciseStore'
 import { useProfileStore } from '@/store/useProfileStore'
-import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import {
   EXERCISES,
   CUSTOM_EMOJIS,
@@ -160,12 +159,12 @@ export function ExerciseSection({ flat = false }) {
   }, [logs])
   // Последние записи: сегодня сверху, дальше прошлые дни (до 6 штук)
   const recent = useMemo(() => recentWorkouts(logs, 14, 6), [logs])
-  // История прошлых дней: свернутость/раскрытость ЗАПОМИНАЕТСЯ
-  // (просьба Кати: «пусть запоминает выбор, а не сворачивается каждый
-  // раз») — храним в useUiPrefsStore.expanded, переживает перезапуск
-  // приложения и возврат на вкладку. Дефолт — свёрнута.
-  const histOpen = useUiPrefsStore((s) => Boolean(s.expanded['workouts-history']))
-  const setHistOpen = (v) => useUiPrefsStore.getState().setExpanded('workouts-history', v)
+  // История прошлых дней: ВСЕГДА свёрнута при открытии экрана (просьба
+  // Кати 08.12: «история тренировок всегда свёрнута по умолчанию» —
+  // прежнее запоминание раскрытости в useUiPrefsStore держало историю
+  // развёрнутой навсегда после первого раскрытия). Состояние локальное:
+  // свернул/развернул — живёт до ухода с вкладки
+  const [histOpen, setHistOpen] = useState(false)
   const todayRows = useMemo(() => recent.filter((e) => e.daysAgo === 0), [recent])
   const pastRows = useMemo(() => recent.filter((e) => e.daysAgo > 0), [recent])
   const [dynRange, setDynRange] = useState('7')
@@ -187,6 +186,20 @@ export function ExerciseSection({ flat = false }) {
     }
     return null
   }, [logs])
+
+  // Повторить ОДНУ запись (просьба Кати 08.12: «есть возможность
+  // повторить только последнюю тренировку? Сделай значок повторить
+  // напротив каждой тренировки») — копия записи в сегодняшний день:
+  // та же активность, минуты и ккал, новый id; «сожжено» дня
+  // пересчитывается сразу
+  function repeatOne(e) {
+    addLog(key, { exId: e.exId, name: e.name, emoji: e.emoji, minutes: e.minutes, kcal: e.kcal, manual: e.manual })
+    syncHistoryBurned(key)
+    toast({
+      title: '🔁 Тренировка повторена',
+      description: `${e.name} · ${e.minutes} мин · ${formatNum(e.kcal)} ккал — в сегодня`,
+    })
+  }
 
   // Повторить ближайший прошлый день: копируем все его записи в сегодня
   function repeatDay() {
@@ -292,6 +305,17 @@ export function ExerciseSection({ flat = false }) {
                     {dayLabel(e.daysAgo)}
                   </Text>
                 )}
+                {/* Значок «повторить» у КАЖДОЙ записи (просьба Кати 08.12):
+                    тап — копия записи в сегодняшний день */}
+                <Pressable
+                  onPress={() => repeatOne(e)}
+                  hitSlop={6}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Повторить ${e.name} — записать снова в сегодня`}
+                  className="shrink-0 rounded-lg p-1 active:opacity-60"
+                >
+                  <RotateCcw size={14} color={themeColors.link} />
+                </Pressable>
                 {isToday && (
                   <Pencil size={14} color={editingThis ? themeColors.accentSoft : themeColors.dim} />
                 )}
@@ -301,7 +325,7 @@ export function ExerciseSection({ flat = false }) {
         </View>
       )}
 
-      {/* История прошлых дней: состояние помнится (useUiPrefsStore) */}
+      {/* История прошлых дней: свёрнута по умолчанию (просьба Кати 08.12) */}
       {pastRows.length > 0 && (
         <Pressable
           onPress={() => setHistOpen(!histOpen)}
@@ -353,6 +377,18 @@ export function ExerciseSection({ flat = false }) {
               >
                 {dayLabel(e.daysAgo)}
               </Text>
+              {/* Значок «повторить» у записи истории (просьба Кати 08.12):
+                  раньше повторить можно было только весь прошлый день,
+                  пока за сегодня пусто */}
+              <Pressable
+                onPress={() => repeatOne(e)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`Повторить ${e.name} — записать снова в сегодня`}
+                className="shrink-0 rounded-lg p-1 active:opacity-60"
+              >
+                <RotateCcw size={14} color={themeColors.link} />
+              </Pressable>
             </View>
           ))}
         </View>

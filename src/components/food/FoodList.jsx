@@ -29,9 +29,13 @@ export function FoodList({ items, emptyText, onPick, scroll = true }) {
           {item.name}
         </Text>
         <Text numberOfLines={1} className="font-sans text-[15px] text-bear-sub">
-          {item.kcal100
-            ? `${item.kcal100} ккал / 100 г${item.sub ? ` · ${item.sub}` : ''}`
-            : 'калорийность уточните'}
+          {/* Нулевая калорийность — честный «0 ккал» (аудит 08.12):
+              вода/кола-ноль выглядели как «калорийность уточните» */}
+          {item.kcal100 != null && Number(item.kcal100) === 0
+            ? `0 ккал / 100 г${item.sub ? ` · ${item.sub}` : ''}`
+            : item.kcal100
+              ? `${item.kcal100} ккал / 100 г${item.sub ? ` · ${item.sub}` : ''}`
+              : 'калорийность уточните'}
         </Text>
       </View>
       <View className="shrink-0">

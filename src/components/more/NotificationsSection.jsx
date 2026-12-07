@@ -101,7 +101,8 @@ function ReminderRow({ icon, title, enabled, onToggle, timeEl, expanded, expand 
 // (отзыв Кати 28.11). Тап по чипу статуса раскрывает состояния и кнопки
 function CheckRow({ icon, title, chip, open, onFlip, children }) {
   const themeColors = useThemeColors()
-  const ok = chip === 'ок'
+  // «всё хорошо» — зелёная точка; остальные статусы — предупреждение
+  const ok = chip === 'всё хорошо'
   return (
     <View className="rounded-2xl bg-bear-overlay">
       <View className="flex-row items-center gap-2 px-3 py-2">
@@ -117,7 +118,7 @@ function CheckRow({ icon, title, chip, open, onFlip, children }) {
           onPress={onFlip}
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          accessibilityLabel={`Проверка уведомлений: ${chip}. Тап — подробности и кнопки исправления`}
+          accessibilityLabel={`Приходят ли напоминания: ${chip}. Тап — подробности и кнопки исправления`}
           hitSlop={4}
           className="max-w-[180px] shrink-0 flex-row items-center gap-1 rounded-full border border-bear-line bg-bear-card2 px-2.5 py-1 active:opacity-70"
         >
@@ -185,6 +186,18 @@ function DiagLine({ ok, children }) {
       </Text>
     </View>
   )
+}
+
+// Короткий статус в чипе строки проверки — ПОНЯТНЫМИ словами
+// (просьба Кати 08.12: «напоминания — не поняла этот блок»): раньше
+// статусы были технические («ок», «может опаздывать»). Формулировка
+// «всё хорошо» читается как ответ на вопрос строки
+const diagChipText = {
+  check: 'проверить',
+  unsupported: 'недоступно',
+  needPerm: 'нужно разрешение',
+  ok: 'всё хорошо',
+  late: 'могут опаздывать',
 }
 
 export function NotificationsSection() {
@@ -257,7 +270,7 @@ export function NotificationsSection() {
       if (sent) {
         toast({
           title: '🔔 Проверка отправлена',
-          description: 'Через 4 секунды придёт тестовое уведомление — дождитесь его',
+          description: 'Через 4 секунды придёт тестовое уведомление — дождитесь его. Пришло — значит напоминания работают',
         })
         rescheduleReminders() // вернулись с экрана разрешений — перепланируем
       } else {
@@ -279,7 +292,7 @@ export function NotificationsSection() {
     refreshDiag()
     toast({
       title: '⏰ Точные будильники',
-      description: 'Если включили — напоминания будут приходить минута в минуту',
+      description: 'Нажмите «Разрешить» на экране телефона — и напоминания будут приходить минута в минуту',
     })
   }
 
@@ -293,59 +306,66 @@ export function NotificationsSection() {
     } else {
       toast({
         title: '🔋 Фоновая работа',
-        description: 'Выберите «Разрешить» — телефон не будет глушить напоминания',
+        description: 'Выберите «Разрешить» — телефон не будет усыплять приложение, и напоминания дойдут',
       })
     }
   }
 
-  // Короткий статус в чипе строки проверки
+  // Короткий статус в чипе строки проверки (понятные слова — 08.12)
   const diagChip = !diag
-    ? 'проверить'
+    ? diagChipText.check
     : !diag.supported
-      ? 'недоступно'
+      ? diagChipText.unsupported
       : diag.permission !== 'granted'
-        ? 'нужно разрешение'
+        ? diagChipText.needPerm
         : diag.alarms === 'granted'
-          ? 'ок'
-          : 'может опаздывать'
+          ? diagChipText.ok
+          : diagChipText.late
 
   return (
     <View accessibilityLabel="Уведомления" className="gap-1.5">
-      {/* Проверка уведомлений: статус + тестовый пуш + исправления
-          (отзыв Кати 28.11: «уведомления вода и т.д. не работают совсем»).
-          Тап по чипу — состояния разрешений и кнопки исправления */}
+      {/* Проверка «доходят ли напоминания»: статус + тестовый пуш +
+          исправления (отзыв Кати 28.11: «уведомления вода и т.д. не
+          работают совсем»; просьба 08.12: «не поняла этот блок» —
+          формулировки переписаны человеческим языком, внутри —
+          объяснение, что блок делает). Тап по чипу — состояния
+          разрешений и кнопки исправления */}
       <CheckRow
         icon="🔔"
-        title="Проверка уведомлений"
+        title="Приходят ли напоминания"
         chip={diagChip}
         open={openKey === 'check'}
         onFlip={() => flip('check')}
       >
         <View className="gap-1.5">
+          {/* Объяснение блока человеческим языком (просьба Кати 08.12) */}
+          <Text className="px-1 pb-0.5 font-sans text-[13px] leading-snug text-bear-sub2">
+            Этот блок показывает, не глушит ли телефон напоминания, и чинит это одной кнопкой. Нажмите «Проверка» — придёт тестовый пуш через 4 секунды
+          </Text>
           <DiagLine ok={diag?.supported === false ? undefined : diag?.permission === 'granted'}>
             {diag?.permission === 'granted'
-              ? 'Разрешение на уведомления есть'
+              ? 'Уведомления разрешены — приложение может присылать напоминания'
               : diag?.permission === 'denied'
-                ? 'Разрешение выключено — включите в настройках телефона'
-                : 'Разрешение ещё не запрашивалось — включите любой тумблер ниже'}
+                ? 'Уведомления запрещены — напоминания не дойдут. Разрешите их в настройках телефона'
+                : 'Уведомления ещё не запрашивались — включите любой переключатель ниже, телефон спросит разрешение'}
           </DiagLine>
           <DiagLine ok={diag?.alarms === 'granted'}>
             {diag?.alarms === 'granted'
-              ? 'Точные будильники включены — пуши минута в минуту'
+              ? 'Точные будильники включены — напоминания приходят минута в минуту'
               : diag?.alarms === 'denied'
-                ? 'Точные будильники выключены — напоминания могут приходить с задержкой или не приходить вовсе'
-                : 'Точные будильники: неизвестно (на этой сборке проверка недоступна)'}
+                ? 'Точные будильники выключены — телефон может задерживать напоминания. Нажмите «Разрешить точные будильники» ниже'
+                : 'Точные будильники: не удалось проверить на этой сборке'}
           </DiagLine>
           <View className="flex-row flex-wrap gap-1.5">
             <DiagButton
               accent
-              label={checking ? 'Отправляем…' : 'Пуш через 4 секунды — проверить'}
+              label={checking ? 'Отправляем…' : 'Проверка: пуш через 4 секунды'}
               onPress={sendTest}
             />
             {diag?.alarms === 'denied' && (
-              <DiagButton label="Включить точные будильники" onPress={enableAlarms} />
+              <DiagButton label="Разрешить точные будильники" onPress={enableAlarms} />
             )}
-            <DiagButton label="Не ограничивать в фоне" onPress={unrestrictBattery} />
+            <DiagButton label="Разрешить работу в фоне" onPress={unrestrictBattery} />
           </View>
         </View>
       </CheckRow>

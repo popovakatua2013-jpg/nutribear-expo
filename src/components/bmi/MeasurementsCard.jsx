@@ -90,12 +90,16 @@ const parseNum = (v) => Number(String(v).trim().replace(',', '.'))
 const shortDay = (iso) =>
   new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
 
-// Тон дельты: талия/живот — минус это прогресс (good темы), плюс — bad;
-// остальные замеры и «нет изменений» — нейтральный dim темы
-// (правка Кати 25.11 «вкладка тело не соответствует темам»: раньше
-// были жёсткие зелёный/красный/серый из старой тёмной палитры)
-function deltaTone(m, d, themeColors) {
-  if (d == null || d === 0 || !m.slimGood) return themeColors.dim
+// Тон дельты (просьба Кати 08.12: «цифры на минус горит половину серым,
+// если есть динамика в сторону пользователя — пусть горит вся одним
+// цветом»): минус — динамика в нужную сторону (good темы), плюс — bad;
+// вся пилюля (стрелка, знак и цифры) красится ОДНИМ цветом. Раньше
+// «похудательные» талия/живот красились, а грудь/бёдра/свои оставались
+// серыми — одинаковый минус выглядел наполовину серым
+// (правка Кати 25.11 «вкладка тело не соответствует темам» сохранена:
+// цвета — good/bad/dim темы, без жёсткой палитры)
+function deltaTone(d, themeColors) {
+  if (d == null || d === 0) return themeColors.dim
   return d < 0 ? themeColors.good : themeColors.bad
 }
 
@@ -135,7 +139,7 @@ export function MeasurementsCard() {
         const last = list[0] || null
         const prev = list[1] || null
         const d = last && prev ? Math.round((last.cm - prev.cm) * 10) / 10 : null
-        const tone = deltaTone(m, d, themeColors)
+        const tone = deltaTone(d, themeColors)
         return {
           key: m.key,
           label: m.label,

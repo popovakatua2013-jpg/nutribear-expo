@@ -51,7 +51,9 @@ export function readdRow(addEntry, mealId, row, dayOff = 0) {
     {
       food: foodFromRow(row),
       grams: row.grams > 0 ? row.grams : 0,
-      kcal: Math.max(1, Math.round(row.kcal || 0)),
+      // Ноль НЕ превращаем в 1 (аудит 08.12): повтор воды/колы-ноль
+      // возвращался «1 ккал», хотя запись была нулевой
+      kcal: Math.round(row.kcal || 0),
       desc: row.desc,
       note: row.note,
       pieceGrams: row.pieceGrams,

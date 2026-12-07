@@ -502,10 +502,10 @@ export function WeightCard() {
           <View>
             <View className="flex-row items-center gap-1">
               {!fewData && periodDelta < 0 && (
-                <TrendingDown size={14} color={toneColor === themeColors.good ? themeColors.good : themeColors.bad} />
+                <TrendingDown size={14} color={toneColor} />
               )}
               {!fewData && periodDelta > 0 && (
-                <TrendingUp size={14} color={toneColor === themeColors.good ? themeColors.good : themeColors.bad} />
+                <TrendingUp size={14} color={toneColor} />
               )}
               <Text
                 numberOfLines={1}
@@ -648,7 +648,15 @@ export function WeightCard() {
                   backgroundColor: toneColor,
                 }}
               />
-              <Text maxFontSizeMultiplier={1.2} className="font-semibold text-[15px] text-bear-sub">
+              {/* Вся строка одним цветом тона (просьба Кати 08.12:
+                  «цифры на минус горит половину серым — пусть горит вся
+                  одним цветом»): раньше текст всегда был серым, цветная
+                  была только точка-индикатор */}
+              <Text
+                maxFontSizeMultiplier={1.2}
+                className="font-semibold text-[15px]"
+                style={{ color: toneColor }}
+              >
                 {`Изменение: ${
                   fewData
                     ? '—'

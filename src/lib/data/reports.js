@@ -63,10 +63,29 @@ export function formatLiters(ml) {
 
 // ===== Дисциплина, теплокарта, рекорды, нутриенты периода =====
 
+// День «выполнен» — СТРОГИЙ зачёт (просьба Кати 08.12: «сделать строгое
+// заполнение — сейчас если есть любая запись, это не правильно. Сделай
+// выполнено/не выполнено на сколько процентов»): день выполнен, когда
+// достигнуты ВСЕ применимые цели — шаги ≥ цели, вода ≥ цели, калории
+// в пределах цели (и записаны), сожжённые ≥ цели. Цель 0 — не применима
+// и зачёт не мешает; записей нет — день не выполнен. Калории считаются
+// достигнутыми, когда еда записана и не выше цели — пустой день не
+// «автоматически молодец», а честно не считается.
+export function dayGoalsMet(row, goals, kcalGoal = null) {
+  if (!row || !dayHasRecords(row)) return false
+  const g = goals || {}
+  if (g.steps > 0 && !(row.steps >= g.steps)) return false
+  if (g.waterMl > 0 && !(row.waterMl >= g.waterMl)) return false
+  if (g.kcal > 0 && !(row.kcal > 0 && row.kcal <= (kcalGoal != null ? kcalGoal : g.kcal))) return false
+  if (g.burnKcal > 0 && !(row.burned >= g.burnKcal)) return false
+  return true
+}
+
 // Дисциплина периода: сколько дней дневник вели (есть любая запись —
-// шаги, еда, вода, тренировка, сон) и сколько дней дневная цель достигнута.
-// Калории считаются достигнутыми, когда еда записана и не выше цели —
-// пустой день не «автоматически молодец», а честно не считается.
+// шаги, еда, вода, тренировка, сон) и сколько дней выполнено СТРОГО
+// (все применимые цели достигнуты — dayGoalsMet). recorded остаётся
+// «заполнено» (для блоков, где важна сама ведённость дневника), done —
+// «выполнено»: чип карточки дисциплины и календарь считают его.
 // Сожжённые — от цели burnKcal (отзыв Кати: в карточке «Сожжено»
 // футер с целью был пуст — цели не считались вовсе)
 export function discipline(rows, goals, kcalGoalFor = null) {
@@ -84,7 +103,9 @@ export function discipline(rows, goals, kcalGoalFor = null) {
     kcal: g.kcal > 0 ? rows.filter((r) => r.kcal > 0 && r.kcal <= kcalGoalOf(r)).length : 0,
     burned: g.burnKcal > 0 ? rows.filter((r) => r.burned >= g.burnKcal).length : 0,
   }
-  return { days, recorded, met }
+  // Строгий зачёт: все применимые цели дня достигнуты (просьба Кати 08.12)
+  const done = rows.filter((r) => dayGoalsMet(r, g, kcalGoalOf(r))).length
+  return { days, recorded, done, met }
 }
 
 // Сколько дней пользователь ведёт дневник: от ПЕРВОЙ записи в истории
@@ -133,17 +154,24 @@ export function dayLevel(key, value, goal) {
 // хватает сводки календаря — как в стандартных приложениях: день
 // успешный заполняется, нет — что день пропущен») =====
 
-// Клетка календаря из строки дневной истории. Правила — те же, что у
-// счётчика «дней с записями» в discipline(): день велся, когда есть
-// ЛЮБАЯ запись (шаги, еда, вода, тренировка, сон). todayKey — ключ
-// сегодняшнего дня: клетка обводится рамкой, как в трекерах привычек.
-export function disciplineCells(rows, todayKey = '') {
-  return (rows || []).map((r) => ({
-    key: r.key,
-    d: parseInt(String(r.key || '').slice(8, 10), 10) || null,
-    logged: Boolean(r.steps || r.kcal || r.waterMl || r.burned || r.sleepMin),
-    today: r.key === todayKey,
-  }))
+// Клетка календаря из строки дневной истории. logged — день ВЁЛСЯ (есть
+// ЛЮБАЯ запись: шаги, еда, вода, тренировка, сон), done — день ВЫПОЛНЕН
+// строго (все применимые цели достигнуты — dayGoalsMet; просьба Кати
+// 08.12: «сделай выполнено/не выполнено на сколько процентов»). goals
+// можно не передавать — тогда done повторяет logged (целей нет — любой
+// день с записями зачётен). todayKey — ключ сегодняшнего дня: клетка
+// обводится рамкой, как в трекерах привычек.
+export function disciplineCells(rows, todayKey = '', goals = null) {
+  return (rows || []).map((r) => {
+    const logged = Boolean(r.steps || r.kcal || r.waterMl || r.burned || r.sleepMin)
+    return {
+      key: r.key,
+      d: parseInt(String(r.key || '').slice(8, 10), 10) || null,
+      logged,
+      done: logged && dayGoalsMet(r, goals),
+      today: r.key === todayKey,
+    }
+  })
 }
 
 // Клеток в ряду календаря: 7 дней — одна строка (под ней буквы дней

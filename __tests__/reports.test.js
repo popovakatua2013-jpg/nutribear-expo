@@ -19,6 +19,7 @@ const {
   nutrientsByDay,
   nutrientTotals,
   dayHasRecords,
+  dayGoalsMet,
   diaryAgeDays,
   periodLocked,
 } = require('@/lib/data/reports')
@@ -84,8 +85,33 @@ describe('discipline', () => {
     expect(d).toEqual({
       days: 0,
       recorded: 0,
+      done: 0,
       met: { steps: 0, waterMl: 0, kcal: 0, burned: 0 },
     })
+  })
+
+  test('СТРОГИЙ зачёт (просьба Кати 08.12): день выполнен, только когда ВСЕ применимые цели достигнуты', () => {
+    const rows = [
+      row({ steps: 8000, kcal: 1800, waterMl: 2200, burned: 350 }), // всё в норме
+      row({ steps: 8000, kcal: 1800, waterMl: 500, burned: 350 }), // только вода не добрана
+      row({ steps: 8000, kcal: 2100, waterMl: 2200, burned: 350 }), // перебор калорий
+      row({ steps: 8000, kcal: 1800, waterMl: 2200 }), // тренировки не хватает
+      row({ steps: 0, kcal: 0, waterMl: 0, burned: 0 }), // день без записей
+    ]
+    const d = discipline(rows, GOALS)
+    expect(d.recorded).toBe(4) // заполнено — 4
+    expect(d.done).toBe(1) // выполнено СТРОГО — 1 (все цели)
+    // Цели нет (0) — не мешает зачёту: день с любыми записями выполнен
+    const d2 = discipline(rows, { ...GOALS, burnKcal: 0 })
+    expect(d2.done).toBe(2) // дни 1 и 4 (без требования тренировок; день 3 — перебор калорий)
+    // Целей нет вовсе — любой день с записями зачётен (как раньше)
+    const d3 = discipline(rows, {})
+    expect(d3.done).toBe(4)
+    // dayGoalsMet: пустой день и null — не выполнены
+    expect(dayGoalsMet(rows[4], GOALS)).toBe(false)
+    expect(dayGoalsMet(null, GOALS)).toBe(false)
+    // Процент для чипа: 1 из 5 → 20%
+    expect(Math.round((d.done / d.days) * 100)).toBe(20)
   })
 })
 

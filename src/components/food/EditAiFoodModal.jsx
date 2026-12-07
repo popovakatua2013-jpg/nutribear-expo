@@ -94,8 +94,10 @@ export function EditAiFoodModal({ open, onClose, item, grams, onApply }) {
 
   if (!item) return null
 
-  // Пустое поле = оставляем прежнее значение; всё клампится в разумные пределы
-  const kcalN = parseNum(kcal, item.kcal100 ?? 100, 1, 2000)
+  // Пустое поле = оставляем прежнее значение; всё клампится в разумные пределы.
+  // Минимум 0 (аудит 08.12): нулевые позиции (вода, кола-ноль) при правке
+  // не превращались в 1 ккал — Math.max(1, …) молча поднимал ноль
+  const kcalN = parseNum(kcal, item.kcal100 ?? 100, 0, 2000)
   const bjuN = {
     p: parseNum(p, item.p ?? 0, 0, 100),
     f: parseNum(f, item.f ?? 0, 0, 100),
@@ -106,15 +108,20 @@ export function EditAiFoodModal({ open, onClose, item, grams, onApply }) {
   const sugN = parseNum(sug, item.sug ?? 0, 0, 100)
   const gramsN = Math.max(1, Math.min(2000, Math.round(Number(grams) || 100)))
   const portionG = overrideGrams ?? gramsN
-  const previewKcal = Math.max(1, Math.round((kcalN * portionG) / 100))
+  // Нулевая калорийность остаётся нулевой (аудит 08.12)
+  const previewKcal = Math.round((kcalN * portionG) / 100)
   const previewBju = bjuForPortion(bjuN, portionG)
 
-  // История дневника: если такое блюдо уже ели — берём его КБЖУ (пересчёт на 100 г)
+  // История дневника: если такое блюдо уже ели — берём его КБЖУ (пересчёт на 100 г).
+  // Записи «только калории» (веса нет) пропускаем (аудит 08.12): их
+  // kcal за «порцию» нельзя честно пересчитать на 100 г — чип
+  // подставлял выдуманную калорийность
   function findInHistory(query) {
     const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е').trim()
     const hit = (useFoodStore.getState().history || []).find((h) => norm(h.name) === norm(query))
     if (!hit) return null
-    const g = Math.max(1, Number(hit.grams) || 100)
+    const g = Number(hit.grams) > 0 ? Number(hit.grams) : null
+    if (!g) return null
     const per100 = (v) => Math.round(((Number(v) || 0) * 100) / g * 10) / 10
     return {
       kcal100: per100(hit.kcal),

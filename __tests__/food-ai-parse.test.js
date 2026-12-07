@@ -237,14 +237,14 @@ describe('голосовой разбор фразы: все продукты, �
     expect(estimateItemKcal(res.items[0])).toBe(220) // 88 × 250/100
   })
 
-  test('штуки без посуды и граммов — по весу штуки', async () => {
+  test('штуки без посуды и граммов — по весу штуки (единый источник с UI — pieces.js)', async () => {
     const res = await recognizeVoiceText('сырники 3 штуки')
     expect(res.items).toHaveLength(1)
-    expect(res.items[0].grams).toBe(180) // 3 × 60
+    expect(res.items[0].grams).toBe(195) // 3 × 65 (pieces.js — те же, что у кнопок «шт»)
   })
 
-  test('estimateItemKcal: без веса или без калорий — null', () => {
-    expect(estimateItemKcal({ kcal100: 50 })).toBeNull()
+  test('estimateItemKcal: без калорий — null; без веса — типовая порция 100 г (как у «Добавить всё»)', () => {
+    expect(estimateItemKcal({ kcal100: 50 })).toBe(50) // 100 г фолбэк — карточка и запись сходятся
     expect(estimateItemKcal({ kcal100: 0, grams: 200 })).toBeNull()
     expect(estimateItemKcal(null)).toBeNull()
   })
@@ -269,8 +269,8 @@ describe('голос без запятых: несколько продукто�
       'Помидор',
       'Огурец',
     ])
-    // 2 яйца = 165 г; огурец поштучно = 120 г
-    expect(res.items.map((i) => i.grams)).toEqual([200, 165, 200, 120])
+    // 2 яйца = 165 г; огурец поштучно = 110 г (pieces.js — единый вес с кнопками «шт»)
+    expect(res.items.map((i) => i.grams)).toEqual([200, 165, 200, 110])
   })
 
   test('«шт» вместо «штуки» тоже считается', async () => {
@@ -323,7 +323,7 @@ describe('голос без запятых: несколько продукто�
       ['Куриная грудка отварная', 200],
       ['Яйцо варёное', 165],
       ['Помидор', 200],
-      ['Огурец', 120],
+      ['Огурец', 110],
     ])
   })
 })

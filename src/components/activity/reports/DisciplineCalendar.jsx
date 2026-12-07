@@ -1,18 +1,18 @@
-// Календарь дисциплины — просит Катя 07.12: «в дисциплине не хватает
-// сводки календаря… если день успешный заполняется, если нет — что
-// день пропущен» + правка того же дня: «если выполнено — маленькая
-// белая галочка, если нет — прочерк белый» (как в стандартных
-// трекерах привычек). Клетка = один день периода: заполненная акцентом
-// темы с белой галочкой, если в день была любая запись (шаги, еда,
-// вода, тренировка, сон — те же правила, что у счётчика «дней с
-// записями»), пропущенный — бледный bad-фон с БЕЛЫМ прочерком.
+// Календарь дисциплины — СТРОГИЙ зачёт (просьба Кати 08.12: «сделать
+// строгое заполнение… выполнено/не выполнено на сколько процентов» —
+// раньше галочкой отмечался день с ЛЮБОЙ записью). Клетка = один день
+// периода, три состояния:
+//   • день ВЫПОЛНЕН (done — все применимые цели достигнуты: шаги, вода,
+//     калории в пределах нормы, сожжённые — формула dayGoalsMet в
+//     reports.js, та же, что у чипа «выполнено X/Y · Z%») — заполненная
+//     акцентом клетки с белой галочкой;
+//   • записи были, но цели не достигнуты (logged без done) — бледная
+//     клетка акцента с БЕЛЫМ прочерком;
+//   • день пропущен (записей нет) — бледный bad-фон с белым прочерком.
 // Сегодняшний день обведён рамкой. Разметка: 7 дней — одна строка с
-// буквами дней недели над клетками, 30 — по 6 в ряду, 90 — по 10
-// (клетка ≈30dp — влезает на узкий экран 361dp).
+// буквами дней недели над клетками, 30 — по 6 в ряду, 90 — по 10.
 // Тап по клетке — сводка дня (предложение Кати 07.12): открывается
-// готовое окно DayDetailsModal — вес, калории, шаги, вода, тренировки,
-// сон; данные дня окно берёт из истории само. Пустой день тоже
-// открывается — окно честно говорит «записей нет»
+// готовое окно DayDetailsModal. Пустой день тоже открывается
 
 import { Pressable, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
@@ -20,11 +20,11 @@ import { calendarCols, disciplineCells, weekdayLetterRu } from '@/lib/data/repor
 import { useThemeColors } from '@/lib/use-theme'
 import { withAlpha } from '@/lib/themes'
 
-export function DisciplineCalendar({ rows, onPickDay }) {
+export function DisciplineCalendar({ rows, goals, onPickDay }) {
   const themeColors = useThemeColors()
   // Последняя строка истории — сегодня (контракт history()): её ключ
   // обводит клетку рамкой «сегодня»
-  const cells = disciplineCells(rows, rows?.[rows.length - 1]?.key || '')
+  const cells = disciplineCells(rows, rows?.[rows.length - 1]?.key || '', goals)
   const cols = calendarCols(cells.length)
   const showWeekdays = cells.length > 0 && cells.length <= 7
 
@@ -53,7 +53,10 @@ export function DisciplineCalendar({ rows, onPickDay }) {
       {grid.map((row, ri) => (
         <View key={ri} className="mb-[4px] flex-row gap-[4px]">
           {row.map((c) => {
-            const style = c.logged
+            // Три состояния клетки (строгий зачёт 08.12): выполнен —
+            // акцент + галочка; записи были без целей — бледный акцент
+            // + прочерк; пропущен — бледный bad + прочерк
+            const style = c.done
               ? {
                   backgroundColor: c.today ? themeColors.accentBright : themeColors.accent,
                   borderWidth: 1.5,
@@ -61,11 +64,22 @@ export function DisciplineCalendar({ rows, onPickDay }) {
                     ? withAlpha(themeColors.accentOn, 0.6)
                     : 'transparent',
                 }
-              : {
-                  backgroundColor: withAlpha(themeColors.bad, 0.1),
-                  borderWidth: 1.5,
-                  borderColor: withAlpha(themeColors.bad, c.today ? 0.8 : 0.4),
-                }
+              : c.logged
+                ? {
+                    backgroundColor: withAlpha(themeColors.accent, 0.18),
+                    borderWidth: 1.5,
+                    borderColor: withAlpha(themeColors.accent, c.today ? 0.7 : 0.35),
+                  }
+                : {
+                    backgroundColor: withAlpha(themeColors.bad, 0.1),
+                    borderWidth: 1.5,
+                    borderColor: withAlpha(themeColors.bad, c.today ? 0.8 : 0.4),
+                  }
+            const stateLabel = c.done
+              ? 'день выполнен'
+              : c.logged
+                ? 'записи есть, цели не выполнены'
+                : 'день пропущен'
             return (
               <Pressable
                 key={c.key}
@@ -75,13 +89,13 @@ export function DisciplineCalendar({ rows, onPickDay }) {
                 disabled={!onPickDay}
                 hitSlop={3}
                 accessibilityRole="button"
-                accessibilityLabel={`${c.d} числа: ${c.logged ? 'день с записями' : 'день пропущен'}${c.today ? ', сегодня' : ''} — открыть сводку дня`}
+                accessibilityLabel={`${c.d} числа: ${stateLabel}${c.today ? ', сегодня' : ''} — открыть сводку дня`}
                 className="min-w-0 flex-1 items-center justify-center rounded-[9px] active:opacity-60"
                 style={[{ aspectRatio: 1 }, style]}
               >
-                {/* Белая галочка — день с записями; белый прочерк —
-                    пропущен (просьба Кати 07.12) */}
-                {c.logged ? (
+                {/* Белая галочка — день выполнен (цели достигнуты);
+                    белый прочерк — вёлся без целей или пропущен */}
+                {c.done ? (
                   <Check size={13} color="#FFFFFF" strokeWidth={3.2} />
                 ) : (
                   <View
@@ -102,10 +116,9 @@ export function DisciplineCalendar({ rows, onPickDay }) {
         </View>
       ))}
 
-      {/* Легенда отметок: короткая строка под сеткой + как открыть сводку */}
+      {/* Легенда отметок: три состояния + как открыть сводку */}
       <Text className="mt-1 px-1 font-sans text-[10.5px] leading-snug text-bear-sub">
-        Галочка — день с записями, прочерк — день пропущен; рамка — сегодня.
-        Тап по клетке — сводка дня
+        Галочка — день выполнен (цели достигнуты), бледная клетка — записи были без целей, прочерк — день пропущен; рамка — сегодня. Тап по клетке — сводка дня
       </Text>
     </View>
   )

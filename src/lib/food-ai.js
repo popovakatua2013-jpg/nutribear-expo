@@ -20,6 +20,7 @@ import { ImageManipulator, SaveFormat, manipulateAsync } from 'expo-image-manipu
 import { AI_CONFIG } from './ai-config'
 import { buildMultipartBody, decodeBase64ToBytes } from './multipart'
 import { FOODS } from './data/foods'
+import { piecesFor } from './data/pieces'
 
 const TIMEOUT_MS = 45000
 
@@ -343,29 +344,24 @@ const GRAMS_RE = /(\d{1,4})\s*(граммов|грамма|грамм|милли
 // (отзыв Кати 23.11: «варёное яйцо 3 шт»)
 const PIECES_RE = /(\d{1,2})\s*(штук[а-я]*|шт|кусочк[а-я]*|кусок|куска|куски|ломтик[а-я]*|плитк[а-я]*)(?![а-я])/
 
-// Вес одной штуки, г — для перевода «2 штуки» в граммы. Только ходовые
-// позиции, где штука стабильна; у остальных блюд штука неопределённа
+// Вес одной штуки, г — для перевода «2 штуки» в граммы. ЕДИНЫЙ источник
+// с UI — pieces.js (просьба Кати 08.12 «проверь, как считаются
+// калории»: раньше голос считал яблоко 180 г, а кнопки «1 шт» на экране
+// порции — 150 г; одна и та же «1 штука» давала разные ккал). Здесь
+// остаются только позиции, которых в pieces.js нет (шаблоны имени там
+// их осознанно не ловят). Ищется через piecesFor({ name }) — те же
+// правила, что у кнопок «шт»
 const PIECE_GRAMS = {
-  'Яйцо варёное': 55,
-  'Сосиски': 50,
-  'Пельмени варёные': 15,
-  'Блинчики': 90,
-  'Бутерброд с сыром': 100,
-  'Котлета мясная': 120,
-  'Котлета куриная': 120,
-  'Сырники': 60,
-  'Сыр твёрдый': 30,
-  'Хлеб белый': 30,
-  'Хлеб чёрный': 30,
-  'Банан': 120,
-  'Яблоко': 180,
-  'Апельсин': 200,
-  'Мандарин': 70,
-  'Груша': 180,
-  'Мороженое': 100,
-  // Овощи поштучно: средний помидор/огурец ≈ 120 г («огурец 1 штука»)
-  'Помидор': 120,
-  'Огурец': 120,
+  'Блинчики': 90, // pieces.js осознанно нулит «блин» (блинчик разваливается) — для голоса оставляем средний блинчик
+  'Сыр твёрдый': 30, // кусок/ломтик сыра
+  'Мороженое': 100, // стаканчик; эскимо в pieces.js — 70
+}
+
+// Граммы одной штуки по названию (те же правила, что у UI-кнопок «шт»,
+// fallback — остаточный PIECE_GRAMS; null — штука неопределённа)
+function pieceGramsFor(name) {
+  const p = piecesFor({ name: String(name || '') })
+  return p ? p.grams : (PIECE_GRAMS[name] || null)
 }
 
 // Объёмная посуда во фразе: «кружка кофе», «большая кружка», «тарелка супа»
@@ -401,13 +397,21 @@ function parsePhraseSegment(text0) {
   if (!dish && !food) return null
   const src = dish || food
 
-  // Вес порции: явные граммы → штуки × вес штуки → посуда (кружка/тарелка) →
-  // обычная порция блюда. null остаётся только если не распознано ничего
+  // Вес порции: явные граммы → штуки/плитки → посуда (кружка/тарелка) →
+  // обычная порция блюда. null остаётся только если не распознано ничего.
+  // «Плитка» — 100 г (шоколад): дольковый вес pieces.js не подходит,
+  // единица другая (аудит 08.12: «2 плитки» считалось как 2 дольки)
   let grams = null
   if (gm) grams = Math.max(1, Math.min(2000, parseInt(gm[1], 10)))
-  else if (pm && PIECE_GRAMS[src.n || src.name]) {
-    grams = Math.max(1, Math.min(2000, parseInt(pm[1], 10) * PIECE_GRAMS[src.n || src.name]))
-  } else grams = volumeFromSegment(seg)
+  else if (pm) {
+    const n = parseInt(pm[1], 10)
+    if (/^плитк/.test(pm[2])) grams = Math.max(1, Math.min(2000, n * 100))
+    else {
+      const pg = pieceGramsFor(src.n || src.name)
+      if (pg) grams = Math.max(1, Math.min(2000, n * pg))
+    }
+  }
+  if (grams == null) grams = volumeFromSegment(seg)
 
   const item = {
     // У блюд поля n/e, у продуктов базы — name/emoji (foods.js)
@@ -635,7 +639,7 @@ function parseSegmentMulti(text0) {
 
   const matched = []
   const usedSep = new Set() // индексы блоков-разделителей, уже отданных продукту
-  const pieceGramsOf = (p) => PIECE_GRAMS[p.src.n || p.src.name] || null
+  const pieceGramsOf = (p) => pieceGramsFor(p.src.n || p.src.name)
 
   // dir: 'forward' — разделитель ПЕРЕД погоном (его берёт первый продукт
   // этого погона); 'backward' — разделитель ПОСЛЕ погона (берёт последний
@@ -657,8 +661,11 @@ function parseSegmentMulti(text0) {
     const pg = pieceGramsOf(target)
     let grams = null
     if (afterNum && SEG_UNIT_WORDS.has(afterNum)) grams = num
-    else if (afterNum && SEG_PIECE_WORDS.test(afterNum) && pg) grams = num * pg
-    else if (!afterNum && sep.length === 1) {
+    else if (afterNum && SEG_PIECE_WORDS.test(afterNum)) {
+      // «Плитка» — 100 г (аудит 08.12): дольковый вес pieces.js не подходит
+      if (/^плитк/.test(afterNum)) grams = num * 100
+      else if (pg) grams = num * pg
+    } else if (!afterNum && sep.length === 1) {
       // голое число: рядом со штучным продуктом — штуки, иначе только
       // «взрослые» числа (≥20) считаем граммами («грудка 100»), мелкие
       // — проценты из транскрипта, не вес
@@ -1494,9 +1501,12 @@ function normalizeItem(it) {
 }
 
 // Итоговый калораж элемента: калорийность на 100 г × вес порции.
-// null — вес неизвестен (нельзя показать честную цифру)
+// Без распознанного веса — типовая порция 100 г, та же, что записывает
+// «Добавить всё» в голосовом разборе (аудит 08.12: карточка писала
+// «вес уточните», а запись молча уходила в дневник со 100 г — цифры
+// расходились). null — только когда вес и калорийность неизвестны
 export function estimateItemKcal(item) {
-  const g = Math.round(Number(item?.grams ?? item?.defaultGrams) || 0)
+  const g = Math.round(Number(item?.grams ?? item?.defaultGrams ?? 100) || 0)
   const k = Number(item?.kcal100) || 0
   if (g <= 0 || k <= 0) return null
   return Math.round((k * g) / 100)

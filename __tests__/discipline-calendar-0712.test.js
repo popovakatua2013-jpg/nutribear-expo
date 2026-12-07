@@ -86,16 +86,18 @@ describe('календарь дисциплины: аудит компонент
   const calendar = read('src/components/activity/reports/DisciplineCalendar.jsx')
   const card = read('src/components/activity/reports/DisciplineCard.jsx')
 
-  test('календарь подключён в карточку «Дисциплина» под полосой', () => {
+  test('календарь подключён в карточку «Дисциплина» под полосой (с целями для строгого зачёта)', () => {
     expect(card).toContain("import { DisciplineCalendar } from './DisciplineCalendar'")
     // Тап по клетке — сводка дня (предложение Кати 07.12): карточка
-    // передаёт в календарь обработчик onPickDay
-    expect(card).toContain('<DisciplineCalendar rows={rows} onPickDay={setDayKey} />')
+    // передаёт в календарь обработчик onPickDay; цели — для строгого
+    // зачёта (одна формула с чипом «выполнено X/Y · Z%», 08.12)
+    expect(card).toContain('<DisciplineCalendar rows={rows} goals={goals} onPickDay={setDayKey} />')
   })
 
   test('тап по клетке открывает сводку дня (DayDetailsModal)', () => {
-    // Календарь — клетки-кнопки с колбэком дня
-    expect(calendar).toContain('export function DisciplineCalendar({ rows, onPickDay })')
+    // Календарь — клетки-кнопки с колбэком дня; цели — пропс для done
+    expect(calendar).toContain('export function DisciplineCalendar({ rows, goals, onPickDay })')
+    expect(calendar).toContain('disciplineCells(rows, rows?.[rows.length - 1]?.key || \'\', goals)')
     expect(calendar).toContain('onPress={onPickDay ? () => onPickDay(c.key) : undefined}')
     expect(calendar).toContain('— открыть сводку дня')
     // Карточка держит окно сводки на тех же данных, что окно истории:
@@ -115,15 +117,19 @@ describe('календарь дисциплины: аудит компонент
     expect(calendar).toContain('withAlpha(themeColors.bad, c.today ? 0.8 : 0.4)')
   })
 
-  test('отметки по просьбе Кати 07.12: белая галочка / белый прочерк', () => {
+  test('отметки по строгому зачёту (08.12): галочка — выполнен, прочерк — нет; заполненный без целей — бледный акцент', () => {
     // Выполненный день — маленькая БЕЛАЯ галочка (иконка Check)
     expect(calendar).toContain("from 'lucide-react-native'")
     expect(calendar).toContain('<Check size={13} color="#FFFFFF" strokeWidth={3.2} />')
     // Пропущенный — БЕЛЫЙ прочерк (полоска), а не цветной текст
     expect(calendar).toContain("backgroundColor: 'rgba(255,255,255,0.92)'")
+    // Три состояния: done → акцент, logged без done → бледный акцент,
+    // пустой → бледный bad
+    expect(calendar).toContain('c.done ?')
+    expect(calendar).toContain('withAlpha(themeColors.accent, 0.18)')
+    expect(calendar).toContain('withAlpha(themeColors.bad, 0.1)')
     // Старые отметки «число дня» и «×» убраны
     expect(calendar).not.toContain("c.logged ? c.d : '×'")
-    expect(calendar).not.toContain("themeColors.bad }\n    >\n                  {c.logged ? c.d")
     expect(calendar.match(/c\.logged \? c\.d/)).toBeNull()
   })
 
@@ -139,11 +145,13 @@ describe('календарь дисциплины: аудит компонент
     expect(calendar).toContain('weekdayLetterRu(c.key)')
   })
 
-  test('легенда объясняет отметки, у клеток есть a11y-подписи', () => {
-    expect(calendar).toContain('день с записями')
+  test('легенда объясняет строгий зачёт, у клеток есть a11y-подписи', () => {
+    // Три состояния в подписях (просьба Кати 08.12)
+    expect(calendar).toContain('день выполнен')
+    expect(calendar).toContain('записи есть, цели не выполнены')
     expect(calendar).toContain('день пропущен')
-    // Легенда — про галочку и прочерк (новые отметки) + как открыть сводку
-    expect(calendar).toContain('Галочка — день с записями, прочерк — день пропущен; рамка — сегодня')
+    // Легенда — про галочку/бледную клетку/прочерк + как открыть сводку
+    expect(calendar).toContain('Галочка — день выполнен (цели достигнуты)')
     expect(calendar).toContain('Тап по клетке — сводка дня')
     expect(calendar).toContain("accessibilityLabel={`${c.d} числа:")
     expect(calendar).toContain('accessibilityLabel="Календарь дисциплины"')

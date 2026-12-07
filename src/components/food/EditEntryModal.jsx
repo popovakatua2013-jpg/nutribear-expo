@@ -101,8 +101,11 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
   function save() {
     const next = {
       name: name.trim() || entry.name,
-      grams: gramsN,
-      kcal: parseNum(kcal, entry.kcal, 1, 9999),
+      // «Только калории» (grams: 0, MealPlanCard): вес не выдумываем —
+      // пересчитывать не от чего, а раньше при сохранении запись
+      // молча становилась «1 г» с прежними ккал (аудит 08.12)
+      grams: entry.grams > 0 ? gramsN : 0,
+      kcal: parseNum(kcal, entry.kcal, 0, 9999),
       p: parseNum(p, entry.p || 0, 0, 999),
       f: parseNum(f, entry.f || 0, 0, 999),
       c: parseNum(c, entry.c || 0, 0, 999),

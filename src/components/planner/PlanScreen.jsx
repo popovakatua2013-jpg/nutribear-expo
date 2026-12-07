@@ -1034,9 +1034,11 @@ export function PlanScreen({ onOpenFasting }) {
         </NeonCard>
       </Pressable>
 
-      {/* «Добавить рецепт» — компактный блок под каруселью: окно своих
-          рецептов — создание, список, правка; «Записать» рецепта
-          открывает окно добавления еды (экран порции) */}
+      {/* «Добавить рецепт» — заметный блок под каруселью (просьба Кати
+          08.12: «сделать крупнее блок» — прежний компактный формат
+          26.11 терялся внизу экрана): плитка-иконка 44, название 16.5,
+          паддинг 16. Окно своих рецептов — создание, список, правка;
+          «Записать» рецепта открывает окно добавления еды (экран порции) */}
       <Pressable
         onPress={() => setRecipesOpen(true)}
         accessibilityRole="button"
@@ -1044,7 +1046,7 @@ export function PlanScreen({ onOpenFasting }) {
       >
         <NeonCard radius={20} style={styles.recipeCard} innerStyle={styles.recipeInner}>
           <View style={styles.recipeTile}>
-            <ChefHat size={17} color={P.accentText} />
+            <ChefHat size={22} color={P.accentText} />
           </View>
           <View style={styles.recipeTexts}>
             <Text
@@ -1057,7 +1059,7 @@ export function PlanScreen({ onOpenFasting }) {
             </Text>
             <Text style={styles.recipeSub} numberOfLines={1}>Свой рецепт · мои рецепты</Text>
           </View>
-          <ChevronRight size={15} color={P.text3} />
+          <ChevronRight size={18} color={P.text3} />
         </NeonCard>
       </Pressable>
 
@@ -1439,29 +1441,29 @@ const makeStyles = (P) => ({
     lineHeight: 17,
   },
 
-  // «Добавить рецепт» — компактная строка-кнопка под каруселью:
-  // иконка слева, тексты в столбик, шеврон справа; высота по контенту
-  // (просьба Кати 26.11: «добавить рецепт сжато» — растягивать нельзя).
-  // marginTop 16 — единый отступ между блоками (правка Кати 27.11:
-  // «между блоками нет отступов — сделать отступ»; было 10)
+  // «Добавить рецепт» — заметная строка-кнопка под каруселью: плитка
+  // 44, название 16.5, паддинг 16 (просьба Кати 08.12: «сделать крупнее
+  // блок» — прежний сжатый формат 26.11 терялся; растягивать по высоте
+  // всё равно не нужно — блок остался одной строкой). marginTop 16 —
+  // единый отступ между блоками (правка Кати 27.11: было 10)
   recipeCard: {
     marginTop: 16,
   },
   recipeInner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 12,
+    gap: 12,
+    padding: 16,
   },
   recipeTexts: { flex: 1, minWidth: 0 },
   recipeTile: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     backgroundColor: P.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  recipeName: { fontSize: 13.5, fontWeight: '800', fontFamily: F[800], color: P.text },
-  recipeSub: { fontSize: 11, fontWeight: '400', fontFamily: F[400], color: P.text3, marginTop: 1 },
+  recipeName: { fontSize: 16.5, fontWeight: '800', fontFamily: F[800], color: P.text },
+  recipeSub: { fontSize: 12.5, fontWeight: '400', fontFamily: F[400], color: P.text3, marginTop: 2 },
 })

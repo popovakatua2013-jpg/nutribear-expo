@@ -838,6 +838,31 @@ async function chainWorkoutNext() {
   await scheduleWorkout(reminder)
 }
 
+// Тренировка ЗАПИСАНА — пинок «пора тренироваться» снимается с очереди
+// ОС СРАЗУ (просьба Кати 08.12: «если добавлена тренировка — не нужно
+// напоминание»): раньше запись убирала пуш только в живом приложении
+// (обработчик молчал по условию), а пока приложение убито, пуш
+// выстреливал из системной очереди. Тренировка УДАЛЕНА — пуш
+// возвращается. Ждём 1,5 с (как у приёмов): серия правок не заспамит
+// планировщик
+async function rescheduleWorkoutPoke() {
+  if (Platform.OS === 'web' || !Notifications) return
+  try {
+    await Notifications.cancelScheduledNotificationAsync('workout-daily')
+  } catch {}
+  const reminder = useActivityStore.getState().reminder
+  if (reminder?.exercise?.enabled) await scheduleWorkout(reminder)
+}
+
+let workoutTimer = null
+function queueRescheduleWorkout() {
+  if (workoutTimer) return
+  workoutTimer = setTimeout(() => {
+    workoutTimer = null
+    rescheduleWorkoutPoke()
+  }, 1500)
+}
+
 // Сон: ежедневно в выбранное время (по умолчанию 22:30). Проверки
 // «уже записан?» нет — будущую ночь нельзя записать заранее, пинок
 // всегда уместен. Тап открывает окно «Записать сон» (navEvents)
@@ -1044,6 +1069,17 @@ export function startReminderAgent() {
     maybePraiseNow(s, prev)
   })
 
+  // Тренировка записана/удалена — пинок «пора тренироваться» снимается
+  // с очереди или возвращается СРАЗУ (просьба Кати 08.12: «если добавлена
+  // тренировка — напоминание не нужно»): раньше в убитом приложении
+  // пуш выстреливал, хотя занятие уже записано (debounce 1,5 с)
+  const exUnsub = useExerciseStore.subscribe((s, prev) => {
+    const today = dayKeyOf()
+    const n = ((s && s.logs) || {})[today]?.length || 0
+    const p = ((prev && prev.logs) || {})[today]?.length || 0
+    if (n !== p) queueRescheduleWorkout()
+  })
+
   // Сменилось имя или пол в профиле — пинки перетекстовываются
   // («Катя, куда пропала?» ↔ «Куда пропал?» / без имени)
   const profUnsub = useProfileStore.subscribe((s, prev) => {
@@ -1082,6 +1118,9 @@ export function startReminderAgent() {
       foodUnsub()
     } catch {}
     try {
+      exUnsub()
+    } catch {}
+    try {
       profUnsub()
     } catch {}
     try {
@@ -1096,6 +1135,10 @@ export function startReminderAgent() {
     if (mealTimer) {
       clearTimeout(mealTimer)
       mealTimer = null
+    }
+    if (workoutTimer) {
+      clearTimeout(workoutTimer)
+      workoutTimer = null
     }
     if (waterTimer) {
       clearTimeout(waterTimer)

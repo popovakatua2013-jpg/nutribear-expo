@@ -26,7 +26,9 @@ export function rescaleEntry(entry, entryId, newGrams) {
   return {
     ...entry,
     grams: newGrams,
-    kcal: Math.max(1, Math.round(entry.kcal * k)),
+    // Ноль не превращаем в 1 (аудит 08.12): у нулевой позиции (вода)
+    // пересчёт остаётся нулевым
+    kcal: Math.round(entry.kcal * k),
     p: round1((entry.p || 0) * k),
     f: round1((entry.f || 0) * k),
     c: round1((entry.c || 0) * k),
