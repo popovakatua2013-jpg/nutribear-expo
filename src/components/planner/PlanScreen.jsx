@@ -450,6 +450,11 @@ export function PlanScreen({ onOpenFasting }) {
   const goalId = useFoodStore((s) => s.goal)
   const entries = useFoodStore((s) => s.entries)
   const history = useFoodStore((s) => s.history)
+  // Последний приём, выбранный в окне добавления (просьба Кати 08.12:
+  // «запоминать последний выбранный приём для рецептов») — рецепт из
+  // окна «Рецепты» открывается сразу в нём, а не всегда в перекусе
+  const lastMealId = useFoodStore((s) => s.lastMealId)
+  const setLastMealId = useFoodStore((s) => s.setLastMealId)
   const kcalGoal = useGoalsStore((s) => s.goals.kcal)
   const macroNorms = useGoalsStore((s) => s.goals.macroNorms)
   // Прогноз цели по весу (просьба Кати 10.11): вес и цель — из профиля,
@@ -1064,7 +1069,10 @@ export function PlanScreen({ onOpenFasting }) {
           onLogRecipe={(item) => {
             setRecipesOpen(false)
             setRecipePick(item)
-            setAddMealId('snack')
+            // Приём по умолчанию — последний выбранный (просьба Кати
+            // 08.12: «запоминать последний выбранный приём для рецептов»,
+            // чтобы не переключать каждый раз); фолбэк — перекус
+            setAddMealId(lastMealId || 'snack')
             setAddOpen(true)
           }}
         />
@@ -1072,9 +1080,10 @@ export function PlanScreen({ onOpenFasting }) {
 
       {/* Запись рецепта в дневник — то же окно добавления еды, что и на
           Главной: открывается сразу на экране порции рецепта. Приём пищи
-          по умолчанию — перекус, но теперь его ВИДНО и можно выбрать
-          пилюлями прямо на экране порции — завтрак/обед/ужин/перекус
-          (просьба Кати 07.12: раньше рецепт молча уходил в перекус) */}
+          по умолчанию — ПОСЛЕДНИЙ ВЫБРАННЫЙ (просьба Кати 08.12: «не
+          переключать каждый раз»), и его видно пилюлями на экране порции —
+          завтрак/обед/ужин/перекус (просьба Кати 07.12: раньше рецепт
+          молча уходил в перекус) */}
       <AddFoodModal
         open={addOpen}
         onClose={() => {
@@ -1082,7 +1091,11 @@ export function PlanScreen({ onOpenFasting }) {
           setRecipePick(null)
         }}
         mealId={addMealId}
-        onMealIdChange={setAddMealId}
+        onMealIdChange={(id) => {
+          // Смена приёма запоминается — следующий рецепт откроется в нём
+          setAddMealId(id)
+          setLastMealId(id)
+        }}
         initialPick={recipePick}
         onPickConsumed={() => setRecipePick(null)}
       />

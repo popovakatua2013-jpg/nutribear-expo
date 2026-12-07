@@ -138,8 +138,13 @@ export const LOCAL_DISHES = [
   { n: 'Чай без сахара', e: '🍵', kcal100: 1, p: 0, f: 0, c: 0, dg: 200, al: ['чай', 'чёрный чай', 'зелёный чай'], fib: 0, sug: 0 },
   { n: 'Компот', e: '🥤', kcal100: 85, p: 0.1, f: 0, c: 21.0, dg: 250, fib: 0.2, sug: 18 },
   { n: 'Сок', e: '🧃', kcal100: 45, p: 0.7, f: 0.2, c: 10.0, dg: 200, al: ['сок апельсиновый', 'апельсиновый сок', 'яблочный сок'], fib: 0.2, sug: 9 },
-  { n: 'Кефир 1%', e: '🥛', kcal100: 40, p: 3.0, f: 1.0, c: 4.0, dg: 250, al: ['кефир'], fib: 0, sug: 4 },
-  { n: 'Молоко 2.5%', e: '🥛', kcal100: 52, p: 2.8, f: 2.5, c: 4.7, dg: 200, al: ['молоко'], fib: 0, sug: 4.7 },
+  // «Кефир 1%» и «Молоко 2.5%» убраны из словаря блюд (вопрос Кати
+  // 08.12: «молоко 3.2%» считалось 2.5%): блюдо с алиасом «молоко»/
+  // «кефир» всегда перебивало базу продуктов, где есть Молоко 0.5/3.2%,
+  // Кефир 0/2.5/3.2% — цифра жирности никогда не доходила до выбора.
+  // Теперь эти позиции ищутся по базе с приоритетом совпавшей цифры
+  // (молоко 3.2% → «Молоко 3.2%» 59 ккал, а не 52), голое «молоко»/«кефир»
+  // берёт первую позицию базы с теми же значениями
   { n: 'Ряженка', e: '🥛', kcal100: 55, p: 2.9, f: 2.5, c: 4.2, dg: 250, fib: 0, sug: 4.2 },
   { n: 'Йогурт питьевой', e: '🥛', kcal100: 70, p: 2.8, f: 2.0, c: 11.0, dg: 290, al: ['йогурт'], fib: 0, sug: 10 },
   // Фрукты и десерты
@@ -436,6 +441,8 @@ function parsePhraseSegment(text0) {
 // единицы (грамм/шт) стоят между названиями и служат границами.
 const SEG_UNIT_WORDS = new Set([
   'граммов', 'грамма', 'грамм', 'миллилитров', 'миллилитра', 'миллилитр', 'гр', 'г', 'мл',
+  // «лг» — граммы, развёрнутые из ложек (expandSpoons): число уже в граммах
+  'лг',
 ])
 const SEG_PIECE_WORDS = /^(штук[а-я]*|шт|кусочк[а-я]*|кусок|куска|куски|ломтик[а-я]*|плитк[а-я]*)$/
 const SEG_NUM_RE = /^\d+$/
@@ -517,7 +524,16 @@ function matchProductAt(words, i, qDigits) {
       const eq =
         sameStemSet(e.stems, set) ||
         e.aliases.some((al) => al.length && sameStemSet(al, set))
-      if (eq && (!bestDish || e.len > bestDish.nameLen)) bestDish = { src: e.d, len, nameLen: e.len }
+      // Специфичность захвата: сначала БОЛЬШЕ слов фразы уходит в блюдо
+      // («чай с сахаром» целиком, а не «чай» + хвост «сахаром» отдельным
+      // продуктом), при равном захвате — длиннее название/алиас позиции
+      if (
+        eq &&
+        (!bestDish ||
+          len > bestDish.len ||
+          (len === bestDish.len && e.len > bestDish.nameLen))
+      )
+        bestDish = { src: e.d, len, nameLen: e.len }
     }
     for (const e of FOOD_INDEX) {
       const eq =
@@ -525,7 +541,15 @@ function matchProductAt(words, i, qDigits) {
         e.aliases.some((al) => al.length && sameStemSet(al, set))
       if (!eq) continue
       const d = digitScore(e.digits, qDigits)
-      if (!bestFood || d > bestFood.d || (d === bestFood.d && e.len > bestFood.nameLen))
+      // у продуктов приоритет у совпавшей цифры жирности; при равной цифре —
+      // больший захват («сахар песок» целиком), затем длиннее название
+      if (
+        !bestFood ||
+        d > bestFood.d ||
+        (d === bestFood.d &&
+          (len > bestFood.len ||
+            (len === bestFood.len && e.len > bestFood.nameLen)))
+      )
         bestFood = { src: e.f, len, nameLen: e.len, d }
     }
   }
@@ -613,7 +637,13 @@ function parseSegmentMulti(text0) {
   const usedSep = new Set() // индексы блоков-разделителей, уже отданных продукту
   const pieceGramsOf = (p) => PIECE_GRAMS[p.src.n || p.src.name] || null
 
-  const applySep = (blockIdx, target) => {
+  // dir: 'forward' — разделитель ПЕРЕД погоном (его берёт первый продукт
+  // этого погона); 'backward' — разделитель ПОСЛЕ погона (берёт последний
+  // продукт). Ложки (маркер «лг», expandSpoons) привязываются только
+  // ВПЕРЁД: ими меряют ингредиенты («кофе 3 ч.л. сахара» — ложки сахара,
+  // не кофе). Исключение — когда впереди ложек продукта нет («кофе 2
+  // ч.л.» и всё) — тогда ложки берёт предыдущий продукт
+  const applySep = (blockIdx, target, dir) => {
     const blk = blocks[blockIdx]
     if (!blk || blk.type !== 'sep' || usedSep.has(blockIdx)) return false
     if (target == null || target.grams != null) return false
@@ -622,6 +652,8 @@ function parseSegmentMulti(text0) {
     if (n == null) return false
     const num = parseInt(n, 10)
     const afterNum = sep[sep.indexOf(n) + 1]
+    if (afterNum === 'лг' && dir === 'backward' && blocks[blockIdx + 1]?.type === 'run')
+      return false // впереди есть продукт — ложки ему, а не предыдущему
     const pg = pieceGramsOf(target)
     let grams = null
     if (afterNum && SEG_UNIT_WORDS.has(afterNum)) grams = num
@@ -645,12 +677,15 @@ function parseSegmentMulti(text0) {
     const products = segmentRunProducts(b.words, qDigits)
     if (!products.length) continue
 
+    // разделитель ПЕРЕД погоном — первому продукту («300 грамм свинины»,
+    // «2 яйца», ложки следующего продукта) — ПЕРВЫМ: если предыдущий погон
+    // его не забрал, вес достаётся этому продукту; порядок важен для
+    // цепочек «кофе 3 ч.л. сахара 100 мл молока» — сахар берёт ложки,
+    // молоко — миллилитры, напиток остаётся с дефолтной порцией
+    applySep(k - 1, products[0], 'forward')
     // разделитель ПОСЛЕ погона — последнему продукту («грудка 200 грамм»);
     // не отдан — достанется первому продукту следующего погона
-    applySep(k + 1, products[products.length - 1])
-    // разделитель ПЕРЕД погоном — первому продукту («300 грамм свинины»,
-    // «2 яйца»), если предыдущий погон его не забрал
-    applySep(k - 1, products[0])
+    applySep(k + 1, products[products.length - 1], 'backward')
 
     // посуда внутри погона («тарелка борща», «большая кружка кофе») —
     // объём первому продукту без веса; явная граммовка сильнее
@@ -700,8 +735,48 @@ function parseSegmentMulti(text0) {
   return matched
 }
 
-function localParsePhrase(raw) {
-  const text0 = String(raw || '').trim()
+// Ложки → граммы (вопрос Кати 08.12: «3 ч.л. сахара» молча терялись —
+// единицы «ч.л.» не было ни в одном парсере, сахар исчезал из записи).
+// Чайная ложка ≈ 5 г, столовая ≈ 15 г (типовые таблицы состава);
+// «ложка» без уточнения — столовая; «чайная ложка»/«столовая ложка» —
+// словами тоже понимаем. unit — во что превращаем вес: в голосовом
+// разборе маркер «лг» (ложки привязываются к СЛЕДУЮЩЕМУ продукту —
+// ими меряют ингредиенты: сахар, масло, мёд, а не сам напиток),
+// в КБЖУ по составу — обычные «грамм»
+export function expandSpoons(text, unit = 'грамм') {
+  let s = String(text || '')
+  s = s.replace(/(^|\s)чайн[а-яё]*\s+ложк[а-яё]*/gi, '$1ч.л.')
+  s = s.replace(/(^|\s)столов[а-яё]*\s+ложк[а-яё]*/gi, '$1ст.л.')
+  s = s.replace(/(^|\s)ложк[а-яё]*/gi, '$1ст.л.')
+  s = s.replace(
+    /(\d+(?:[.,]\d+)?)\s*ч\.?\s*л\.?(?=\D|$)/gi,
+    (_m, n) => ` ${Math.round(Number(String(n).replace(',', '.')) * 5)} ${unit} `
+  )
+  s = s.replace(
+    /(\d+(?:[.,]\d+)?)\s*ст\.?\s*л\.?(?=\D|$)/gi,
+    (_m, n) => ` ${Math.round(Number(String(n).replace(',', '.')) * 15)} ${unit} `
+  )
+  return s
+}
+
+// Составное блюдо («кофе с молоком и сахаром») уже ВКЛЮЧАЕТ то, что
+// написано в его названии. Когда во фразе рядом отдельно перечислены
+// те же ингредиенты со своими весами («кофе с молоком и сахаром,
+// 3 ч.л. сахара, 100 мл молока»), они считались ДВАЖДЫ — внутри блюда
+// (50 ккал/100 мл уже с молоком и сахаром) и отдельно своими весами —
+// калорийность вырастала почти в два раза (вопрос Кати 08.12: «почему
+// с кофе в несколько раз больше, ведь вода и само кофе почти не имеют
+// калорийности»). Если в списке рядом есть входящий в название
+// ингредиент — составное блюдо заменяем на «пустой» аналог: кофе без
+// сахара ≈ 0, а молоко и сахар честно считаются своими весами
+const COMPOSITE_PLAIN = {
+  'Кофе с молоком и сахаром': { plain: 'Кофе без сахара', parts: ['молок', 'сахар'] },
+  'Чай с сахаром': { plain: 'Чай без сахара', parts: ['сахар'] },
+}
+
+// Экспортируется для тестов: локальный разбор фразы без ИИ
+export function localParsePhrase(raw) {
+  const text0 = expandSpoons(String(raw || '').trim(), 'лг')
   if (!text0) return null
 
   // Несколько продуктов через запятую/точку с запятой: «яйцо 2 штуки,
@@ -738,6 +813,41 @@ function localParsePhrase(raw) {
         prev.grams = vol
         prev.defaultGrams = vol
       }
+    }
+  }
+  // Двойной счёт (см. COMPOSITE_PLAIN выше): «кофе с молоком и сахаром»
+  // + отдельно перечисленные молоко/сахар → составное блюдо становится
+  // «Кофе без сахара», его вес сохраняется
+  if (items.length > 1) {
+    for (let ci = 0; ci < items.length; ci++) {
+      const rule = COMPOSITE_PLAIN[items[ci]?.name]
+      if (!rule) continue
+      const others = items.filter((_, k) => k !== ci)
+      const covered = others.some((it) =>
+        stemsOf(it.name || '').some((st) => rule.parts.includes(st))
+      )
+      if (!covered) continue
+      const plain = DISH_INDEX.find((d) => d.d.n === rule.plain)?.d
+      if (!plain) continue
+      const keepGrams = items[ci].grams
+      const item = {
+        name: plain.n,
+        emoji: plain.e,
+        kcal100: plain.kcal100,
+        p: plain.p,
+        f: plain.f,
+        c: plain.c,
+        fib: plain.fib || 0,
+        sug: plain.sug || 0,
+        source: 'base',
+      }
+      if (keepGrams != null) {
+        item.grams = keepGrams
+        item.defaultGrams = keepGrams
+      } else if (plain.dg) {
+        item.defaultGrams = plain.dg
+      }
+      items[ci] = item
     }
   }
   if (items.length) {
@@ -991,8 +1101,10 @@ function lookupIngredient(words) {
 // Состав → КБЖУ на 100 г готового блюда. Понимает оба порядка («свинина
 // 300 грамм» и «300 грамм свинины»), запятые необязательны, «литр» = вес воды.
 export function estimateFromDescription(raw) {
-  // Свой нормализатор: сохраняем точку, чтобы «1,5 литра» не разваливалось
-  const text = String(raw || '')
+  // Свой нормализатор: сохраняем точку, чтобы «1,5 литра» не разваливалось.
+  // Ложки («сахар 3 ч.л.») → граммы ДО разбора (expandSpoons) — иначе
+  // сахар терялся молча, потому что «ч.л» не в списке единиц
+  const text = expandSpoons(String(raw || ''))
     .toLowerCase()
     .replace(/ё/g, 'е')
     .replace(/(\d),(\d)/g, '$1.$2') // «1,5» → «1.5»

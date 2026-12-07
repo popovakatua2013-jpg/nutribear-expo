@@ -51,6 +51,7 @@ import ModalClose from '../ui/ModalClose'
 import { PlanHeader } from './PlanHeader'
 import { HistoryModal } from './HistoryModal'
 import { EditEntryModal } from '../food/EditEntryModal'
+import { RenameMealModal } from '../food/RenameMealModal'
 import { MealTabs } from '../food/MealTabs'
 import { NeonCard } from '../ui/NeonCard'
 import { GradientTile } from '../ui/GradientTile'
@@ -194,7 +195,7 @@ function DishRow({ mealId, mealName, entry, onEdit }) {
 // Секция одного приёма пищи: фото + название + счётчик блюд, справа —
 // «съедено / рекомендовано ккал» и шеврон; тап по заголовку сворачивает
 // и разворачивает список блюд, «+» добавляет без раскрытия
-function MealSection({ meal, target, totals, open, onToggle, onAdd, onEdit, onDelete }) {
+function MealSection({ meal, target, totals, open, onToggle, onAdd, onEdit, onDelete, onRename }) {
   const themeColors = useThemeColors()
   const { mealEntries, count, consumed } = totals
   const pct = target > 0 ? Math.round((consumed / target) * 100) : 0
@@ -264,18 +265,35 @@ function MealSection({ meal, target, totals, open, onToggle, onAdd, onEdit, onDe
           </Text>
         </View>
 
-        {/* корзина — только у своего перекуса: секция удаляется целиком
-            (вложенный Pressable перехватывает тап до сворачивания) */}
-        {onDelete && (
-          <Pressable
-            onPress={onDelete}
-            accessibilityRole="button"
-            accessibilityLabel={`Удалить перекус «${meal.name}»`}
-            hitSlop={4}
-            className="shrink-0 rounded p-1 active:opacity-60"
-          >
-            <Trash2 size={14} color={themeColors.bad} />
-          </Pressable>
+        {/* карандаш + корзина — только у своего перекуса: переименование
+            («Полдник» вместо «Перекус 2», просьба Кати 08.12) и удаление
+            секции целиком (вложенный Pressable перехватывает тап до
+            сворачивания) */}
+        {(onRename || onDelete) && (
+          <View className="flex-row items-center gap-0.5">
+            {onRename && (
+              <Pressable
+                onPress={onRename}
+                accessibilityRole="button"
+                accessibilityLabel={`Переименовать перекус «${meal.name}»`}
+                hitSlop={4}
+                className="rounded p-1 active:opacity-60"
+              >
+                <Pencil size={14} color={themeColors.link} />
+              </Pressable>
+            )}
+            {onDelete && (
+              <Pressable
+                onPress={onDelete}
+                accessibilityRole="button"
+                accessibilityLabel={`Удалить перекус «${meal.name}»`}
+                hitSlop={4}
+                className="rounded p-1 active:opacity-60"
+              >
+                <Trash2 size={14} color={themeColors.bad} />
+              </Pressable>
+            )}
+          </View>
         )}
 
         {open ? (
@@ -358,6 +376,9 @@ export function MealPlanCard({ onAdd, onViewAll }) {
   const [qKcal, setQKcal] = useState('')
   const [qName, setQName] = useState('')
   const removeCustomMeal = useFoodStore((s) => s.removeCustomMeal)
+  // Секция в переименовании («свои» названия приёмов — «Полдник» вместо
+  // «Перекус 2», просьба Кати 08.12); окно монтируется только открытым
+  const [renameMeal, setRenameMeal] = useState(null)
   // Ручное сворачивание: по умолчанию все секции свёрнуты — видно только
   // шапку (отзыв Кати); тап запоминает выбор пользователя
   const [expanded, setExpanded] = useState({})
@@ -480,6 +501,7 @@ export function MealPlanCard({ onAdd, onViewAll }) {
               setEdit({ mealId: mealId || meal.id, entry, mealName: meal.name })
             }
             onDelete={meal.id.startsWith('custom-') ? () => confirmRemove(meal) : undefined}
+            onRename={meal.id.startsWith('custom-') ? () => setRenameMeal(meal) : undefined}
           />
         ))}
       </View>
@@ -624,6 +646,17 @@ export function MealPlanCard({ onAdd, onViewAll }) {
       </Modal>
 
       <HistoryModal visible={historyOpen} onClose={() => setHistoryOpen(false)} />
+
+      {/* Переименование своего перекуса («Полдник» вместо «Перекус 2») —
+          то же окно, что в «Все приёмы пищи» */}
+      {renameMeal && (
+        <RenameMealModal
+          key={renameMeal.id}
+          open
+          meal={renameMeal}
+          onClose={() => setRenameMeal(null)}
+        />
+      )}
 
       {/* Редактирование граммовки записи прямо с главной */}
       {edit && (

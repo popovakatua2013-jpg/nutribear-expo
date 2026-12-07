@@ -22,6 +22,7 @@ import { useFoodStore } from '@/store/useFoodStore'
 import { targetsFromKcal } from '@/lib/data/goals'
 import { useToast } from '@/components/ui/Toast'
 import { EditEntryModal } from '../food/EditEntryModal'
+import { RenameMealModal } from '../food/RenameMealModal'
 import { confirmRemoveEntry } from '@/lib/confirm-remove'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
@@ -81,6 +82,9 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
   const removeCustomMeal = useFoodStore((s) => s.removeCustomMeal)
   const { toast } = useToast()
   const [edit, setEdit] = useState(null) // {mealId, entry, mealName}
+  // Секция в переименовании («свои» названия приёмов — просьба Кати
+  // 08.12: «Полдник» вместо «Перекус 2»); окно монтируется только открытым
+  const [renaming, setRenaming] = useState(null)
   // Автосворачивание: id развёрнутых секций, остальные свёрнуты.
   // При каждом открытии модалки — свежий свёрнутый вид
   const [expanded, setExpanded] = useState({})
@@ -221,14 +225,26 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
                     </Text>
 
                     {isCustom && (
-                      <Pressable
-                        onPress={() => handleRemoveCustom(meal)}
-                        accessibilityLabel={`Удалить «${meal.name}»`}
-                        accessibilityRole="button"
-                        className="rounded p-1 active:opacity-60"
-                      >
-                        <Trash2 size={16} color={themeColors.bad} />
-                      </Pressable>
+                      <>
+                        {/* Карандаш — переименовать свой приём («Полдник»
+                            вместо «Перекус 2», просьба Кати 08.12) */}
+                        <Pressable
+                          onPress={() => setRenaming(meal)}
+                          accessibilityLabel={`Переименовать «${meal.name}»`}
+                          accessibilityRole="button"
+                          className="rounded p-1 active:opacity-60"
+                        >
+                          <Pencil size={16} color={themeColors.link} />
+                        </Pressable>
+                        <Pressable
+                          onPress={() => handleRemoveCustom(meal)}
+                          accessibilityLabel={`Удалить «${meal.name}»`}
+                          accessibilityRole="button"
+                          className="rounded p-1 active:opacity-60"
+                        >
+                          <Trash2 size={16} color={themeColors.bad} />
+                        </Pressable>
+                      </>
                     )}
                     {/* Быстрое добавление прямо из свёрнутой секции */}
                     {!openNow && (
@@ -306,6 +322,16 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
           mealId={edit.mealId}
           entry={edit.entry}
           mealName={edit.mealName}
+        />
+      )}
+
+      {/* Переименование своего перекуса («Полдник» вместо «Перекус 2») */}
+      {open && renaming && (
+        <RenameMealModal
+          key={renaming.id}
+          open
+          meal={renaming}
+          onClose={() => setRenaming(null)}
         />
       )}
     </Modal>

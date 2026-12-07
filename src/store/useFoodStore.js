@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { DEFAULT_GOAL } from '@/lib/data/goals'
 import { makeId } from '@/lib/format'
 import { bjuForPortion } from '@/lib/data/bju'
+import { MEAL_IDS } from '@/lib/data/meals'
 import { rescaleEntry } from '@/lib/data/diary'
 import { dayKeyOf, useHistoryStore } from './useHistoryStore'
 
@@ -58,6 +59,12 @@ export const useFoodStore = create(
       customMeals: [], // дополнительные перекусы: [{id, name}]
       history: [], // журнал приёмов: [{id, day, time, mealId, name, emoji, grams, kcal, p, f, c, desc, note}]
       dayKey: dayKeyOf(), // локальный день, к которому относится дневник
+      // Последний приём пищи, выбранный в окне добавления (просьба Кати
+      // 08.12: «запоминать последний выбранный приём для рецептов») —
+      // рецепт из окна «Рецепты» открывается сразу в нём, а не всегда в
+      // перекусе. Только встроенные приёмы: свой перекус могут удалить,
+      // и запись рецепта в удалённый id потерялась бы из дневника
+      lastMealId: 'snack',
 
       setGoal: (goal) => set({ goal }),
 
@@ -180,6 +187,24 @@ export const useFoodStore = create(
         return meal
       },
 
+      // Переименовать свой перекус (просьба Кати 08.12: «свои» названия
+      // приёмов — например «Полдник» вместо «Перекус 2»). Имя чистим:
+      // обрезаем пробелы, сжимаем двойные пробелы, максимум 24 символа;
+      // пустое/неизвестный id — молча игнорируем (секция остаётся как была)
+      renameCustomMeal: (id, name) =>
+        set((state) => {
+          const clean = String(name || '')
+            .trim()
+            .replace(/\s+/g, ' ')
+            .slice(0, 24)
+          if (!clean || !state.customMeals.some((m) => m.id === id)) return {}
+          return {
+            customMeals: state.customMeals.map((m) =>
+              m.id === id ? { ...m, name: clean } : m
+            ),
+          }
+        }),
+
       // Удалить дополнительный перекус (вместе с его записями — история
       // дневника остаётся, там это просто журнал)
       removeCustomMeal: (id) =>
@@ -191,6 +216,12 @@ export const useFoodStore = create(
             entries,
           }
         }),
+
+      // Запомнить приём, выбранный в окне добавления: чужие id (свои
+      // перекусы, мусор) игнорируем — после удаления своего перекуса
+      // рецепт молча улетал бы в несуществующую секцию
+      setLastMealId: (id) =>
+        set((state) => (MEAL_IDS.includes(id) && state.lastMealId !== id ? { lastMealId: id } : {})),
 
       // Начать новый день вручную (история и перекусы сохраняются)
       resetDay: () => set({ entries: EMPTY_ENTRIES, dayKey: dayKeyOf() }),
@@ -216,6 +247,7 @@ export const useFoodStore = create(
         customMeals: state.customMeals,
         history: state.history,
         dayKey: state.dayKey,
+        lastMealId: state.lastMealId,
       }),
     }
   )
