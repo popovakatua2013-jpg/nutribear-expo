@@ -56,6 +56,7 @@ import { METRIC_TOKENS } from '@/lib/themes'
 import { Pills } from '../../ui/Pills'
 import { DayDetailsModal } from '../../home/DayDetailsModal'
 import { useThemeColors, useThemePlain } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 // Ключ цели в useGoalsStore для каждого показателя реестра
@@ -287,6 +288,8 @@ export function MetricHistoryModal({
   onAdd, // опциональная кнопка «Записать» в шапке (у сна — «лёг/встал», у веса — экран веса)
 }) {
   const themeColors = useThemeColors()
+  // Отступ от полосы навигации: нижние кнопки окна всегда достӱпны
+  const sheetPad = useSheetPad()
   const goals = useGoalsStore((s) => s.goals)
   const savedDays = useHistoryStore((s) => s.days) // подписка: сводка дня живо видит записи
   const weights = useProfileStore((s) => s.weights)
@@ -484,7 +487,9 @@ export function MetricHistoryModal({
   return (
     <>
       <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-        <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
+        {/* Отступ от полосы навигации — нижние кнопки окна всегда
+            доступны (скрин Кати 07.12) */}
+        <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
           {/* Рамка-свечение: градиентный ободок вокруг тёмного окна —
               свечение ЦВЕТОМ ТЕМЫ (правка Кати 25.11: рамка была
               фиолетово-розовой во всех темах) */}

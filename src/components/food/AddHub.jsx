@@ -71,6 +71,7 @@ import { tapGuard } from '@/lib/tap-guard'
 import { dishesWord, formatNum, portionLabel } from '@/lib/format'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 // 5 плиток — один компактный ряд (отзыв Кати: блоки 3×2 были крупными;
@@ -121,6 +122,8 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
   // бесплатно — FREE_LIMITS.combos сохранённых комбо
   const pro = useProStore((s) => s.pro)
   const { toast } = useToast()
+  // Отступ от полосы навигации — нижние кнопки шторки базы не под системными
+  const sheetPad = useSheetPad()
 
   const [query, setQuery] = useState('')
   const [baseOpen, setBaseOpen] = useState(false)
@@ -827,11 +830,13 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         {/* Клавиатура не съедает список: панель поднимается над ней целиком */}
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          className="flex-1 justify-end bg-black/60 px-3 pb-3"
+          className="flex-1 justify-end bg-black/60 px-3"
+          style={{ paddingBottom: sheetPad }}
         >
           <View className="h-[88%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
             <View className="flex-row items-center justify-between border-b border-bear-line px-5 pb-3 pt-4">
-              <View className="flex-row items-center gap-2">
+              {/* flex-1: крестик не выталкивается за край */}
+              <View className="min-w-0 flex-1 flex-row items-center gap-2">
                 <View
                   className="h-9 w-9 items-center justify-center rounded-lg"
                   style={{ backgroundColor: themeColors.accent }}

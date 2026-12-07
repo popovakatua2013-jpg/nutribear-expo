@@ -19,6 +19,7 @@ import { useProfileStore } from '@/store/useProfileStore'
 import { fmtDecimal } from '@/lib/data/bmi'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 // «7 ноября 2026» — заголовок дня в журнале
@@ -30,6 +31,8 @@ const dayTime = (d) =>
   new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(d)
 
 export function MeasurementHistoryModal({ open, onClose, items = [] }) {
+  // Отступ от полосы навигации — нижние кнопки окна всегда доступны
+  const sheetPad = useSheetPad()
   const themeColors = useThemeColors()
   const { toast } = useToast()
   const measurements = useProfileStore((s) => s.measurements)
@@ -96,7 +99,7 @@ export function MeasurementHistoryModal({ open, onClose, items = [] }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
         {open && (
           <View className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center gap-2.5">

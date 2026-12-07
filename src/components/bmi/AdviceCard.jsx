@@ -20,6 +20,7 @@ import { ArrowDown, Target } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { BMI_CATEGORIES, bmiCategory, fmtDecimal, kgToNextCategory, RECOMMENDATIONS } from '@/lib/data/bmi'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 // Та же шкала, что у большого кольца на вкладке (BmiDonut)
@@ -111,6 +112,8 @@ function MiniRing({ bmi, catColor, shortLabel }) {
 
 export function AdviceModal({ bmi, open, onClose, onRecommendations, catId = null, weightKg, heightCm }) {
   const themeColors = useThemeColors()
+  // Отступ от полосы навигации — нижняя кнопка окна всегда доступна
+  const sheetPad = useSheetPad()
   // Своя категория — по реальному ИМТ; catId (тап по строке легенды)
   // подменяет только текст пояснения, мини-кольцо остаётся «твоим»
   const own = bmiCategory(bmi)
@@ -122,7 +125,7 @@ export function AdviceModal({ bmi, open, onClose, onRecommendations, catId = nul
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
         <View className="max-h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           <View className="flex-row items-start px-5 pb-1 pt-5">
             <View className="min-w-0 flex-1">

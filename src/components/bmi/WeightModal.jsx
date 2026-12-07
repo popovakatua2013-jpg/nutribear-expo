@@ -21,6 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 // в «Воде», отзыв Кати от 10.11)
 import { useToast, ToastLayer } from '../ui/Toast'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import {
   fmtDecimal,
   healthyRange,
@@ -35,6 +36,8 @@ import { useThemeColors } from '@/lib/use-theme'
 export function WeightModal({ open, onClose, height, weight, goalWeight, onSave }) {
   // Android: окно Modal не ужмётся под клавиатуру само — считаем отступ
   const kb = useKeyboardGuard()
+  // Закрытая клавиатура: отступ от полосы навигации; открытая — от клавиатуры
+  const sheetPad = useSheetPad(kb.padBottom)
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       {/* Клавиатура не перекрывает поля и закреплённую «Сохранить» (iOS —
@@ -42,8 +45,8 @@ export function WeightModal({ open, onClose, height, weight, goalWeight, onSave 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         onLayout={kb.onLayout}
-        className="flex-1 justify-end bg-black/60 px-3 pb-3"
-        style={kb.padBottom > 0 ? { paddingBottom: kb.padBottom + 12 } : null}
+        className="flex-1 justify-end bg-black/60 px-3"
+        style={{ paddingBottom: sheetPad }}
       >
         {open && (
           <WeightBody

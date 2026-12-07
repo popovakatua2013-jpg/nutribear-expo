@@ -21,6 +21,8 @@ import { round1 } from '@/lib/data/bju'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 // Строка инпута → число (запятая тоже работает), с запасным значением
@@ -34,6 +36,11 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
   const themeColors = useThemeColors()
   const updateEntry = useFoodStore((s) => s.updateEntry)
   const { toast } = useToast()
+  // Отступ от клавиатуры (Android: RN-высота клавиатуры не включает
+  // полосу навигации) и от самой полосы — иначе «Сохранить» уезжает
+  // под системные кнопки (скрин Кати 07.12)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
 
   const [name, setName] = useState(entry?.name ?? '')
   const [grams, setGrams] = useState(String(entry?.grams ?? 100))
@@ -131,12 +138,18 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
     <Modal visible={open && Boolean(entry)} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-end bg-black/60 px-3 pb-3"
+        onLayout={kb.onLayout}
+        className="flex-1 justify-end bg-black/60 px-3"
+        style={{ paddingBottom: sheetPad }}
       >
         <View className="max-h-[92%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           {/* Шапка */}
           <View className="flex-row items-center justify-between border-b border-bear-line px-5 pb-3 pt-4">
-            <View className="min-w-0 flex-row items-center gap-2 pr-2">
+            {/* flex-1 у блока названия: без него вложенный flex-1
+                (процентная база в авторазмерном ряду) раздувает блок
+                на всю ширину шапки и выталкивает крестик за край
+                (скрин Кати 07.12: крестик наполовину за границей) */}
+            <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-2">
               <Pencil size={20} color={themeColors.link} />
               <View className="min-w-0 flex-1">
                 <Text className="font-bold text-[20px] text-bear-text">Изменить запись</Text>

@@ -14,7 +14,7 @@
 // фото за вход, чтобы не заваливать пользователя горой результатов.
 
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { Camera, CloudUpload, Images, Info, RefreshCcw, ScanSearch } from 'lucide-react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -36,6 +36,10 @@ export function PhotoMode({ source, onPick }) {
   const [error, setError] = useState('')
   // Мягкое синее сообщение о работе очереди — отдельно от красных ошибок
   const [note, setNote] = useState('')
+  // Описание «что и сколько на тарелке» (запрос Кати 07.12: «на этом
+  // шаге нужно добавить описание, чего и сколько положено на тарелку»):
+  // уходит в нейросеть вместе с фото — точнее состав и граммовка
+  const [hint, setHint] = useState('')
 
   // Живой статус сети и очередь офлайн-фото
   const online = useIsOnline()
@@ -96,6 +100,7 @@ export function PhotoMode({ source, onPick }) {
         })
     if (!res.canceled && res.assets?.[0]?.uri) {
       setPhoto(res.assets[0].uri)
+      setHint('') // новое фото — старое описание не переносим
     }
   }
 
@@ -114,16 +119,19 @@ export function PhotoMode({ source, onPick }) {
     setError('')
     setNote('')
     try {
-      const items = await scanFoodImage(photo)
+      const items = await scanFoodImage(photo, undefined, hint)
       // Списываем ТОЛЬКО успешное распознавание
       useAiUsageStore.getState().record('photo')
       onPick(items[0])
+      setHint('')
     } catch (e) {
       if (isOfflineError(e)) {
         // Сети нет: снимок не пропадает — уходит в очередь и распознается
-        // сам при появлении интернета (отзыв Кирилла из RuStore)
-        const added = addToQueue(photo)
+        // сам при появлении интернета (отзыв Кирилла из RuStore);
+        // описание тарелки сохраняем вместе с фото
+        const added = addToQueue(photo, hint)
         setPhoto(null)
+        setHint('')
         setNote(
           added
             ? 'Нет интернета — фото сохранено в очередь. Как только сеть появится, приложение само его распознает.'
@@ -173,26 +181,32 @@ export function PhotoMode({ source, onPick }) {
     ;(async () => {
       try {
         setPhoto(next.uri)
+        // Подсказка фото из очереди — видимая и уходит в ИИ
+        setHint(next.hint || '')
         setNote('Распознаём фото из очереди…')
         try {
-          const items = await scanFoodImage(next.uri)
+          const items = await scanFoodImage(next.uri, undefined, next.hint)
           removeQueued(next.id)
           setNote('')
           onPick(items[0])
+          setHint('')
         } catch (e) {
           if (isOfflineError(e)) {
             // сеть пропала во время распознавания — фото остаётся в очереди
             setPhoto(null)
+            setHint('')
             setNote('Интернет пропал — фото осталось в очереди, распознаем при появлении сети')
           } else {
             markFailedQueued(next.id)
             if ((next.attempts || 0) + 1 >= MAX_ATTEMPTS) {
               removeQueued(next.id)
               setPhoto(null)
+              setHint('')
               setNote('')
               setError(`Фото из очереди не удалось распознать (${String(e?.message || e)}) — оно удалено из очереди`)
             } else {
               setPhoto(null)
+              setHint('')
               setNote('Фото из очереди пока не распозналось — попробуем ещё раз через минуту-другую')
             }
           }
@@ -224,6 +238,22 @@ export function PhotoMode({ source, onPick }) {
             Проверьте фото перед отправкой: если блюдо не в кадре или снимок размыт —
             нажмите «Другое фото» и переснимите.
           </Text>
+
+          {/* Описание тарелки (запрос Кати 07.12): что и сколько положено —
+              нейросеть точнее определит состав и вес порции. Необязательно */}
+          <Text className="mt-3 font-sans text-[15px] font-semibold uppercase text-bear-sub">
+            Что на тарелке и сколько (необязательно)
+          </Text>
+          <TextInput
+            value={hint}
+            onChangeText={setHint}
+            maxLength={200}
+            multiline
+            accessibilityLabel="Описание тарелки: что и сколько"
+            placeholder="Например: пюре 200 г, салат из свёклы 100 г, рыба 150 г"
+            placeholderTextColor={themeColors.dim}
+            className="mt-1.5 min-h-[70px] rounded-2xl border border-bear-line bg-bear-overlay px-4 py-2.5 text-[17.5px] leading-[21px] text-bear-text"
+          />
         </View>
       ) : (
         <View className="h-[200px] w-full items-center justify-center rounded-2xl border border-dashed border-bear-line bg-bear-overlay">

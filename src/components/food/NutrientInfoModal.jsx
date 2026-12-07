@@ -9,10 +9,10 @@
 import { Modal, Text, View } from 'react-native'
 import { Hexagon, Flame, Droplet, Leaf } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { formatNum } from '@/lib/format'
 import { nutrientStatus } from '@/lib/data/bju'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 // Метаданные нутриентов: подпись, иконка и токен цвета темы — те же,
 // что в сводке дня и «Нутриентах» отчётов
@@ -48,7 +48,8 @@ const HINTS = {
 
 export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, goal = 0, scope = 'day', period = null }) {
   const themeColors = useThemeColors()
-  const insets = useSafeAreaInsets()
+  // Отступ от полосы навигации — вся карточка выше системных кнопок
+  const sheetPad = useSheetPad()
   const meta = META[nutrientKey]
   if (!meta) return null
   const color = themeColors[meta.token]
@@ -61,11 +62,9 @@ export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, g
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
-        <View
-          className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
-          style={{ paddingBottom: insets.bottom + 12 }}
-        >
+      {/* Отступ от полосы навигации — вся карточка выше системных кнопок */}
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
+        <View className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           {/* Шапка: цветная иконка нутриента + подпись периода */}
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 flex-row items-center gap-2.5 pr-2">

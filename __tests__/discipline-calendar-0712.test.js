@@ -98,8 +98,18 @@ describe('календарь дисциплины: аудит компонент
     // Пропущенный — бейдж bad с полупрозрачной рамкой
     expect(calendar).toContain('withAlpha(themeColors.bad, 0.1)')
     expect(calendar).toContain('withAlpha(themeColors.bad, c.today ? 0.8 : 0.4)')
-    // Отметка пропуска — «×», заполненного — число дня
-    expect(calendar).toContain("{c.logged ? c.d : '×'}")
+  })
+
+  test('отметки по просьбе Кати 07.12: белая галочка / белый прочерк', () => {
+    // Выполненный день — маленькая БЕЛАЯ галочка (иконка Check)
+    expect(calendar).toContain("from 'lucide-react-native'")
+    expect(calendar).toContain('<Check size={13} color="#FFFFFF" strokeWidth={3.2} />')
+    // Пропущенный — БЕЛЫЙ прочерк (полоска), а не цветной текст
+    expect(calendar).toContain("backgroundColor: 'rgba(255,255,255,0.92)'")
+    // Старые отметки «число дня» и «×» убраны
+    expect(calendar).not.toContain("c.logged ? c.d : '×'")
+    expect(calendar).not.toContain("themeColors.bad }\n    >\n                  {c.logged ? c.d")
+    expect(calendar.match(/c\.logged \? c\.d/)).toBeNull()
   })
 
   test('клетки квадратные через aspectRatio: 1 (без хрупких aspect-классов)', () => {
@@ -117,6 +127,8 @@ describe('календарь дисциплины: аудит компонент
   test('легенда объясняет отметки, у клеток есть a11y-подписи', () => {
     expect(calendar).toContain('день с записями')
     expect(calendar).toContain('день пропущен')
+    // Легенда — про галочку и прочерк (новые отметки)
+    expect(calendar).toContain('Галочка — день с записями, прочерк — день пропущен; рамка — сегодня')
     expect(calendar).toContain("accessibilityLabel={`${c.d} числа:")
     expect(calendar).toContain('accessibilityLabel="Календарь дисциплины"')
   })

@@ -1485,9 +1485,13 @@ async function photoToJpegBase64(uri) {
   )
 }
 
-export async function scanFoodImage(imageUri, timeoutMs = TIMEOUT_MS) {
+export async function scanFoodImage(imageUri, timeoutMs = TIMEOUT_MS, hint = '') {
   const base64 = await photoToJpegBase64(imageUri)
-  const key = 'vis2:' + strHash(base64)
+  // Подсказка участвует в ключе кэша: одно фото с разными описаниями
+  // («пюре 200 г» / «пюре 300 г») — разные ответы (запрос Кати 07.12:
+  // «добавить описание, чего и сколько положено на тарелку»)
+  const hintClean = String(hint || '').trim().slice(0, 200)
+  const key = 'vis2:' + strHash(base64 + '|' + hintClean)
 
   // То же самое фото уже распознаывали? Берем ответ из кэша — бесплатно
   const cached = cacheGet(key)
@@ -1525,6 +1529,13 @@ export async function scanFoodImage(imageUri, timeoutMs = TIMEOUT_MS) {
                   '(банан без кожуры ≈ 130 г, яблоко ≈ 180 г, яйцо ≈ 55 г, котлета ≈ 90 г, картофелина ≈ 130 г, ' +
                   'блин ≈ 70 г, бутерброд ≈ 120 г, пирожок ≈ 85 г). Сверяй размер с тарелкой и предметами рядом. ' +
                   'Вес НЕ занижай: например, два крупных банана ≈ 300 г, большая тарелка супа ≈ 400 г. ' +
+                  (hintClean
+                    ? `Пользователь подсказывает, что на тарелке: «${hintClean}». ` +
+                      'Сверь подсказку с фото: состав и граммовку бери из неё, если снимок не противоречит; ' +
+                      'если противоречит — считай по фото. ' +
+                      'Если в подсказке названы граммы для отдельных блюд, верни суммарную порцию, ' +
+                      'а состав укажи в названии (например «Пюре и рыба»). '
+                    : '') +
                   'Если на фото нет еды — верни [].',
               },
               { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } },

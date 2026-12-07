@@ -40,7 +40,6 @@ import { EveningNudge } from '@/components/home/EveningNudge'
 import { CycleBadge } from '@/components/home/CycleBadge'
 import { MealPlanCard } from '@/components/home/MealPlanCard'
 import { NutritionRating } from '@/components/home/NutritionRating'
-import { QuoteCard } from '@/components/home/QuoteCard'
 import { AllMealsModal } from '@/components/home/AllMealsModal'
 import { AddFoodModal } from '@/components/food/AddFoodModal'
 import { AiChat } from '@/components/home/AiChat'
@@ -381,9 +380,6 @@ export default function HomeScreen() {
 
         {/* Рейтинг питания: клетчатка, сахар, нутриенты — день/месяц */}
         <NutritionRating />
-
-        {/* Баннер-мотивация в конце экрана */}
-        <QuoteCard />
       </ScrollView>
 
       {/* Плавающий ИИ-чат, как в веб-версии */}

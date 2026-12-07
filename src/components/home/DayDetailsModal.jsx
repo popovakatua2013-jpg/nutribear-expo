@@ -12,6 +12,7 @@ import { fmtSleep } from '@/lib/data/sleep'
 import { dayData, dayStatus } from '@/lib/data/calendar'
 import { dayKeyOf } from '@/store/useHistoryStore'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 const MONTHS = [
@@ -33,6 +34,9 @@ function Row({ icon, label, value, tone }) {
 
 export function DayDetailsModal({ open, onClose, dayKey, history, goals, weights }) {
   const themeColors = useThemeColors()
+  // Отступ от полосы навигации: закреплённая «Закрыть» не под системными
+  // кнопками (скрин Кати 07.12)
+  const sheetPad = useSheetPad()
   const d = dayData(history, dayKey, null)
   const status = dayStatus(d, goals.kcal)
   // Взвешивания хранятся с ISO-датой (UTC): сравнение по локальному
@@ -49,7 +53,7 @@ export function DayDetailsModal({ open, onClose, dayKey, history, goals, weights
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
         <View className="max-h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           {/* Шапка */}
           <View className="flex-row items-center justify-between border-b border-bear-line px-5 pb-3 pt-4">

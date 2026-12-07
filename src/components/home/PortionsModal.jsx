@@ -4,22 +4,21 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import ModalClose from '../ui/ModalClose'
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PORTIONS } from '@/lib/data/portions'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 export function PortionsModal({ visible, onClose }) {
   const themeColors = useThemeColors()
-  const insets = useSafeAreaInsets()
+  // Отступ от полосы навигации — на уровне затемнения: вся карточка
+  // выше системных кнопок (скрин Кати 07.12)
+  const sheetPad = useSheetPad()
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
-        <View
-          className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
-          style={{ paddingBottom: insets.bottom + 12 }}
-        >
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
+        <View className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 pr-2">
               <Text className="font-bold text-[20px] text-bear-text">

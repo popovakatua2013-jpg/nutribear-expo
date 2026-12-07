@@ -24,6 +24,8 @@ import { useToast } from '../../ui/Toast'
 import { dayKeyOf, useHistoryStore } from '@/store/useHistoryStore'
 import { fmtSleep, sleepMinutes } from '@/lib/data/sleep'
 import { useThemeColors } from '@/lib/use-theme'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 // После полуночи чаще записывают ПРОШЛУЮ ночь — открываем с «Вчера»
@@ -95,12 +97,18 @@ function QuickChips({ times, value, onPick }) {
 }
 
 export function SleepModal({ open, onClose }) {
+  // Клавиатура (Android: RN-высота без полосы навигации — гвард добирает
+  // inset) и отступ от самой полосы — «Сохранить» всегда доступна
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       {/* Клавиатура не перекрывает поля и закреплённую «Сохранить» (iOS) */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-end bg-black/60 px-3 pb-3"
+        onLayout={kb.onLayout}
+        className="flex-1 justify-end bg-black/60 px-3"
+        style={{ paddingBottom: sheetPad }}
       >
         {open && <SleepBody onClose={onClose} />}
       </KeyboardAvoidingView>

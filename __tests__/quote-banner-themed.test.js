@@ -1,43 +1,68 @@
-// Аудит правки Кати 03.12 («медвежонок отделился от основной темы,
-// сделай по другому как видишь»): фото banner-bear.webp (мишка на скале
-// с фиолетово-розовым закатом) жило своей палитрой поверх любой темы —
-// в зелёной читалось чужим сиреневым пятном, в plain-режиме выглядело
-// инородно. Баннер «Отчётов» и карточка-цитата «Главной» теперь —
-// карточка на NeonCard с цитатой цветом темы и «следом мишки»
-// (три лапки-шага акцентом активной темы); фото и ассет убраны.
+// Аудит удаления цитаты «Шаги приводят…» (запрос Кати 07.12: «удали
+// блоки маленькие Шаги приводят…»): мотивационный баннер «Отчётов»
+// (MotivationBanner) и карточка-цитата «Главной» (QuoteCard) убраны
+// с обеих вкладок, файлы компонентов удалены. Фраза осталась только
+// в реплике мишки чата (chat.js) — это часть ответа собеседника,
+// а не экранная карточка.
 // Тест — статический аудит исходников (как reports-layout-audit.test.js).
 
 const fs = require('fs')
 const path = require('path')
 
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8')
+const exists = (p) => fs.existsSync(path.join(__dirname, '..', p))
 
-describe('цитата-баннер в языке темы: без фото, карточка NeonCard, след мишки', () => {
-  const banner = read('src/components/activity/MotivationBanner.jsx')
-  const quote = read('src/components/home/QuoteCard.jsx')
+function walkSources(dir) {
+  const out = []
+  const stack = [dir]
+  while (stack.length) {
+    const cur = stack.pop()
+    for (const name of fs.readdirSync(cur)) {
+      const p = path.join(cur, name)
+      const st = fs.statSync(p)
+      if (st.isDirectory()) stack.push(p)
+      else if (/\.(js|jsx)$/.test(name)) out.push(p)
+    }
+  }
+  return out
+}
 
-  test('фото banner-bear.webp больше нигде не загружается, ассет удалён', () => {
-    // ловим именно использование ассета (require), не упоминания
-    // в комментариях-историях правок
-    expect(banner).not.toMatch(/require\(/)
-    expect(quote).not.toMatch(/require\(/)
-    expect(quote).not.toContain('<Image')
-    expect(fs.existsSync(path.join(__dirname, '..', 'assets/images/banner-bear.webp'))).toBe(false)
+describe('цитата «Шаги приводят…» удалена с обеих вкладок', () => {
+  const home = read('app/(tabs)/index.jsx')
+  const activity = read('app/(tabs)/activity.jsx')
+
+  test('файлы компонентов удалены', () => {
+    expect(exists('src/components/activity/MotivationBanner.jsx')).toBe(false)
+    expect(exists('src/components/home/QuoteCard.jsx')).toBe(false)
   })
 
-  test('баннер — карточка темы (NeonCard) со следом мишки и цитатой цветом темы', () => {
-    expect(banner).toContain('NeonCard')
-    expect(banner).toContain('PawPrint')
-    expect(banner).toContain('text-bear-text')
-    expect(banner).toContain('Маленькие шаги приводят к большим результатам')
-    // plain-режим поддерживается самим NeonCard — своих градиентов
-    // поверх фото больше нет
-    expect(banner).not.toContain('LinearGradient')
+  test('«Главная» больше не рендерит карточку-цитату', () => {
+    expect(home).not.toContain('QuoteCard')
   })
 
-  test('цитата «Главной» — тот же компонент (один вид на обеих вкладках)', () => {
-    expect(quote).toContain('MotivationBanner')
-    // фото-вьюхи в карточке больше нет
-    expect(quote).not.toContain('<Image')
+  test('«Отчёты» больше не рендерят мотивационный баннер', () => {
+    expect(activity).not.toContain('MotivationBanner')
+  })
+
+  test('ни один экран/компонент не импортирует удалённые файлы', () => {
+    const sources = [...walkSources(path.join(__dirname, '..', 'src')), ...walkSources(path.join(__dirname, '..', 'app'))]
+    const offenders = sources.filter((p) => {
+      const t = fs.readFileSync(p, 'utf8')
+      return /MotivationBanner|QuoteCard/.test(t)
+    })
+    expect(offenders).toEqual([])
+  })
+
+  test('фраза «маленькие шаги приводят» не осталась в экранных компонентах', () => {
+    const sources = [
+      ...walkSources(path.join(__dirname, '..', 'src')),
+      ...walkSources(path.join(__dirname, '..', 'app')),
+    ]
+    const offenders = sources.filter((p) => {
+      const t = fs.readFileSync(p, 'utf8')
+      // chat.js — реплика мишки в чате, не экранная карточка: разрешаем
+      return p.includes('chat.js') ? false : /Маленькие шаги приводят/i.test(t)
+    })
+    expect(offenders).toEqual([])
   })
 })

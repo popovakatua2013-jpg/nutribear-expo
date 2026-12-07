@@ -17,6 +17,7 @@ import { calcBmi, bmiCategory, fmtDecimal, shortDateNum } from '@/lib/data/bmi'
 import { smoothPath } from '../ui/SvgAreaChart'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 // Короткие названия категорий — чтобы строка помещалась в один ряд
@@ -139,6 +140,8 @@ function WeeksSparkline({ rows }) {
 }
 
 export function StreakHistoryModal({ open, onClose, weightKg, weights, heightCm }) {
+  // Отступ от полосы навигации — нижние кнопки окна всегда доступны
+  const sheetPad = useSheetPad()
   const themeColors = useThemeColors()
   const { toast } = useToast()
 
@@ -188,7 +191,7 @@ export function StreakHistoryModal({ open, onClose, weightKg, weights, heightCm 
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
         <View className="max-h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           {/* Шапка */}
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">

@@ -24,6 +24,7 @@ import { useToast } from '@/components/ui/Toast'
 import { EditEntryModal } from '../food/EditEntryModal'
 import { confirmRemoveEntry } from '@/lib/confirm-remove'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 function EntryRow({ mealId, mealName, entry, onEdit }) {
@@ -72,6 +73,8 @@ function EntryRow({ mealId, mealName, entry, onEdit }) {
 export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
+  // Отступ от полосы навигации — нижние кнопки шторки не под системными
+  const sheetPad = useSheetPad()
   const entries = useFoodStore((s) => s.entries)
   const customMeals = useFoodStore((s) => s.customMeals)
   const addCustomMeal = useFoodStore((s) => s.addCustomMeal)
@@ -139,7 +142,8 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
       {/* Тап по затемнению закрывает окно, тап по самой шторке — нет */}
       <Pressable
-        className="flex-1 justify-end bg-black/60 px-3 pb-3"
+        className="flex-1 justify-end bg-black/60 px-3"
+        style={{ paddingBottom: sheetPad }}
         onPress={close}
         accessibilityLabel="Закрыть окно"
       >

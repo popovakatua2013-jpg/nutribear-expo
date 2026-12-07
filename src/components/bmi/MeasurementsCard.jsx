@@ -53,6 +53,8 @@ import { GradientTile } from '../ui/GradientTile'
 import { MeasurementHistoryModal } from './MeasurementHistoryModal'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 const MIN_CM = 20
@@ -423,6 +425,10 @@ export function MeasurementsCard() {
 function MeasurementsModal({ open, onClose }) {
   const themeColors = useThemeColors()
   const { toast } = useToast()
+  // Клавиатура (Android) + отступ от полосы навигации — «Сохранить»
+  // всегда доступна (скрин Кати 07.12: кнопка под системными кнопками)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   const measurements = useProfileStore((s) => s.measurements)
   const customs = useProfileStore((s) => s.customMeasurements)
   // Скрытые замеры: снятая галочка сохраняется в стор и переживает
@@ -560,10 +566,13 @@ function MeasurementsModal({ open, onClose }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Клавиатура не перекрывает поля и кнопку «Сохранить» (iOS) */}
+      {/* Клавиатура не перекрывает поля и кнопку «Сохранить» (iOS);
+          Android: гвард клавиатуры + отступ от полосы навигации */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-end bg-black/60 px-3 pb-3"
+        onLayout={kb.onLayout}
+        className="flex-1 justify-end bg-black/60 px-3"
+        style={{ paddingBottom: sheetPad }}
       >
         {open && (
           <View className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop p-5">

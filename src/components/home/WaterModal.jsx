@@ -36,6 +36,7 @@ import { ProgressBar } from '../ui/ProgressBar'
 import { BodyChip } from '../ui/BodyChip'
 import { fontFamilies } from './ring-font'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 const nowTime = () =>
@@ -121,6 +122,8 @@ function GoalRing({ pct }) {
 export function WaterModal({ open, onClose, goalMl, ml }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
+  // Отступ от полосы навигации — нижние кнопки шторки не под системными
+  const sheetPad = useSheetPad()
   const vessels = useActivityStore((s) => s.vessels)
   const addWater = useActivityStore((s) => s.addWater)
   const editWaterLog = useActivityStore((s) => s.editWaterLog)
@@ -243,7 +246,8 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
       >
       {/* Тап по затемнению закрывает окно, тап по самой шторке — нет */}
       <Pressable
-        className="flex-1 justify-end bg-black/60 px-3 pb-3"
+        className="flex-1 justify-end bg-black/60 px-3"
+        style={{ paddingBottom: sheetPad }}
         onPress={onClose}
         accessibilityLabel="Закрыть окно"
       >
@@ -274,7 +278,8 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
                   интервал напоминаний убраны (отзыв Кати от 10.11):
                   настройки уведомлений — в «Ещё → Уведомления» */}
               <View className="flex-row items-center justify-between border-b border-bear-line px-4 pb-2.5 pt-3.5">
-                <View className="flex-row items-center gap-2.5">
+            {/* flex-1: крестик не выталкивается за край */}
+            <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
                   <BodyChip icon={<Droplets />} size={34} />
                   <Text className="font-bold text-[20px] text-bear-text">Вода</Text>
                 </View>

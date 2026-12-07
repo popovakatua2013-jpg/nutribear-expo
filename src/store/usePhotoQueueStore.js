@@ -24,13 +24,15 @@ export const RETRY_AFTER_MS = 90_000
 export const usePhotoQueueStore = create(
   persist(
     (set, get) => ({
-      // [{ id, uri, createdAt, attempts, nextAttemptAt }] — uri снимка
-      // из кэша ImagePicker (файл живёт в кэше приложения до успеха);
-      // nextAttemptAt — время, раньше которого повторную попытку
-      // не делаем (ставится после не-сетевой ошибки)
+      // [{ id, uri, hint, createdAt, attempts, nextAttemptAt }] — uri
+      // снимка из кэша ImagePicker (файл живёт в кэше приложения до
+      // успеха); hint — описание «что и сколько на тарелке» (запрос
+      // Кати 07.12) — уходит в ИИ вместе с фото; nextAttemptAt — время,
+      // раньше которого повторную попытку не делаем (ставится после
+      // не-сетевой ошибки)
       items: [],
 
-      add: (uri) => {
+      add: (uri, hint = '') => {
         const u = String(uri || '')
         if (!u) return null
         // то же фото уже ждёт? Второй раз не дублируем
@@ -38,6 +40,7 @@ export const usePhotoQueueStore = create(
         const item = {
           id: `pq-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           uri: u,
+          hint: String(hint || '').trim().slice(0, 200),
           createdAt: Date.now(),
           attempts: 0,
           nextAttemptAt: 0,

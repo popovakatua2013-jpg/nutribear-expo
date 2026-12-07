@@ -21,6 +21,7 @@ import { useShoppingStore } from '@/store/useShoppingStore'
 // Ключи те же, что у design-системы «Тренировок», значения — bear.*
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 import { usePlanPalette } from './planPalette'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 const MAX_RESULTS = 40
 
@@ -33,6 +34,9 @@ const parseNum = (v) => Number(String(v).trim().replace(',', '.')) || 0
 export function AddDishModal({ open, onClose, onPick }) {
   const colors = usePlanPalette().C
   const styles = makeStyles(colors)
+  // Отступ от полосы навигации: снизу шторки всегда зазор — системные
+  // кнопки не накрывают поля и кнопку добавления (скрин Кати 07.12)
+  const sheetPad = useSheetPad()
   const [query, setQuery] = useState('')
   const [customName, setCustomName] = useState('')
   const [customKcal, setCustomKcal] = useState('')
@@ -151,7 +155,8 @@ export function AddDishModal({ open, onClose, onPick }) {
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+        {/* + отступ от полосы навигации поверх базового paddingBottom темы */}
+        <Pressable style={[styles.sheet, { paddingBottom: sheetPad + spacing.xxl + 8 }]} onPress={() => {}}>
           {/* Шапка */}
           <View style={styles.head}>
             <Text style={styles.title}>Добавить блюдо</Text>

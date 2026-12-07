@@ -10,7 +10,6 @@ import { useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Download, History, Plus, Search, X } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useProStore } from '@/store/useProStore'
 import { useToast } from '@/components/ui/Toast'
@@ -25,6 +24,7 @@ import {
 } from '@/lib/data/history-access'
 import { FREE_LIMITS } from '@/lib/entitlements'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 
 
 const DAY_MS = 86400000
@@ -68,7 +68,8 @@ export function HistoryModal({ visible, onClose }) {
   // после оплаты вся история видна сразу
   const pro = useProStore((s) => s.pro)
   const { toast } = useToast()
-  const insets = useSafeAreaInsets()
+  // Отступ от полосы навигации — вся карточка выше системных кнопок
+  const sheetPad = useSheetPad()
   const [reAddId, setReAddId] = useState(null) // блюдо, для которого открыт выбор приёма
   const [query, setQuery] = useState('') // поиск по названию блюда
   const [mealFilter, setMealFilter] = useState('all') // фильтр по приёму пищи
@@ -145,11 +146,9 @@ export function HistoryModal({ visible, onClose }) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
-        <View
-          className="h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
-          style={{ paddingBottom: insets.bottom + 12 }}
-        >
+      {/* Отступ от полосы навигации — вся карточка выше системных кнопок */}
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
+        <View className="h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           {/* Шапка */}
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 pr-2">

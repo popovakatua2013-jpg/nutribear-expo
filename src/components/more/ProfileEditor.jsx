@@ -23,6 +23,7 @@ import { useProfileStore } from '@/store/useProfileStore'
 import { useToast } from '../ui/Toast'
 import { NeonCard } from '../ui/NeonCard'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import { fmtDecimal } from '@/lib/data/bmi'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -101,13 +102,15 @@ export function ProfileEditor() {
 // сворачивать»).
 function ProfileModal({ open, onClose }) {
   const kb = useKeyboardGuard()
+  // Отступ от полосы навигации (закрыта клавиатура) или от клавиатуры
+  const sheetPad = useSheetPad(kb.padBottom)
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         onLayout={kb.onLayout}
-        className="flex-1 justify-end bg-black/60 px-3 pb-3"
-        style={kb.padBottom > 0 ? { paddingBottom: kb.padBottom + 12 } : null}
+        className="flex-1 justify-end bg-black/60 px-3"
+        style={{ paddingBottom: sheetPad }}
       >
         {open && <ProfileBody onClose={onClose} />}
       </KeyboardAvoidingView>

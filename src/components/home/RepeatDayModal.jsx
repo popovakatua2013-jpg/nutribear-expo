@@ -14,7 +14,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { CalendarDays, Check, Copy } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useToast } from '@/components/ui/Toast'
 import { hapticFeedback } from '@/lib/haptics'
@@ -23,6 +22,7 @@ import { tapGuard } from '@/lib/tap-guard'
 import { formatNum, portionLabel } from '@/lib/format'
 import { MEALS } from '@/lib/data/meals'
 import { useThemeColors } from '@/lib/use-theme'
+import { useSheetPad } from '@/lib/useSheetPad'
 // Русское склонение «N записей» — и медвежьи фразы не трогаем:
 // импорт ОБЯЗАТЕЛЕН — без него релизный Hermes падает с
 // «Property 'pluralRu' doesn't exist» при первом рендере шторки
@@ -76,7 +76,8 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
   const addEntry = useFoodStore((s) => s.addEntry)
   const removeEntry = useFoodStore((s) => s.removeEntry)
   const { toast } = useToast()
-  const insets = useSafeAreaInsets()
+  // Отступ от полосы навигации — вся карточка выше системных кнопок
+  const sheetPad = useSheetPad()
   const [picked, setPicked] = useState(null)
   // Отмеченные записи выбранного дня (запрос Кати 03.12): Set id,
   // по умолчанию ВСЕ строки дня отмечены — тап по строке снимает/ставит.
@@ -241,11 +242,9 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View className="flex-1 justify-end bg-black/60 px-3 pb-3">
-        <View
-          className="max-h-[80%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
-          style={{ paddingBottom: insets.bottom + 12 }}
-        >
+      {/* Отступ от полосы навигации — вся карточка выше системных кнопок */}
+      <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
+        <View className="max-h-[80%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           {/* Шапка */}
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 pr-2">

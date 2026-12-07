@@ -12,7 +12,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChartColumn } from 'lucide-react-native'
-import { MotivationBanner } from '@/components/activity/MotivationBanner'
 import { ReportsSection } from '@/components/activity/reports/ReportsSection'
 import { SoftGlow } from '@/components/ui/SoftGlow'
 import { BodyChip } from '@/components/ui/BodyChip'
@@ -86,8 +85,6 @@ export default function ActivityScreen() {
             </Text>
           </View>
         </View>
-
-        <MotivationBanner />
 
         <ReportsSection
           today={today}
