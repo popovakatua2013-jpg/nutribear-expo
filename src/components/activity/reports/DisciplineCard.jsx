@@ -20,13 +20,17 @@
 // полупрозрачный акцент); «чёрный фон» — поверхность теперь градиентная
 // card→deep с тинтом акцента, как у всех NeonCard (см. ui/NeonCard.jsx)
 
+import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { CalendarCheck } from 'lucide-react-native'
 import { discipline } from '@/lib/data/reports'
+import { useHistoryStore } from '@/store/useHistoryStore'
+import { useProfileStore } from '@/store/useProfileStore'
 import { useGoalsStore } from '@/store/useGoalsStore'
 import { BodyChip } from '../../ui/BodyChip'
 import { NeonCard } from '../../ui/NeonCard'
 import { DisciplineCalendar } from './DisciplineCalendar'
+import { DayDetailsModal } from '../../home/DayDetailsModal'
 import { withAlpha } from '@/lib/themes'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -35,6 +39,13 @@ export function DisciplineCard({ rows }) {
   const goals = useGoalsStore((s) => s.goals)
   const { days, recorded } = discipline(rows, goals)
   const pct = days > 0 ? Math.round((recorded / days) * 100) : 0
+
+  // Тап по клетке календаря — сводка дня (предложение Кати 07.12):
+  // данные берутся из тех же сторов, что и в окне истории показателя;
+  // сводка живо видит новые записи — история подписана на стор
+  const [dayKey, setDayKey] = useState(null)
+  const savedDays = useHistoryStore((s) => s.days)
+  const weights = useProfileStore((s) => s.weights)
 
   // Тон полосы и чипа — АКЦЕНТ ТЕМЫ (правка Кати 25.11: «полоска
   // оранжевая — сделать по темам»): выполнено — ярчайший акцент,
@@ -75,14 +86,26 @@ export function DisciplineCard({ rows }) {
       </View>
 
       {/* Календарь периода: клетка на каждый день — заполненная или «×»
-          (просьба Кати 07.12 «как в стандартных приложениях») */}
-      <DisciplineCalendar rows={rows} />
+          (просьба Кати 07.12 «как в стандартных приложениях»); тап по
+          клетке — сводка дня (предложение Кати того же дня) */}
+      <DisciplineCalendar rows={rows} onPickDay={setDayKey} />
 
       <Text className="mt-3 font-sans text-[15px] leading-snug text-bear-dim">
         {recorded === 0
           ? 'Записей за период пока нет — добавьте шаги, воду или еду, и здесь появится статистика'
           : 'День считается заполненным, когда есть любая запись; пустые дни средние показатели не топят'}
       </Text>
+
+      {/* Сводка дня поверх карточки: тот же экран, что у окна истории
+          показателя — вес, калории к цели, шаги, вода, тренировки, сон */}
+      <DayDetailsModal
+        open={Boolean(dayKey)}
+        onClose={() => setDayKey(null)}
+        dayKey={dayKey}
+        history={savedDays}
+        goals={goals}
+        weights={weights}
+      />
     </NeonCard>
   )
 }

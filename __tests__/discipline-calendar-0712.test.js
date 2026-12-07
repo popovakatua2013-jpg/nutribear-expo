@@ -88,7 +88,22 @@ describe('календарь дисциплины: аудит компонент
 
   test('календарь подключён в карточку «Дисциплина» под полосой', () => {
     expect(card).toContain("import { DisciplineCalendar } from './DisciplineCalendar'")
-    expect(card).toContain('<DisciplineCalendar rows={rows} />')
+    // Тап по клетке — сводка дня (предложение Кати 07.12): карточка
+    // передаёт в календарь обработчик onPickDay
+    expect(card).toContain('<DisciplineCalendar rows={rows} onPickDay={setDayKey} />')
+  })
+
+  test('тап по клетке открывает сводку дня (DayDetailsModal)', () => {
+    // Календарь — клетки-кнопки с колбэком дня
+    expect(calendar).toContain('export function DisciplineCalendar({ rows, onPickDay })')
+    expect(calendar).toContain('onPress={onPickDay ? () => onPickDay(c.key) : undefined}')
+    expect(calendar).toContain('— открыть сводку дня')
+    // Карточка держит окно сводки на тех же данных, что окно истории:
+    // история/цели/веса — из сторов, а не свои копии
+    expect(card).toContain("import { DayDetailsModal } from '../../home/DayDetailsModal'")
+    expect(card).toContain('open={Boolean(dayKey)}')
+    expect(card).toContain('history={savedDays}')
+    expect(card).toContain('weights={weights}')
   })
 
   test('заполненный день — акцент темы, пропущенный — bad темы', () => {
@@ -127,8 +142,9 @@ describe('календарь дисциплины: аудит компонент
   test('легенда объясняет отметки, у клеток есть a11y-подписи', () => {
     expect(calendar).toContain('день с записями')
     expect(calendar).toContain('день пропущен')
-    // Легенда — про галочку и прочерк (новые отметки)
+    // Легенда — про галочку и прочерк (новые отметки) + как открыть сводку
     expect(calendar).toContain('Галочка — день с записями, прочерк — день пропущен; рамка — сегодня')
+    expect(calendar).toContain('Тап по клетке — сводка дня')
     expect(calendar).toContain("accessibilityLabel={`${c.d} числа:")
     expect(calendar).toContain('accessibilityLabel="Календарь дисциплины"')
   })

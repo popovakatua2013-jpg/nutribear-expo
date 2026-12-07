@@ -25,6 +25,7 @@ import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import { useProStore } from '@/store/useProStore'
 import { useAiUsageStore, aiRemaining } from '@/store/useAiUsageStore'
 import { usePhotoQueueStore, MAX_ATTEMPTS } from '@/store/usePhotoQueueStore'
+import { PORTION_CHIPS, applyPortion, portionActive } from '@/lib/portion-hint'
 import { PhotoGuideModal } from './PhotoGuideModal'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -41,6 +42,10 @@ export function PhotoMode({ source, onPick }) {
   // уходит в нейросеть вместе с фото — точнее состав и граммовка
   const [hint, setHint] = useState('')
 
+  // Чипы-подсказки порции (предложение Кати 07.12): правила тапа —
+  // в src/lib/portion-hint.js (дописать «порция N г», заменить старую
+  // фразу о порции; активный чип — чья граммовка уже в поле)
+  const setPortion = (g) => setHint((h) => applyPortion(h, g))
   // Живой статус сети и очередь офлайн-фото
   const online = useIsOnline()
   const queued = usePhotoQueueStore((s) => s.items)
@@ -254,6 +259,49 @@ export function PhotoMode({ source, onPick }) {
             placeholderTextColor={themeColors.dim}
             className="mt-1.5 min-h-[70px] rounded-2xl border border-bear-line bg-bear-overlay px-4 py-2.5 text-[17.5px] leading-[21px] text-bear-text"
           />
+
+          {/* Чипы-подсказки «порция 150/200/300 г» (предложение Кати
+              07.12): один тап вместо набора текста; активный чип — с
+              граммовкой, уже лежащей в описании, подкрашен градиентом
+              темы (тот же паттерн, что у пилюль периодов) */}
+          <View className="mt-2 flex-row flex-wrap gap-2">
+            {PORTION_CHIPS.map((g) => {
+              const active = portionActive(hint, g)
+              const chip = (
+                <View className="flex-row items-center px-3.5 py-2">
+                  <Text
+                    className="font-semibold text-[14.5px]"
+                    style={{ color: active ? themeColors.accentOn : themeColors.soft }}
+                  >
+                    {`Порция ${g} г`}
+                  </Text>
+                </View>
+              )
+              return (
+                <Pressable
+                  key={g}
+                  onPress={() => setPortion(g)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`Порция ${g} грамм: дописать в описание тарелки`}
+                  className="overflow-hidden rounded-full active:opacity-70"
+                  style={{ borderWidth: 1, borderColor: active ? 'transparent' : themeColors.line }}
+                >
+                  {active ? (
+                    <LinearGradient
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      colors={[themeColors.accentBright, themeColors.accent]}
+                    >
+                      {chip}
+                    </LinearGradient>
+                  ) : (
+                    <View className="bg-bear-overlay">{chip}</View>
+                  )}
+                </Pressable>
+              )
+            })}
+          </View>
         </View>
       ) : (
         <View className="h-[200px] w-full items-center justify-center rounded-2xl border border-dashed border-bear-line bg-bear-overlay">

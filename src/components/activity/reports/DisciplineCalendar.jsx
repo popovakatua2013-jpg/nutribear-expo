@@ -9,14 +9,18 @@
 // Сегодняшний день обведён рамкой. Разметка: 7 дней — одна строка с
 // буквами дней недели над клетками, 30 — по 6 в ряду, 90 — по 10
 // (клетка ≈30dp — влезает на узкий экран 361dp).
+// Тап по клетке — сводка дня (предложение Кати 07.12): открывается
+// готовое окно DayDetailsModal — вес, калории, шаги, вода, тренировки,
+// сон; данные дня окно берёт из истории само. Пустой день тоже
+// открывается — окно честно говорит «записей нет»
 
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { calendarCols, disciplineCells, weekdayLetterRu } from '@/lib/data/reports'
 import { useThemeColors } from '@/lib/use-theme'
 import { withAlpha } from '@/lib/themes'
 
-export function DisciplineCalendar({ rows }) {
+export function DisciplineCalendar({ rows, onPickDay }) {
   const themeColors = useThemeColors()
   // Последняя строка истории — сегодня (контракт history()): её ключ
   // обводит клетку рамкой «сегодня»
@@ -63,10 +67,16 @@ export function DisciplineCalendar({ rows }) {
                   borderColor: withAlpha(themeColors.bad, c.today ? 0.8 : 0.4),
                 }
             return (
-              <View
+              <Pressable
                 key={c.key}
-                accessibilityLabel={`${c.d} числа: ${c.logged ? 'день с записями' : 'день пропущен'}${c.today ? ', сегодня' : ''}`}
-                className="min-w-0 flex-1 items-center justify-center rounded-[9px]"
+                // Тап по клетке — сводка дня (предложение Кати 07.12);
+                // hitSlop чуть увеличивает зону тапа у мелких клеток 90-дневки
+                onPress={onPickDay ? () => onPickDay(c.key) : undefined}
+                disabled={!onPickDay}
+                hitSlop={3}
+                accessibilityRole="button"
+                accessibilityLabel={`${c.d} числа: ${c.logged ? 'день с записями' : 'день пропущен'}${c.today ? ', сегодня' : ''} — открыть сводку дня`}
+                className="min-w-0 flex-1 items-center justify-center rounded-[9px] active:opacity-60"
                 style={[{ aspectRatio: 1 }, style]}
               >
                 {/* Белая галочка — день с записями; белый прочерк —
@@ -86,15 +96,16 @@ export function DisciplineCalendar({ rows }) {
                     }}
                   />
                 )}
-              </View>
+              </Pressable>
             )
           })}
         </View>
       ))}
 
-      {/* Легенда отметок: короткая строка под сеткой */}
+      {/* Легенда отметок: короткая строка под сеткой + как открыть сводку */}
       <Text className="mt-1 px-1 font-sans text-[10.5px] leading-snug text-bear-sub">
-        Галочка — день с записями, прочерк — день пропущен; рамка — сегодня
+        Галочка — день с записями, прочерк — день пропущен; рамка — сегодня.
+        Тап по клетке — сводка дня
       </Text>
     </View>
   )
