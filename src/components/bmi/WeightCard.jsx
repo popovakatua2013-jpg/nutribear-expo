@@ -77,6 +77,8 @@ import {
 import { WeightChart } from './WeightChart'
 import { WeightModal } from './WeightModal'
 import { useToast } from '../ui/Toast'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import { NeonCard } from '../ui/NeonCard'
 import { GradientTile } from '../ui/GradientTile'
 import { useThemeColors } from '@/lib/use-theme'
@@ -102,6 +104,11 @@ const shortDay = (iso) =>
 
 export function WeightCard() {
   const themeColors = useThemeColors()
+  // Окна карточки с полями (изменить вес/рост): на Android окно Modal само
+  // не ужмётся под клавиатуру — отступ считает useKeyboardGuard
+  // (аудит клавиатуры Кати 09.12 — «проверь остальное тоже»)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   const heightCm = useProfileStore((s) => s.heightCm)
   const weightKg = useProfileStore((s) => s.weightKg)
   // Цель питания («Моя цель» в «Ещё»): lose — сушка/похудеть,
@@ -770,7 +777,12 @@ export function WeightCard() {
         statusBarTranslucent
         onRequestClose={() => setJournalOpen(false)}
       >
-        <View className="flex-1 items-center justify-center bg-black/60 px-6">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
+          className="flex-1 items-center justify-center bg-black/60 px-6"
+          style={{ paddingBottom: sheetPad }}
+        >
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">
               <Text className="font-bold text-[20px] text-bear-text">Журнал веса</Text>
@@ -880,14 +892,16 @@ export function WeightCard() {
               </>
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Окно изменения измерения */}
       <Modal visible={Boolean(editing)} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
           className="flex-1 items-center justify-center bg-black/60 px-6"
+          style={{ paddingBottom: sheetPad }}
         >
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">
@@ -930,7 +944,9 @@ export function WeightCard() {
       <Modal visible={heightOpen} transparent animationType="fade" onRequestClose={() => setHeightOpen(false)}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
           className="flex-1 items-center justify-center bg-black/60 px-6"
+          style={{ paddingBottom: sheetPad }}
         >
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">

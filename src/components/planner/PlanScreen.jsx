@@ -44,6 +44,8 @@ import { useActivityStore } from '@/store/useActivityStore'
 import { useProStore } from '@/store/useProStore'
 import { useWeekReviewStore } from '@/store/useWeekReviewStore'
 import { weekFoodStats } from '@/lib/week-review'
+import { diaryAgeDays } from '@/lib/data/reports'
+import { useHistoryStore } from '@/store/useHistoryStore'
 import { dayDate, weekKeyOf, WEEKDAYS } from '@/store/useMealPlanStore'
 import { useToast } from '../ui/Toast'
 import { smoothPath } from '../ui/SvgAreaChart'
@@ -450,6 +452,12 @@ export function PlanScreen({ onOpenFasting }) {
   const goalId = useFoodStore((s) => s.goal)
   const entries = useFoodStore((s) => s.entries)
   const history = useFoodStore((s) => s.history)
+  // Возраст дневника — чтобы подсказка «N из 7 дней» не читалась как
+  // «всего N дней веду дневник» (скрин Кати 08.12: на второй день недели
+  // она прочитала «Записи еды есть за 2 из 7 дней» как «веду дневник
+  // всего 2 дня», хотя дневник шёл 9-й день)
+  const savedDays = useHistoryStore((s) => s.days)
+  const diaryAge = useMemo(() => diaryAgeDays(savedDays), [savedDays])
   // Последний приём, выбранный в окне добавления (просьба Кати 08.12:
   // «запоминать последний выбранный приём для рецептов») — рецепт из
   // окна «Рецепты» открывается сразу в нём, а не всегда в перекусе
@@ -783,7 +791,7 @@ export function PlanScreen({ onOpenFasting }) {
               <View style={styles.revBodyC}>
                 <Text numberOfLines={5} style={styles.revHint}>
                   {pro
-                    ? `Записи еды есть за ${reviewLoggedDays} из 7 дней. Медведь посчитает среднюю калорийность и белок и подскажет, что улучшить на следующей неделе.`
+                    ? `Записи еды на этой неделе: ${reviewLoggedDays} из 7 дней · дневник ведётся ${diaryAge}-й день. Медведь посчитает среднюю калорийность и белок и подскажет, что улучшить.`
                     : 'Напарник посмотрит дневник за 7 дней: что получилось и какие 2–3 шага дадут результат на следующей неделе.'}
                 </Text>
               </View>

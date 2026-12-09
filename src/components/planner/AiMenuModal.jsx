@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { Sparkles } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { formatNum } from '@/lib/format'
@@ -32,6 +33,9 @@ const MAX_KCAL = 5000
 export function AiMenuModal({ open, weekKey, weekDishes = 0, onClose }) {
   const { P } = usePlanPalette()
   const styles = makeStyles(P)
+  // Поле «норма калорий» и пожелания: на Android окно Modal само не ужмётся
+  // под клавиатуру — отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+  const kb = useKeyboardGuard()
   const { toast } = useToast()
   const pro = useProStore((s) => s.pro)
   const kcalGoal = useGoalsStore((s) => s.goals.kcal)
@@ -106,8 +110,11 @@ export function AiMenuModal({ open, weekKey, weekDishes = 0, onClose }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      <Pressable style={styles.backdrop} onPress={onClose} onLayout={kb.onLayout}>
+        <Pressable
+          style={[styles.sheet, kb.padBottom > 0 && { paddingBottom: kb.padBottom + 12 }]}
+          onPress={() => {}}
+        >
           <View style={styles.sheetHead}>
             <View style={styles.iconTile}>
               <Sparkles size={16} color={P.accentText} />

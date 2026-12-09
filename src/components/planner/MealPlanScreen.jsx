@@ -30,6 +30,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { Bookmark, BookmarkPlus, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, Copy, Eraser, History, Plus, Sparkles, Trash2, X } from 'lucide-react-native'
 import { formatNum } from '@/lib/format'
 import { tapGuard } from '@/lib/tap-guard'
@@ -87,6 +88,10 @@ export function MealPlanScreen({ compact = false }) {
   const { P } = usePlanPalette()
   const styles = makeStyles(P)
   const { toast } = useToast()
+  // Поле названия шаблона в окне «Шаблоны дней»: на Android окно Modal само
+  // не ужмётся под клавиатуру — отступ считает useKeyboardGuard
+  // (аудит клавиатуры Кати 09.12 — «проверь остальное тоже»)
+  const kb = useKeyboardGuard()
   const [weekKey, setWeekKey] = useState(() => weekKeyOf(new Date()))
   const [sel, setSel] = useState(0) // выбранный день 0…6
   const [picker, setPicker] = useState(null) // { dayIdx, mealId }
@@ -613,8 +618,11 @@ export function MealPlanScreen({ compact = false }) {
           (просьба Кати 10.11: «сохраняешь любимый день меню и вставляешь
           его на любой день одним тапом») */}
       <Modal visible={tplOpen} transparent animationType="fade" onRequestClose={() => setTplOpen(false)}>
-        <Pressable style={styles.copyBackdrop} onPress={() => setTplOpen(false)}>
-          <Pressable style={styles.tplSheet} onPress={() => {}}>
+        <Pressable style={styles.copyBackdrop} onPress={() => setTplOpen(false)} onLayout={kb.onLayout}>
+          <Pressable
+            style={[styles.tplSheet, kb.padBottom > 0 && { paddingBottom: kb.padBottom + 12 }]}
+            onPress={() => {}}
+          >
             <Text style={styles.copyTitle}>Шаблоны дней</Text>
             <Text style={styles.tplHint}>
               Тап по шаблону — вставить в {WEEKDAYS_FULL[sel].toLowerCase()}, меню дня заменится

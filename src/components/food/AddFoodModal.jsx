@@ -15,6 +15,8 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, Vie
 import { Calendar, ChevronDown, ChevronLeft, Clock } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import { MealTabs } from './MealTabs'
 import { AddHub } from './AddHub'
 import { BaseMode } from './BaseMode'
@@ -57,6 +59,13 @@ function DayPill({ active, icon: Icon, label, onPress }) {
 export function AddFoodModal({ open, onClose, mealId, onMealIdChange, initialPick = null, onPickConsumed = () => {} }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
+  // Клавиатура не накрывает окно на Android: собственное окно Modal не
+  // ужмётся системой само (edge-to-edge) — нижний отступ считает
+  // useKeyboardGuard, как в «Записать вес». Прежний KeyboardAvoidingView
+  // с behavior="height" внутри Modal на Android не срабатывал — поле
+  // описания тарелки оставалось под клавиатурой (скрин Кати 09.12)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   const customMeals = useFoodStore((s) => s.customMeals)
   // Базовые приёмы; свои перекусы («Перекус 2», «Перекус 3»…) в пилюли
   // НЕ добавляем (отзыв Кати: «Перекус 2 встаёт криво — если можно, туда
@@ -105,12 +114,13 @@ export function AddFoodModal({ open, onClose, mealId, onMealIdChange, initialPic
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      {/* Клавиатура больше не накрывает окно: контейнер сжимается на высоту
-          клавиатуры (как в ИИ-чате), вся панель остаётся видна над ней */}
+      {/* Клавиатура не накрывает окно: iOS — behavior="padding", Android —
+          ручной отступ из useKeyboardGuard (окно Modal само не ужмётся) */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        onLayout={kb.onLayout}
         className="flex-1 justify-end bg-black/60 px-3"
-        style={{ paddingBottom: 12 + insets.bottom }}
+        style={{ paddingBottom: sheetPad }}
       >
         <View
           className={`overflow-hidden rounded-3xl border border-bear-line bg-bear-pop ${

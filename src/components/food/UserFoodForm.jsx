@@ -26,6 +26,7 @@ import { useToast } from '../ui/Toast'
 import { findFoodDuplicate } from '@/lib/data/pick'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
 
 // Строка инпута → число (запятая тоже работает), с запасным значением
@@ -111,13 +112,18 @@ export function UserFoodForm({ open, onClose, initial }) {
   }
 
   const field = 'min-w-0 flex-1 rounded-2xl border border-bear-line bg-bear-overlay py-2.5 text-center text-[19px] text-bear-text'
-  // Отступ от полосы навигации — нижние поля и кнопка не под системными
-  const sheetPad = useSheetPad()
+  // Клавиатура не накрывает поля на Android: окно Modal само не ужмётся —
+  // отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+  const kb = useKeyboardGuard()
+  // Отступ от полосы навигации — нижние поля и кнопка не под системными;
+  // при открытой клавиатуре — от клавиатуры
+  const sheetPad = useSheetPad(kb.padBottom)
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        onLayout={kb.onLayout}
         className="flex-1 justify-end bg-black/60 px-3"
         style={{ paddingBottom: sheetPad }}
       >

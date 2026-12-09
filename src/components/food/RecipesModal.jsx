@@ -9,7 +9,8 @@
 // умолчанию — одна порция рецепта).
 
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import { ChefHat } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { RecipeMode } from './RecipeMode'
@@ -18,15 +19,20 @@ import { useThemeColors } from '@/lib/use-theme'
 
 export function RecipesModal({ onClose = () => {}, onLogRecipe = () => {} }) {
   const themeColors = useThemeColors()
-  const insets = useSafeAreaInsets()
+  // Внутри — RecipeForm с полями рецепта: клавиатура не должна накрывать
+  // поля и кнопку «Сохранить» на Android (окно Modal само не ужмётся —
+  // отступ считает useKeyboardGuard; аудит клавиатуры Кати 09.12)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
 
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       {/* Клавиатура не накрывает окно: панель поднимается целиком */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        onLayout={kb.onLayout}
         className="flex-1 justify-end bg-black/60 px-3"
-        style={{ paddingBottom: 12 + insets.bottom }}
+        style={{ paddingBottom: sheetPad }}
       >
         <View className="h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
           {/* Шапка окна — в стиле «Базы продуктов» */}

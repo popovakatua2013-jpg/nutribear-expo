@@ -22,6 +22,7 @@ import { useShoppingStore } from '@/store/useShoppingStore'
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 import { usePlanPalette } from './planPalette'
 import { useSheetPad } from '@/lib/useSheetPad'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
 const MAX_RESULTS = 40
 
@@ -35,8 +36,10 @@ export function AddDishModal({ open, onClose, onPick }) {
   const colors = usePlanPalette().C
   const styles = makeStyles(colors)
   // Отступ от полосы навигации: снизу шторки всегда зазор — системные
-  // кнопки не накрывают поля и кнопку добавления (скрин Кати 07.12)
-  const sheetPad = useSheetPad()
+  // кнопки не накрывают поля и кнопку добавления (скрин Кати 07.12);
+  // при открытой клавиатуре — от клавиатуры (аудит клавиатуры Кати 09.12)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   const [query, setQuery] = useState('')
   const [customName, setCustomName] = useState('')
   const [customKcal, setCustomKcal] = useState('')
@@ -154,7 +157,7 @@ export function AddDishModal({ open, onClose, onPick }) {
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={styles.backdrop} onPress={close}>
+      <Pressable style={styles.backdrop} onPress={close} onLayout={kb.onLayout}>
         {/* + отступ от полосы навигации поверх базового paddingBottom темы */}
         <Pressable style={[styles.sheet, { paddingBottom: sheetPad + spacing.xxl + 8 }]} onPress={() => {}}>
           {/* Шапка */}

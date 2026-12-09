@@ -117,15 +117,20 @@ describe('календарь дисциплины: аудит компонент
     expect(calendar).toContain('withAlpha(themeColors.bad, c.today ? 0.8 : 0.4)')
   })
 
-  test('отметки по строгому зачёту (08.12): галочка — выполнен, прочерк — нет; заполненный без целей — бледный акцент', () => {
+  test('отметки по строгому зачёту: галочка — выполнен, прочерк — вёлся без целей, крестик — пропущен (09.12)', () => {
     // Выполненный день — маленькая БЕЛАЯ галочка (иконка Check)
     expect(calendar).toContain("from 'lucide-react-native'")
     expect(calendar).toContain('<Check size={13} color="#FFFFFF" strokeWidth={3.2} />')
-    // Пропущенный — БЕЛЫЙ прочерк (полоска), а не цветной текст
+    // Вёлся без целей — БЕЛЫЙ прочерк (полоска), а не цветной текст
     expect(calendar).toContain("backgroundColor: 'rgba(255,255,255,0.92)'")
+    // Пропущенный день — БЕЛЫЙ КРЕСТИК (X): раньше у «вёлся» и «пропущен»
+    // был один и тот же прочерк — состояния не различались на глаз
+    // (скрин Кати 08.12: «веду дневник 9 день, а тут всё прочерками»)
+    expect(calendar).toContain("<X size={13} color=\"#FFFFFF\" strokeWidth={3.2} />")
+    expect(calendar).toContain('c.done ? (')
+    expect(calendar).toContain(': c.logged ? (')
     // Три состояния: done → акцент, logged без done → бледный акцент,
     // пустой → бледный bad
-    expect(calendar).toContain('c.done ?')
     expect(calendar).toContain('withAlpha(themeColors.accent, 0.18)')
     expect(calendar).toContain('withAlpha(themeColors.bad, 0.1)')
     // Старые отметки «число дня» и «×» убраны

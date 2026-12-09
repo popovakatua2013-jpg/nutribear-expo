@@ -60,6 +60,8 @@ import {
   View,
 } from 'react-native'
 import { useFocusEffect } from 'expo-router'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg'
 import { Droplet, Flame, Hexagon, Leaf, Pencil, Sparkles, Utensils, X } from 'lucide-react-native'
 import { formatNum, pluralDays } from '@/lib/format'
@@ -332,6 +334,11 @@ export function DailySummary({
   const goals = useGoalsStore((s) => s.goals)
   const setGoals = useGoalsStore((s) => s.setGoals)
   const { toast } = useToast()
+  // Окна с полями (цель по калориям/сжиганию, прибавка особого дня): на
+  // Android окно Modal само не ужмётся под клавиатуру — отступ считает
+  // useKeyboardGuard (аудит клавиатуры Кати 09.12 — «проверь остальное тоже»)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   const pct = target > 0 ? Math.min(100, (consumed / target) * 100) : 0
   // Доля сожжённых ккал от цели «сжечь за день» — для кольца «сожжено»
   const burnPct = burnGoal > 0 ? Math.round((burned / burnGoal) * 100) : 0
@@ -788,7 +795,12 @@ export function DailySummary({
         statusBarTranslucent
         onRequestClose={() => setNormsOpen(false)}
       >
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
+          className="flex-1"
+          style={{ paddingBottom: sheetPad }}
+        >
           <Pressable
             className="flex-1 items-center justify-center bg-black/60 px-8"
             onPress={() => setNormsOpen(false)}
@@ -1058,7 +1070,12 @@ export function DailySummary({
         statusBarTranslucent
         onRequestClose={() => setDeltaEdit(null)}
       >
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
+          className="flex-1"
+          style={{ paddingBottom: sheetPad }}
+        >
           <Pressable
             className="flex-1 items-center justify-center bg-black/60 px-8"
             onPress={() => setDeltaEdit(null)}

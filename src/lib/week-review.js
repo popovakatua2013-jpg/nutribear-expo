@@ -74,7 +74,7 @@ export function buildReviewPrompt({ name = '', sex = '', goal = '', kcalGoal = 0
     ...stats.byDay.map((d, i) =>
       `  ${weekdays[i]} — ${d.kcal} ккал${d.kcal > 0 ? ` (белки ${d.p} г, жиры ${d.f} г, углеводы ${d.c} г)` : ' — записей нет'}`,
     ),
-    `Дней с записями: ${stats.loggedDays} из 7.`,
+    `Дней с записями еды на этой неделе (Пн–Вс): ${stats.loggedDays} из 7.`,
     kcalGoal > 0 ? `Цель по калориям: ${kcalGoal} ккал в день${goal ? `, цель пользователя — ${goal}` : ''}.` : '',
     norms?.p ? `Нормы нутриентов: белки ${norms.p} г, жиры ${norms.f} г, углеводы ${norms.c} г в день.` : '',
     stats.avgKcal ? `Средние за дни с записями: ${stats.avgKcal} ккал, белки ${stats.avgP} г, жиры ${stats.avgF} г, углеводы ${stats.avgC} г.` : '',
@@ -101,8 +101,8 @@ export function offlineWeekReview({ kcalGoal = 0, norms = {}, stats, weekdays = 
     .filter(Boolean)
   lines.push(
     stats.avgKcal
-      ? `🧸 Разбор недели (без ИИ — сеть недоступна, считаю по правилам). Еду записывали ${stats.loggedDays} из 7 дней, в среднем ${stats.avgKcal} ккал в день.`
-      : `🧸 Разбор недели (без ИИ — сеть недоступна, считаю по правилам). Еду записывали ${stats.loggedDays} из 7 дней.`,
+      ? `🧸 Разбор недели (без ИИ — сеть недоступна, считаю по правилам). Еду записывали ${stats.loggedDays} из 7 дней этой недели, в среднем ${stats.avgKcal} ккал в день.`
+      : `🧸 Разбор недели (без ИИ — сеть недоступна, считаю по правилам). Еду записывали ${stats.loggedDays} из 7 дней этой недели.`,
   )
   if (kcalGoal > 0) {
     const ratio = stats.avgKcal / Math.max(1, kcalGoal)

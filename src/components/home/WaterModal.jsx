@@ -37,6 +37,7 @@ import { BodyChip } from '../ui/BodyChip'
 import { fontFamilies } from './ring-font'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
 
 const nowTime = () =>
@@ -122,8 +123,12 @@ function GoalRing({ pct }) {
 export function WaterModal({ open, onClose, goalMl, ml }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  // Отступ от полосы навигации — нижние кнопки шторки не под системными
-  const sheetPad = useSheetPad()
+  // Клавиатура не накрывает поля на Android: окно Modal само не ужмётся —
+  // отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+  const kb = useKeyboardGuard()
+  // Отступ от полосы навигации — нижние кнопки шторки не под системными;
+  // при открытой клавиатуре — от клавиатуры
+  const sheetPad = useSheetPad(kb.padBottom)
   const vessels = useActivityStore((s) => s.vessels)
   const addWater = useActivityStore((s) => s.addWater)
   const editWaterLog = useActivityStore((s) => s.editWaterLog)
@@ -237,10 +242,11 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      {/* Клавиатура не перекрывает журнал и кнопки правки (iOS); на
-          Android окно ресайзится само */}
+      {/* Клавиатура не перекрывает журнал и кнопки правки: iOS —
+          behavior="padding", Android — ручной отступ useKeyboardGuard */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        onLayout={kb.onLayout}
         style={{ flex: 1 }}
         pointerEvents="box-none"
       >

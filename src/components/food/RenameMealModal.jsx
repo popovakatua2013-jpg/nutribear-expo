@@ -9,6 +9,8 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View
 import ModalClose from '../ui/ModalClose'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useToast } from '../ui/Toast'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import { useThemeColors } from '@/lib/use-theme'
 
 // Тот же лимит, что в renameCustomMeal (сторе) — обрезка на вводе,
@@ -19,6 +21,11 @@ export function RenameMealModal({ open, meal, onClose = () => {} }) {
   const themeColors = useThemeColors()
   const renameCustomMeal = useFoodStore((s) => s.renameCustomMeal)
   const { toast } = useToast()
+  // Поле с autoFocus — клавиатура открывается сразу: на Android окно Modal
+  // само не ужмётся, отступ считает useKeyboardGuard (аудит клавиатуры
+  // Кати 09.12 — «клавиатура закрывает поле ввода»)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   // Черновик имени: при каждом открытии — текущее имя секции
   const [name, setName] = useState('')
 
@@ -53,12 +60,13 @@ export function RenameMealModal({ open, meal, onClose = () => {} }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      {/* Клавиатура не накрывает окно: контейнер сжимается, как в других
-          окнах ввода (изменить запись, быстрая запись) */}
+      {/* Клавиатура не накрывает окно: iOS — behavior="padding", Android —
+          ручной отступ из useKeyboardGuard */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        onLayout={kb.onLayout}
         className="flex-1 justify-end bg-black/60 px-3"
-        style={{ paddingBottom: 12 }}
+        style={{ paddingBottom: sheetPad }}
         // Тап по затемнению закрывает, тап по самой шторке — нет
         pointerEvents="box-none"
       >

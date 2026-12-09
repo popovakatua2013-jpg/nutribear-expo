@@ -72,6 +72,7 @@ import { dishesWord, formatNum, portionLabel } from '@/lib/format'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
 
 // 5 плиток — один компактный ряд (отзыв Кати: блоки 3×2 были крупными;
@@ -122,8 +123,13 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
   // бесплатно — FREE_LIMITS.combos сохранённых комбо
   const pro = useProStore((s) => s.pro)
   const { toast } = useToast()
-  // Отступ от полосы навигации — нижние кнопки шторки базы не под системными
-  const sheetPad = useSheetPad()
+  // Клавиатура не накрывает окна базы и комбо на Android: окно Modal само
+  // не ужмётся — отступ считает useKeyboardGuard (как в «Записать вес»;
+  // аудиат клавиатуры Кати 09.12 — «клавиатура закрывает поле ввода»)
+  const kb = useKeyboardGuard()
+  // Отступ от полосы навигации — нижние кнопки шторки базы не под системными;
+  // при открытой клавиатуре — от клавиатуры
+  const sheetPad = useSheetPad(kb.padBottom)
 
   const [query, setQuery] = useState('')
   const [baseOpen, setBaseOpen] = useState(false)
@@ -829,7 +835,8 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
       >
         {/* Клавиатура не съедает список: панель поднимается над ней целиком */}
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
           className="flex-1 justify-end bg-black/60 px-3"
           style={{ paddingBottom: sheetPad }}
         >
@@ -863,8 +870,10 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         onRequestClose={() => setComboOpen(false)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
           className="flex-1 items-center justify-center bg-black/60 px-8"
+          style={{ paddingBottom: sheetPad }}
         >
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">

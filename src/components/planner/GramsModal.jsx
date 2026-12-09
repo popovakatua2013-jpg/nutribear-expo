@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, Text, TextInput, View } from 'react-native'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { Minus, Plus } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { formatNum } from '@/lib/format'
@@ -25,6 +26,9 @@ const clamp = (v) => Math.max(MIN, Math.min(MAX, Math.round(Number(v)) || MIN))
 export function GramsModal({ item, onClose, onSave }) {
   const colors = usePlanPalette().C
   const styles = makeStyles(colors)
+  // Поле «своя граммовка»: на Android окно Modal само не ужмётся под
+  // клавиатуру — отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+  const kb = useKeyboardGuard()
   const [grams, setGrams] = useState(100)
   const [draft, setDraft] = useState('')
 
@@ -52,8 +56,11 @@ export function GramsModal({ item, onClose, onSave }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      <Pressable style={styles.backdrop} onPress={onClose} onLayout={kb.onLayout}>
+        <Pressable
+          style={[styles.sheet, kb.padBottom > 0 && { paddingBottom: kb.padBottom + 12 }]}
+          onPress={() => {}}
+        >
           {/* Шапка: блюдо */}
           <View style={styles.head}>
             <Text style={styles.name} numberOfLines={1}>{item?.name || ''}</Text>

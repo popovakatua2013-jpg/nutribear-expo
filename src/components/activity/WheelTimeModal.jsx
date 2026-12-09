@@ -8,6 +8,7 @@
 // применяется как есть, расчёт остаётся подсказкой. Без медпретензий.
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, Pencil, RotateCcw } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
@@ -32,6 +33,9 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
   // ~48dp в edge-to-edge перекрывала нижнюю часть шторки (скрин Кати
   // 19.11: «строка телефона частично закрывает кнопку Готово»)
   const insets = useSafeAreaInsets()
+  // Поле «своя цифра» в шторке: на Android окно Modal само не ужмётся под
+  // клавиатуру — отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+  const kb = useKeyboardGuard()
   // Стили шторки — из активной темы (Premium 23.11)
   const styles = makeStyles(themeColors)
 
@@ -98,9 +102,12 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
 
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose} onLayout={kb.onLayout}>
         <Pressable
-          style={[styles.sheet, { paddingBottom: Math.max(34, insets.bottom + 12) }]}
+          style={[
+            styles.sheet,
+            { paddingBottom: kb.padBottom > 0 ? kb.padBottom + 12 : Math.max(34, insets.bottom + 12) },
+          ]}
           onPress={() => {}}
         >
           <View style={styles.head}>

@@ -23,6 +23,8 @@ import { useFoodStore } from '@/store/useFoodStore'
 import { useGoalsStore } from '@/store/useGoalsStore'
 import { useProfileStore } from '@/store/useProfileStore'
 import { useWeekReviewStore } from '@/store/useWeekReviewStore'
+import { diaryAgeDays } from '@/lib/data/reports'
+import { useHistoryStore } from '@/store/useHistoryStore'
 import { weekKeyOf } from '@/store/useMealPlanStore'
 import { useToast } from '../ui/Toast'
 import { PremiumCard } from '@/components/more/PremiumCard'
@@ -56,8 +58,15 @@ export function WeekReviewModal({ open, onClose }) {
   const dayKeys = useMemo(() => weekDayKeys(new Date()), [])
   const review = useWeekReviewStore((s) => s.reviews[weekNow])
 
-  // Статистика недели из журнала дневника — считается при открытии
+  // Статистика недели из журнала дневника — считается при открытии.
+  // Рядом — возраст дневника: «N из 7 дней» — про ЭТУ неделю, а не про
+  // весь дневник (скрин Кати 08.12: на второй день недели она прочитала
+  // «Записи еды есть за 2 из 7 дней» как «веду дневник всего 2 дня»)
   const stats = useMemo(() => weekFoodStats(history, dayKeys), [history, dayKeys])
+  const diaryAge = useMemo(
+    () => diaryAgeDays(useHistoryStore.getState().days),
+    []
+  )
 
   // Нормы для разбора: свои из целей (0 = авто) или авто — те же доли,
   // что в плане онбординга и сводке дня (macroNormsFor); вес — для
@@ -160,8 +169,8 @@ export function WeekReviewModal({ open, onClose }) {
             ) : (
               <>
                 <Text style={styles.hint}>
-                  Записи еды есть за {stats.loggedDays} из 7 дней. Разбор посчитает среднюю
-                  калорийность, белок и подскажет, что улучшить на следующей неделе.
+                  {`Записи еды на этой неделе: ${stats.loggedDays} из 7 дней · дневник ведётся ${diaryAge}-й день. `}
+                  Разбор посчитает среднюю калорийность, белок и подскажет, что улучшить на следующей неделе.
                 </Text>
                 <Text style={styles.note}>
                   {busy

@@ -27,6 +27,8 @@ import { DeviceEventEmitter, KeyboardAvoidingView, Modal, Platform, Pressable, S
 import { useFocusEffect } from 'expo-router'
 import Notifications from '@/lib/notifs'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import { X } from 'lucide-react-native'
 import { ActivityStats } from '@/components/activity/ActivityStats'
 import { ExerciseSection } from '@/components/activity/ExerciseSection'
@@ -64,6 +66,11 @@ import { useThemeColors } from '@/lib/use-theme'
 export default function HomeScreen() {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
+  // Окна с полями (шаги вручную, цель по нутриенту): на Android окно Modal
+  // само не ужмётся под клавиатуру — отступ считает useKeyboardGuard
+  // (аудит клавиатуры Кати 09.12 — «проверь остальное тоже»)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   const { toast } = useToast()
   const scrollRef = useRef(null)
   const [addOpen, setAddOpen] = useState(false)
@@ -430,7 +437,12 @@ export default function HomeScreen() {
         statusBarTranslucent
         onRequestClose={() => setStepsOpen(false)}
       >
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
+          className="flex-1"
+          style={{ paddingBottom: sheetPad }}
+        >
           <Pressable
             className="flex-1 items-center justify-center bg-black/60 px-8"
             onPress={() => setStepsOpen(false)}
@@ -492,10 +504,13 @@ export default function HomeScreen() {
         statusBarTranslucent
         onRequestClose={() => setGoalEdit(null)}
       >
-        {/* Клавиатура не перекрывает поле и «Сохранить» (iOS) */}
+        {/* Клавиатура не перекрывает поле и «Сохранить» (iOS); на Android —
+            ручной отступ useKeyboardGuard */}
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
           className="flex-1 items-center justify-center bg-black/60 px-8"
+          style={{ paddingBottom: sheetPad }}
         >
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">

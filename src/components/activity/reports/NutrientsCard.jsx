@@ -41,10 +41,10 @@
 import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ArrowDownRight, ArrowUpRight, Wheat } from 'lucide-react-native'
-import { deltaDisplay, nutrientTotals, nutrientsByDay } from '@/lib/data/reports'
+import { deltaDisplay, diaryAgeDays, nutrientTotals, nutrientsByDay } from '@/lib/data/reports'
 import { FIBER_NORM } from '@/lib/data/nutrition'
 import { macroNormsFor, nutrientStatus } from '@/lib/data/bju'
-import { dayKeyOf } from '@/store/useHistoryStore'
+import { dayKeyOf, useHistoryStore } from '@/store/useHistoryStore'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useGoalsStore } from '@/store/useGoalsStore'
 import { useProfileStore } from '@/store/useProfileStore'
@@ -152,6 +152,11 @@ function Stat({ label, color, value, sub, delta, status, onPress, a11y }) {
 
 export function NutrientsCard({ days }) {
   const themeColors = useThemeColors()
+  // Возраст дневника — рядом с чипом «N из M дн. с едой»: цифра про ПЕРИОД
+  // отчёта, не про весь дневник (скрин Кати 08.12: «веду дневник 9 день,
+  // но пишет что всего два дня» — на 7-дневном окне в начале недели)
+  const savedDays = useHistoryStore((s) => s.days)
+  const diaryAge = useMemo(() => diaryAgeDays(savedDays), [savedDays])
   const foodHistory = useFoodStore((s) => s.history)
   const goalId = useFoodStore((s) => s.goal)
   const goals = useGoalsStore((s) => s.goals)
@@ -213,7 +218,7 @@ export function NutrientsCard({ days }) {
         </View>
       </View>
       <Text className="mt-0.5 font-sans text-[15px] leading-snug text-bear-sub">
-        Из журнала питания · в среднем за день с записями · тап — подробнее
+        Из журнала питания · в среднем за день с записями · дневник ведётся {diaryAge}-й день · тап — подробнее
       </Text>
 
       {cur.recorded === 0 ? (

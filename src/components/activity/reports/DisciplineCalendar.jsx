@@ -8,14 +8,15 @@
 //     акцентом клетки с белой галочкой;
 //   • записи были, но цели не достигнуты (logged без done) — бледная
 //     клетка акцента с БЕЛЫМ прочерком;
-//   • день пропущен (записей нет) — бледный bad-фон с белым прочерком.
+//   • день пропущен (записей нет) — бледный bad-фон с БЕЛЫМ КРЕСТИКОМ
+//     (прочерк у «пропущен» не различался с «вёлся» — скрин Кати 08.12).
 // Сегодняшний день обведён рамкой. Разметка: 7 дней — одна строка с
 // буквами дней недели над клетками, 30 — по 6 в ряду, 90 — по 10.
 // Тап по клетке — сводка дня (предложение Кати 07.12): открывается
 // готовое окно DayDetailsModal. Пустой день тоже открывается
 
 import { Pressable, Text, View } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { Check, X } from 'lucide-react-native'
 import { calendarCols, disciplineCells, weekdayLetterRu } from '@/lib/data/reports'
 import { useThemeColors } from '@/lib/use-theme'
 import { withAlpha } from '@/lib/themes'
@@ -94,10 +95,13 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
                 style={[{ aspectRatio: 1 }, style]}
               >
                 {/* Белая галочка — день выполнен (цели достигнуты);
-                    белый прочерк — вёлся без целей или пропущен */}
+                    белый прочерк — вёлся без целей; белый крестик —
+                    пропущен (раньше прочерк был и у «вёлся», и у
+                    «пропущен» — состояния не различались на глаз,
+                    скрин Кати 08.12: «веду дневник, а тут всё прочерками») */}
                 {c.done ? (
                   <Check size={13} color="#FFFFFF" strokeWidth={3.2} />
-                ) : (
+                ) : c.logged ? (
                   <View
                     pointerEvents="none"
                     accessibilityElementsHidden
@@ -109,6 +113,8 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
                       backgroundColor: 'rgba(255,255,255,0.92)',
                     }}
                   />
+                ) : (
+                  <X size={13} color="#FFFFFF" strokeWidth={3.2} />
                 )}
               </Pressable>
             )
@@ -118,7 +124,7 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
 
       {/* Легенда отметок: три состояния + как открыть сводку */}
       <Text className="mt-1 px-1 font-sans text-[10.5px] leading-snug text-bear-sub">
-        Галочка — день выполнен (цели достигнуты), бледная клетка — записи были без целей, прочерк — день пропущен; рамка — сегодня. Тап по клетке — сводка дня
+        Галочка — день выполнен (цели достигнуты), прочерк — записи были без целей, крестик — день пропущен; рамка — сегодня. Тап по клетке — сводка дня
       </Text>
     </View>
   )

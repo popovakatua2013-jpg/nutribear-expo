@@ -48,6 +48,8 @@ import {
 } from 'react-native'
 import { Check, ChevronDown, ChevronRight, ChevronUp, Pencil, Plus, Trash2, Zap } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
+import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
+import { useSheetPad } from '@/lib/useSheetPad'
 import { PlanHeader } from './PlanHeader'
 import { HistoryModal } from './HistoryModal'
 import { EditEntryModal } from '../food/EditEntryModal'
@@ -358,6 +360,11 @@ function MealSection({ meal, target, totals, open, onToggle, onAdd, onEdit, onDe
 
 export function MealPlanCard({ onAdd, onViewAll }) {
   const themeColors = useThemeColors()
+  // Окно «Быстрая запись» с полем калорий: на Android окно Modal само не
+  // ужмётся под клавиатуру — отступ считает useKeyboardGuard
+  // (аудит клавиатуры Кати 09.12 — «проверь остальное тоже»)
+  const kb = useKeyboardGuard()
+  const sheetPad = useSheetPad(kb.padBottom)
   const entries = useFoodStore((s) => s.entries)
   const customMeals = useFoodStore((s) => s.customMeals)
   const addEntry = useFoodStore((s) => s.addEntry)
@@ -569,8 +576,10 @@ export function MealPlanCard({ onAdd, onViewAll }) {
         onRequestClose={() => setQuickOpen(false)}
       >
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          onLayout={kb.onLayout}
           className="flex-1 items-center justify-center bg-black/60 px-8"
+          style={{ paddingBottom: sheetPad }}
         >
           <View className="w-full rounded-3xl border border-bear-line bg-bear-pop p-5">
             <View className="flex-row items-center justify-between">

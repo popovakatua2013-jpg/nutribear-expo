@@ -106,7 +106,7 @@ describe('buildReviewPrompt — промпт разбора', () => {
     expect(prompt).toContain('Пн — 1800 ккал')
     expect(prompt).toContain('Вт — 2200 ккал')
     expect(prompt).toContain('записей нет')
-    expect(prompt).toContain('Дней с записями: 2 из 7')
+    expect(prompt).toContain('Дней с записями еды на этой неделе (Пн–Вс): 2 из 7')
     expect(prompt).toContain('2000 ккал')
     expect(prompt).toContain('похудеть')
     expect(prompt).toContain('белки 100 г')
