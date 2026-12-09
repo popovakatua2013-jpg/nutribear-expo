@@ -24,7 +24,7 @@ export function clampWindowHours(h) {
 
 export const useFastingStore = create(
   persist(
-    (set) => ({
+    (set, get) => ({
       windowStart: 10, // час начала окна питания (0–23)
       windowHours: 8, // длительность окна питания (план 16/8)
       fastHours: null, // длительность голодания сеанса — фиксируется в момент старта
@@ -38,6 +38,30 @@ export const useFastingStore = create(
       // больше не искажает % и «осталось» идущего таймера
       start: () =>
         set((s) => ({ startedAt: Date.now(), fastHours: 24 - s.windowHours })),
+
+      // Автостоп по цели (просьба Кати 09.12: «таймер по истечении
+      // времени не останавливается»): сеанс завершается сам, как только
+      // таймер дошёл до цели, зафиксированной при старте. Вызывается
+      // экранами на их тиках («План» — раз в 15 с, экран голодания —
+      // раз в секунду) и при возврате приложения из фона: приложение
+      // могло быть закрыто — сеанс остановится при первом же открытии.
+      // В историю пишется фактическая длительность таймера (от старта
+      // до момента вызова — без обрезки по цели). Возвращает true,
+      // если этим вызовом сеанс завершён и записан
+      completeAtGoal: () => {
+        const s = get()
+        if (!s.startedAt) return false
+        const goal = (s.fastHours || 24 - s.windowHours) * 3600000
+        if (goal <= 0 || Date.now() - s.startedAt < goal) return false
+        const to = Date.now()
+        // Короткий случайный сеанс — только сброс таймера, без записи
+        const laps =
+          to - s.startedAt >= FASTING_MIN_LAP_MS
+            ? [{ from: s.startedAt, to }, ...s.laps].slice(0, 30)
+            : s.laps
+        set({ laps, startedAt: null, fastHours: null })
+        return true
+      },
 
       stop: () =>
         set((s) => {

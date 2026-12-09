@@ -87,9 +87,9 @@ describe('карусель «разбор → меню» и блоки под н
     // Меню растягивается внутри ряда (иначе вложенный ScrollView
     // схлопывался — «данные меню не читаются», фикс 30.11)
     expect(menuSrc).toContain("cardInnerC: { padding: spacing.m, justifyContent: 'space-between', flex: 1 }")
-    expect(menuSrc).toContain('dayBoxC: { height: 34 }')
-    expect(menuSrc.match(/mealRowC: \{ gap: 6, minHeight: 34 \}/)).not.toBeNull()
-    expect(menuSrc).toContain('showAllC: { height: 32, marginTop: 6 }')
+    expect(menuSrc).toContain('dayBoxC: { height: 32 }')
+    expect(menuSrc.match(/mealRowC: \{ gap: 6, minHeight: 32 \}/)).not.toBeNull()
+    expect(menuSrc).toContain('showAllC: { height: 32, marginTop: 5 }')
     expect(menuSrc).toContain('assets/images/cover-menu.webp')
   })
 

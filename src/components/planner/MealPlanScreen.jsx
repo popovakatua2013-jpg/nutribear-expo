@@ -42,7 +42,6 @@ import {
   useMealPlanStore, weekKeyOf, weekKeyShift, WEEKDAYS,
 } from '@/store/useMealPlanStore'
 import { useToast } from '../ui/Toast'
-import { HintBox } from '../ui/HintBox'
 import { AddDishModal } from './AddDishModal'
 import { GramsModal } from './GramsModal'
 import { SwapDishModal } from './SwapDishModal'
@@ -61,13 +60,6 @@ const MENU_COVER = require('../../../assets/images/cover-menu.webp')
 const MAX_TPL = 12
 
 const WEEKDAYS_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
-
-// Подсказка для пустой недели (исчезает, как только неделя заполнена)
-const HOW_STEPS = [
-  'Выберите день в полосе Пн–Вс: заполненные дни помечены точкой',
-  '«+» у приёма — найдите продукт: порция и ккал считаются сами, галочка «в покупки» — для того, чего нет дома',
-  'Тап по названию приёма — показать/скрыть блюда; тап по «80 г · 200 ккал» — изменить порцию',
-]
 
 // «1 блюдо / 2 блюда / 5 блюд» — для подписей доступности
 const dishWord = (n) => {
@@ -136,7 +128,6 @@ export function MealPlanScreen({ compact = false }) {
     () => WEEKDAYS.reduce((acc, _, i) => acc + countDay(i), 0), // eslint-disable-line react-hooks/exhaustive-deps
     [week],
   )
-  const weekEmpty = weekDishes === 0
 
   const weekLabel = useMemo(() => {
     const a = dayDate(weekKey, 0)
@@ -431,14 +422,10 @@ export function MealPlanScreen({ compact = false }) {
         })}
       </View>
 
-      {/* Подсказка для пустой недели — свёрнута в строку по умолчанию,
-          тап раскрывает шаги, крестик закрывает насовсем (отзыв Кати).
-          Строки приёмов с «+» видны ВСЕГДА (выбор Кати: раньше при пустой
+      {/* Строки приёмов с «+» видны ВСЕГДА (выбор Кати: при пустой
           неделе был только текст подсказки, и было неясно, куда вводить
-          продукты) */}
-      {weekEmpty && (
-        <HintBox id="mealplan-how" steps={HOW_STEPS} />
-      )}
+          продукты; подсказка «как это работает» удалена — просьба
+          Кати 09.12: «удали все подсказки») */}
       <>
           {/* Шапка выбранного дня: название + план дня в ккал */}
           <View style={[styles.dayHead, compact && styles.dayHeadC]}>
@@ -543,22 +530,24 @@ export function MealPlanScreen({ compact = false }) {
           })}
 
           {/* «Показать все приёмы пищи» — раскрывает перекус (действия
-              переехали под шапку). Ровная строка (отзыв Кати 09.11):
-              без сжатия шрифта — на узкой карточке подпись короче
-              («Все приёмы пищи»), чтобы влезала целиком и не съезжала */}
+              переехали под шапку). ЗАКРАШЕНА ПО ТЕМЕ (просьба Кати
+              09.12: «кнопка все приемы пищи закрасить по темам») —
+              заливка акцентом темы, как у активных чипов и кнопок:
+              свёрнута — сплошной акцент с шевроном вниз, раскрыта —
+              мягкая подложка темы с шевроном вверх, состояния различимы */}
           <Pressable
-            style={[styles.showAll, compact && styles.showAllC]}
+            style={[styles.showAll, compact && styles.showAllC, showAll && styles.showAllOn]}
             onPress={() => setShowAll((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showAll }}
             accessibilityLabel={showAll ? 'Скрыть перекус' : 'Показать все приёмы пищи'}
           >
-            <Text style={styles.showAllText} numberOfLines={1}>
+            <Text style={[styles.showAllText, showAll && styles.showAllTextOn]} numberOfLines={1}>
               {showAll ? 'Скрыть' : compact ? 'Все приёмы пищи' : 'Показать все приёмы пищи'}
             </Text>
             {showAll
-              ? <ChevronUp size={13} color={P.text2} />
-              : <ChevronDown size={13} color={P.text2} />}
+              ? <ChevronUp size={13} color={P.accentText} />
+              : <ChevronDown size={13} color={P.accentInk} />}
           </Pressable>
       </>
       </ScrollView>
@@ -738,13 +727,15 @@ const makeStyles = (P) => ({
   // Полоса дней: имя + дата в рамке у выбранного, точка у заполненных.
   // Шрифты крупнее (правка Кати 30.11: «дни недели добавить, данные
   // не читаются» — полоса была не видна из-за схлопнувшегося ScrollView,
-  // а мелкие подписи сливались)
-  daysStrip: { flexDirection: 'row', gap: 4, marginTop: 10 },
-  daysStripC: { marginTop: 8 },
+  // а мелкие подписи сливались). Уплотнение 09.12: полоса ближе к шапке,
+  // рамки дней ниже — карточка без «пустого пространства» (просьба
+  // Кати 09.12)
+  daysStrip: { flexDirection: 'row', gap: 4, marginTop: 8 },
+  daysStripC: { marginTop: 6 },
   dayCol: { flex: 1, alignItems: 'center', gap: 3 },
   dayBox: {
     width: '100%',
-    height: 40,
+    height: 36,
     borderRadius: 12,
     borderWidth: 1.5,
     borderColor: 'transparent',
@@ -753,7 +744,7 @@ const makeStyles = (P) => ({
     gap: 1,
   },
   dayBoxOn: { borderColor: P.accentText, backgroundColor: P.accentFaint },
-  dayBoxC: { height: 34 },
+  dayBoxC: { height: 32 },
   dayBoxToday: { borderColor: P.line },
   dayName: { fontSize: 12.5, fontWeight: '700', fontFamily: F[700], color: P.text2 },
   dayNameOn: { color: P.accentText },
@@ -767,15 +758,15 @@ const makeStyles = (P) => ({
   },
   dayDotOn: { backgroundColor: P.accentText },
 
-  // Шапка дня: название + пилюля «по плану · N ккал»
+  // Шапка дня: название + пилюля «по плану · N ккал» (уплотнение 09.12)
   dayHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.s,
-    marginTop: spacing.m,
+    marginTop: 8,
   },
-  dayHeadC: { marginTop: 6 },
+  dayHeadC: { marginTop: 5 },
   dayName2: { ...type.title, fontSize: 15.5, color: P.text, flex: 1 },
   dayName2C: { fontSize: 14.5 },
   kcalPill: {
@@ -790,16 +781,18 @@ const makeStyles = (P) => ({
 
   // Строки приёмов: плитка-эмодзи + название + блюда + ккал + «+».
   // Компактные размеры увеличены (правка Кати 30.11: данные должны
-  // читаться) — строки 34, название 14.5, сводка 12
-  mealBlock: { marginTop: 8 },
-  mealBlockC: { marginTop: 5 },
-  mealRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42 },
+  // читаться) — название 14.5, сводка 12. Уплотнение 09.12 (просьба
+  // «очень много пустого пространства»): строки 36, плитка 30,
+  // зазор между приёмами 5 — карточка выше не раздувается
+  mealBlock: { marginTop: 5 },
+  mealBlockC: { marginTop: 4 },
+  mealRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
   // компактный режим: ужаться, чтобы строка поместилась в узкую колонку
-  mealRowC: { gap: 6, minHeight: 34 },
+  mealRowC: { gap: 6, minHeight: 32 },
   mealTile: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
+    width: 30,
+    height: 30,
+    borderRadius: 10,
     backgroundColor: P.tile,
     alignItems: 'center',
     justifyContent: 'center',
@@ -856,37 +849,45 @@ const makeStyles = (P) => ({
   itemDelC: { width: 26, height: 26 },
 
   // «Показать все приёмы пищи» — ровная строка: текст по центру без
-  // сжатия, шеврон по середине; подпись на узкой карточке короче
+  // сжатия, шеврон по середине; подпись на узкой карточке короче.
+  // ЗАКРАШЕНА ПО ТЕМЕ (просьба Кати 09.12): свёрнута — сплошной
+  // акцент темы с «чернильным» текстом (как активные чипы планов
+  // голодания и кнопки), раскрыта — мягкая подложка с ярким
+  // акцентным текстом — состояния различимы на глаз
   showAll: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: P.tileSoft,
-    borderRadius: 10,
-    height: 34,
-    marginTop: 8,
+    backgroundColor: P.accent,
+    borderRadius: 12,
+    height: 36,
+    marginTop: 6,
   },
+  showAllOn: { backgroundColor: P.accentSoft },
   // «все поменьше»: в карусели строка ниже и ближе к приёмам (32 —
   // правка Кати 30.11: строка снова нажимается пальцем, 26 было мало)
-  showAllC: { height: 32, marginTop: 6 },
-  showAllText: { fontSize: 13, fontWeight: '600', fontFamily: F[600], color: P.text2 },
+  showAllC: { height: 32, marginTop: 5 },
+  showAllText: { fontSize: 13, fontWeight: '700', fontFamily: F[700], color: P.accentInk },
+  showAllTextOn: { color: P.accentText },
 
   // Действия дня/недели — серые значки без подписей под шапкой
   // (просьба Кати 09.11); ВСЕГДА в одну строку — чипы ужаты и
   // растягиваются равными долями, без переноса (отзыв Кати 10.11:
-  // «серые чипы установить в одну строчку»)
+  // «серые чипы установить в одну строчку»). Уплотнение 09.12:
+  // значки шире (32) и с зазором 8 — ряд занимает ширину карточки,
+  // по бокам не копится пустота, в высоту блок ниже
   headActions: {
     flexDirection: 'row',
     flexWrap: 'nowrap',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    marginTop: 6,
+    gap: 8,
+    marginTop: 4,
   },
   headAction: {
     flex: 1,
-    maxWidth: 28,
+    maxWidth: 32,
     aspectRatio: 1,
     borderRadius: 9,
     backgroundColor: P.tile,

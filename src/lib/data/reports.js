@@ -81,6 +81,26 @@ export function dayGoalsMet(row, goals, kcalGoal = null) {
   return true
 }
 
+// Доля применимых целей дня, достигнутых — число 0…1 (уточнение Кати
+// 09.12: «день выполнен полностью — весь квадрат заполнен цветом по
+// теме, выполнено на 50% — квадрат заполнен цветом темы на 50%»):
+// клетка календаря дисциплины заливается акцентом ровно на эту долю.
+// Цель 0 — не применима и в долю не входит (та же логика, что у
+// dayGoalsMet); целей нет вовсе — день с записями зачётен целиком
+// (1), как раньше без целей; записей нет — 0. День выполнен строго,
+// когда доля = 1 (все применимые цели достигнуты — dayGoalsMet)
+export function dayGoalsPct(row, goals, kcalGoal = null) {
+  if (!row || !dayHasRecords(row)) return 0
+  const g = goals || {}
+  const checks = []
+  if (g.steps > 0) checks.push(row.steps >= g.steps)
+  if (g.waterMl > 0) checks.push(row.waterMl >= g.waterMl)
+  if (g.kcal > 0) checks.push(row.kcal > 0 && row.kcal <= (kcalGoal != null ? kcalGoal : g.kcal))
+  if (g.burnKcal > 0) checks.push(row.burned >= g.burnKcal)
+  if (!checks.length) return 1
+  return checks.filter(Boolean).length / checks.length
+}
+
 // Дисциплина периода: сколько дней дневник вели (есть любая запись —
 // шаги, еда, вода, тренировка, сон) и сколько дней выполнено СТРОГО
 // (все применимые цели достигнуты — dayGoalsMet). recorded остаётся
@@ -157,10 +177,13 @@ export function dayLevel(key, value, goal) {
 // Клетка календаря из строки дневной истории. logged — день ВЁЛСЯ (есть
 // ЛЮБАЯ запись: шаги, еда, вода, тренировка, сон), done — день ВЫПОЛНЕН
 // строго (все применимые цели достигнуты — dayGoalsMet; просьба Кати
-// 08.12: «сделай выполнено/не выполнено на сколько процентов»). goals
-// можно не передавать — тогда done повторяет logged (целей нет — любой
-// день с записями зачётен). todayKey — ключ сегодняшнего дня: клетка
-// обводится рамкой, как в трекерах привычек.
+// 08.12: «сделай выполнено/не выполнено на сколько процентов»). pct —
+// доля достигнутых применимых целей 0…1 (dayGoalsPct; уточнение Кати
+// 09.12: клетка заливается цветом темы ровно на эту долю — выполнено
+// на 50% — половина квадрата). goals можно не передавать — тогда done
+// повторяет logged (целей нет — любой день с записями зачётен).
+// todayKey — ключ сегодняшнего дня: клетка обводится рамкой, как в
+// трекерах привычек.
 export function disciplineCells(rows, todayKey = '', goals = null) {
   return (rows || []).map((r) => {
     const logged = Boolean(r.steps || r.kcal || r.waterMl || r.burned || r.sleepMin)
@@ -169,6 +192,7 @@ export function disciplineCells(rows, todayKey = '', goals = null) {
       d: parseInt(String(r.key || '').slice(8, 10), 10) || null,
       logged,
       done: logged && dayGoalsMet(r, goals),
+      pct: logged ? dayGoalsPct(r, goals) : 0,
       today: r.key === todayKey,
     }
   })

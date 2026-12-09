@@ -1,19 +1,26 @@
-// Календарь дисциплины — СТРОГИЙ зачёт (просьба Кати 08.12: «сделать
-// строгое заполнение… выполнено/не выполнено на сколько процентов» —
-// раньше галочкой отмечался день с ЛЮБОЙ записью). Клетка = один день
-// периода, три состояния:
-//   • день ВЫПОЛНЕН (done — все применимые цели достигнуты: шаги, вода,
-//     калории в пределах нормы, сожжённые — формула dayGoalsMet в
-//     reports.js, та же, что у чипа «выполнено X/Y · Z%») — заполненная
-//     акцентом клетки с белой галочкой;
-//   • записи были, но цели не достигнуты (logged без done) — бледная
-//     клетка акцента с БЕЛЫМ прочерком;
+// Календарь дисциплины — ЗАЛИВКА ПО ПРОЦЕНТУ (уточнение Кати 09.12:
+// «день выполнен полностью — весь квадрат заполнен цветом по теме,
+// выполнено на 50% — квадрат заполнен цветом темы на 50%»: так она
+// представляла «строгое заполнение»). Клетка = один день периода:
+//   • день ВЁЛСЯ (есть любая запись) — клетка с бледной подложкой
+//     акцента, у которой СНИЗУ ВВЕРХ поднимается заливка цветом темы
+//     на долю dayGoalsPct (доля применимых целей дня, 0…1):
+//       – заливка 100% — день выполнен (done, все цели достигнуты,
+//         та же формула, что у чипа «выполнено X/Y · Z%») — вся клетка
+//         акцент с белой галочкой;
+//       – 0 < заливка < 100% — частичная заливка без значка: высота
+//         сама показывает, сколько целей взято;
+//       – заливка 0% (записи были, ни одна цель не взята) — БЕЛЫЙ
+//         прочерк, как раньше;
 //   • день пропущен (записей нет) — бледный bad-фон с БЕЛЫМ КРЕСТИКОМ
-//     (прочерк у «пропущен» не различался с «вёлся» — скрин Кати 08.12).
+//     (X) — отличим от «вёлся без целей» (скрин Кати 08.12).
 // Сегодняшний день обведён рамкой. Разметка: 7 дней — одна строка с
 // буквами дней недели над клетками, 30 — по 6 в ряду, 90 — по 10.
-// Тап по клетке — сводка дня (предложение Кати 07.12): открывается
-// готовое окно DayDetailsModal. Пустой день тоже открывается
+// Тап по клетке — сводка дня (предложение Кати 07.12): готовое окно
+// DayDetailsModal. Пустой день тоже открывается. Текстовой легенды под
+// календарём больше нет (просьба Кати 09.12: «удали все подсказки») —
+// состояния читаются по заливке; для голосового доступа у каждой
+// клетки есть accessibilityLabel с процентом
 
 import { Pressable, Text, View } from 'react-native'
 import { Check, X } from 'lucide-react-native'
@@ -54,33 +61,38 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
       {grid.map((row, ri) => (
         <View key={ri} className="mb-[4px] flex-row gap-[4px]">
           {row.map((c) => {
-            // Три состояния клетки (строгий зачёт 08.12): выполнен —
-            // акцент + галочка; записи были без целей — бледный акцент
-            // + прочерк; пропущен — бледный bad + прочерк
-            const style = c.done
-              ? {
-                  backgroundColor: c.today ? themeColors.accentBright : themeColors.accent,
-                  borderWidth: 1.5,
-                  borderColor: c.today
-                    ? withAlpha(themeColors.accentOn, 0.6)
-                    : 'transparent',
-                }
-              : c.logged
-                ? {
-                    backgroundColor: withAlpha(themeColors.accent, 0.18),
-                    borderWidth: 1.5,
-                    borderColor: withAlpha(themeColors.accent, c.today ? 0.7 : 0.35),
-                  }
-                : {
-                    backgroundColor: withAlpha(themeColors.bad, 0.1),
-                    borderWidth: 1.5,
-                    borderColor: withAlpha(themeColors.bad, c.today ? 0.8 : 0.4),
-                  }
-            const stateLabel = c.done
+            // Пропущенный день — бледный bad-фон с крестиком (без заливки)
+            if (!c.logged) {
+              return (
+                <Pressable
+                  key={c.key}
+                  onPress={onPickDay ? () => onPickDay(c.key) : undefined}
+                  disabled={!onPickDay}
+                  hitSlop={3}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.d} числа: день пропущен${c.today ? ', сегодня' : ''} — открыть сводку дня`}
+                  className="min-w-0 flex-1 items-center justify-center rounded-[9px] active:opacity-60"
+                  style={[
+                    { aspectRatio: 1, overflow: 'hidden', backgroundColor: withAlpha(themeColors.bad, 0.1), borderWidth: 1.5, borderColor: withAlpha(themeColors.bad, c.today ? 0.8 : 0.4) },
+                  ]}
+                >
+                  <X size={13} color="#FFFFFF" strokeWidth={3.2} />
+                </Pressable>
+              )
+            }
+
+            // Вёлся: подложка бледного акцента + заливка цветом темы
+            // снизу вверх на долю pct (50% целей — полквадрата). Заливка
+            // — акцент темы (сегодня — ярчайший accentBright), как у
+            // полосы выполнения над календарём
+            const pct = Math.max(0, Math.min(1, c.pct || 0))
+            const fillDone = pct >= 1
+            const fillColor = c.today ? themeColors.accentBright : themeColors.accent
+            const stateLabel = fillDone
               ? 'день выполнен'
-              : c.logged
-                ? 'записи есть, цели не выполнены'
-                : 'день пропущен'
+              : pct > 0
+                ? `выполнено ${Math.round(pct * 100)}% целей`
+                : 'записи есть, цели не выполнены'
             return (
               <Pressable
                 key={c.key}
@@ -92,16 +104,39 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
                 accessibilityRole="button"
                 accessibilityLabel={`${c.d} числа: ${stateLabel}${c.today ? ', сегодня' : ''} — открыть сводку дня`}
                 className="min-w-0 flex-1 items-center justify-center rounded-[9px] active:opacity-60"
-                style={[{ aspectRatio: 1 }, style]}
+                style={[
+                  {
+                    aspectRatio: 1,
+                    overflow: 'hidden',
+                    backgroundColor: withAlpha(themeColors.accent, 0.14),
+                    borderWidth: 1.5,
+                    borderColor: withAlpha(themeColors.accent, c.today ? 0.7 : 0.35),
+                  },
+                ]}
               >
-                {/* Белая галочка — день выполнен (цели достигнуты);
-                    белый прочерк — вёлся без целей; белый крестик —
-                    пропущен (раньше прочерк был и у «вёлся», и у
-                    «пропущен» — состояния не различались на глаз,
-                    скрин Кати 08.12: «веду дневник, а тут всё прочерками») */}
-                {c.done ? (
+                {/* Заливка дня цветом темы: снизу на pct высоты клетки;
+                    у выполненного дня (100%) — вся клетка. Позиция
+                    bottom:0 — квадрат «наполняется», как стакан */}
+                <View
+                  pointerEvents="none"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: `${pct * 100}%`,
+                    backgroundColor: fillColor,
+                  }}
+                />
+                {/* Значки поверх заливки: галочка — день выполнен
+                    (все цели взяты), белый прочерк — записи были, но ни
+                    одна цель не достигнута; частичная заливка — значка
+                    нет, высоту заливки видно без подписи */}
+                {fillDone ? (
                   <Check size={13} color="#FFFFFF" strokeWidth={3.2} />
-                ) : c.logged ? (
+                ) : pct <= 0 ? (
                   <View
                     pointerEvents="none"
                     accessibilityElementsHidden
@@ -113,19 +148,12 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
                       backgroundColor: 'rgba(255,255,255,0.92)',
                     }}
                   />
-                ) : (
-                  <X size={13} color="#FFFFFF" strokeWidth={3.2} />
-                )}
+                ) : null}
               </Pressable>
             )
           })}
         </View>
       ))}
-
-      {/* Легенда отметок: три состояния + как открыть сводку */}
-      <Text className="mt-1 px-1 font-sans text-[10.5px] leading-snug text-bear-sub">
-        Галочка — день выполнен (цели достигнуты), прочерк — записи были без целей, крестик — день пропущен; рамка — сегодня. Тап по клетке — сводка дня
-      </Text>
     </View>
   )
 }

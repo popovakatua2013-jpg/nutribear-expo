@@ -4,7 +4,8 @@
 // Часть 1 — математика cells/cols/букв дней недели (Node-тест reports.js).
 // Часть 2 — статический аудит компонента (как reports-layout-audit.test.js):
 // клетки на каждый день, цвета темы, квадратные клетки без хрупких
-// aspect-классов, легенда, подключение в карточку «Дисциплина».
+// aspect-классов, заливка по проценту целей, подключение в карточку
+// «Дисциплина». Легенда удалена 09.12 («удали все подсказки»)
 
 // RN-стабы должны встать до импортов стора (dayKeyOf живёт рядом с ним)
 jest.requireActual('./helpers/react-native-stub')
@@ -127,11 +128,13 @@ describe('календарь дисциплины: аудит компонент
     // был один и тот же прочерк — состояния не различались на глаз
     // (скрин Кати 08.12: «веду дневник 9 день, а тут всё прочерками»)
     expect(calendar).toContain("<X size={13} color=\"#FFFFFF\" strokeWidth={3.2} />")
-    expect(calendar).toContain('c.done ? (')
-    expect(calendar).toContain(': c.logged ? (')
-    // Три состояния: done → акцент, logged без done → бледный акцент,
-    // пустой → бледный bad
-    expect(calendar).toContain('withAlpha(themeColors.accent, 0.18)')
+    // Три ветки отрисовки: пропущен (ранний выход), вёлся с pct 0 —
+    // прочерк, выполнен (pct ≥ 1) — галочка
+    expect(calendar).toContain('if (!c.logged) {')
+    expect(calendar).toContain('fillDone ? (')
+    expect(calendar).toContain('pct <= 0 ? (')
+    // Подложка вёдшегося дня — бледный акцент, пустого — бледный bad
+    expect(calendar).toContain('withAlpha(themeColors.accent, 0.14)')
     expect(calendar).toContain('withAlpha(themeColors.bad, 0.1)')
     // Старые отметки «число дня» и «×» убраны
     expect(calendar).not.toContain("c.logged ? c.d : '×'")
@@ -150,14 +153,29 @@ describe('календарь дисциплины: аудит компонент
     expect(calendar).toContain('weekdayLetterRu(c.key)')
   })
 
-  test('легенда объясняет строгий зачёт, у клеток есть a11y-подписи', () => {
-    // Три состояния в подписях (просьба Кати 08.12)
+  test('заливка клетки по проценту целей (уточнение Кати 09.12: 50% — полквадрата)', () => {
+    // Заливка — абсолютный слой снизу на pct*100% высоты, цвет темы
+    expect(calendar).toContain("position: 'absolute'")
+    expect(calendar).toContain('bottom: 0,')
+    expect(calendar).toContain("height: `${pct * 100}%`")
+    // Цвет заливки — акцент темы (сегодня — ярчайший)
+    expect(calendar).toContain('const fillColor = c.today ? themeColors.accentBright : themeColors.accent')
+    // Заливка не вылезает за скругление клетки
+    expect(calendar).toContain("overflow: 'hidden'")
+    // Клетка сама гасит pct за пределы 0…1 (данные из disciplineCells уже
+    // в коридоре, но заливка не должна доверять extern)
+    expect(calendar).toContain('Math.min(1, c.pct || 0)')
+  })
+
+  test('легенда удалена («удали все подсказки», 09.12), состояния — в a11y-подписях клеток', () => {
+    // Текстовой легенды под календарём больше нет
+    expect(calendar).not.toContain('Галочка — день выполнен (цели достигнуты)')
+    // Но подписи доступности объясняют каждое состояние — включая процент
     expect(calendar).toContain('день выполнен')
     expect(calendar).toContain('записи есть, цели не выполнены')
     expect(calendar).toContain('день пропущен')
-    // Легенда — про галочку/бледную клетку/прочерк + как открыть сводку
-    expect(calendar).toContain('Галочка — день выполнен (цели достигнуты)')
-    expect(calendar).toContain('Тап по клетке — сводка дня')
+    expect(calendar).toContain('выполнено ${Math.round(pct * 100)}% целей')
+    expect(calendar).toContain('Тап по клетке — сводка дня') // в a11y-подписи
     expect(calendar).toContain("accessibilityLabel={`${c.d} числа:")
     expect(calendar).toContain('accessibilityLabel="Календарь дисциплины"')
   })

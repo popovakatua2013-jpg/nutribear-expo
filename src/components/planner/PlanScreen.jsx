@@ -477,6 +477,12 @@ export function PlanScreen({ onOpenFasting }) {
   const reminder = useActivityStore((s) => s.reminder)
   // Тик раз в 15 с, только пока идёт сеанс голодания: кольцо и
   // подпись «Идёт таймер…» ползут вперёд сами, без тапов.
+  // Тик же доводит сеанс до конца (просьба Кати 09.12: «таймер по
+  // истечении времени не останавливается»): когда таймер дошёл до
+  // цели, store.completeAtGoal завершает сеанс и пишет его в историю —
+  // карточка сама возвращается в режим «Режим N/M», без визита на
+  // экран голодания. На тике «Плана» (15 с) остановка происходит не
+  // позже четверти минуты после цели; точнее — на тике самого экрана
   // Эффект стоит ПОСЛЕ объявления fastStartedAt: раньше он висел выше
   // и в массиве зависимостей читал ещё не объявленную const — на web
   // (нативные ES-модули, честная TDZ) это роняло вкладку «План» целиком
@@ -486,7 +492,11 @@ export function PlanScreen({ onOpenFasting }) {
   useEffect(() => {
     if (!fastStartedAt) return undefined
     setFastNow(Date.now())
-    const t = setInterval(() => setFastNow(Date.now()), 15000)
+    useFastingStore.getState().completeAtGoal()
+    const t = setInterval(() => {
+      setFastNow(Date.now())
+      useFastingStore.getState().completeAtGoal()
+    }, 15000)
     return () => clearInterval(t)
   }, [fastStartedAt])
 

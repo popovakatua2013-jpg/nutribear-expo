@@ -153,12 +153,19 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
               </View>
             ) : null}
 
-            {/* Дисциплина: сколько дней периода велся дневник */}
+            {/* Дисциплина: сколько дней ПЕРИОДА велся дневник. «недели»
+                вместо безликого «дней» — вопрос Кати 09.12: «ведётся
+                25 дней, а дней с записями почему 7 из 7?» — она читала
+                «7 из 7» как счётчик всего дневника, хотя это окно
+                карточки (неделя). Теперь окно названо прямо: у недельной
+                карточки — «дней недели с записями», у 30/90 — «дней
+                периода с записями»; общая ведённость дневника — рядом,
+                в чипе серии «N дней подряд» */}
             {recorded != null ? (
               <View className="mt-2 flex-row items-center gap-1.5 self-start rounded-full bg-bear-accentFaint2 px-3 py-1.5">
                 <BookOpen size={15} color={themeColors.link} />
                 <Text maxFontSizeMultiplier={MAX} className="font-bold text-[14px] text-bear-link">
-                  {`дней с записями: ${recorded} из ${days}`}
+                  {`дней ${days === 7 ? 'недели' : 'периода'} с записями: ${recorded} из ${days}`}
                 </Text>
               </View>
             ) : null}
