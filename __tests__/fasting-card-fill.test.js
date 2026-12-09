@@ -97,7 +97,7 @@ describe('карусель «разбор → меню» и блоки под н
     // Карточка больше не растягивается на ряд: без flex: 1 и
     // space-between — равные зазоры через gap
     expect(src.match(/fastCard: \{ marginTop: spacing\.m \}/)).not.toBeNull()
-    expect(src.match(/fastInner: \{ padding: 14, gap: 12 \}/)).not.toBeNull()
+    expect(src.match(/fastInner: \{ padding: 12, gap: 10 \}/)).not.toBeNull() // уплотнение 10.12
     expect(below).toContain('Интервальное питание — открыть подробнее')
     // Обложка в шапке (просьба Кати 30.11): require на модуле,
     // рендер FAST_COVER — в карточке под каруселью
@@ -125,7 +125,7 @@ describe('карусель «разбор → меню» и блоки под н
     // Компакт-варианты карусели сняты — карточка снова по контенту
     expect(src.match(/progressRowC/)).toBeNull()
     expect(src.match(/segRowC/)).toBeNull()
-    expect(src.match(/progressRow: \{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: spacing\.m \}/)).not.toBeNull()
+    expect(src.match(/progressRow: \{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10 \}/)).not.toBeNull() // уплотнение 10.12
     // Кольцо дня крупнее (64): в карточке по контенту есть место
     const progressRing = src.match(/<Ring\n\s*pct=\{kcalGoal[\s\S]*?\/>/)
     expect(progressRing).not.toBeNull()
@@ -141,10 +141,10 @@ describe('карусель «разбор → меню» и блоки под н
   test('«Список покупок» под каруселью: скролл с потолком высоты, пустое состояние с иллюстрацией', () => {
     expect(below).toContain('Список покупок — открыть')
     // Чек-лист листается внутри, вкладку не растягивает: потолок высоты
-    expect(src.match(/shopListScroll: \{ flex: 1, minWidth: 0, maxHeight: 176 \}/)).not.toBeNull()
+    expect(src.match(/shopListScroll: \{ flex: 1, minWidth: 0, maxHeight: 148 \}/)).not.toBeNull() // уплотнение 10.12
     expect(below).toContain('nestedScrollEnabled')
     // Карточка по контенту — без растяжения на ряд карусели
-    expect(src.match(/shopBody: \{ flexDirection: 'row', gap: 12, marginTop: spacing\.m, minHeight: 128, alignItems: 'stretch' \}/)).not.toBeNull()
+    expect(src.match(/shopBody: \{ flexDirection: 'row', gap: 12, marginTop: 10, minHeight: 104, alignItems: 'stretch' \}/)).not.toBeNull() // уплотнение 10.12
     // Пустое состояние: пакет + «Пока пусто» + подсказка (в карусели
     // пустой список был просто пустотой на весь ряд)
     expect(below).toContain('shopEmptyWrap')

@@ -1247,8 +1247,10 @@ const makeStyles = (P) => ({
 
   // Прогресс: кольцо + легенда (строки в одну линию — компактнее,
   // отзыв Кати 10.11). С 03.12 карточка снова по контенту (разбор
-  // Кати «переделай эти блоки полностью») — компакт-варианты C сняты
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: spacing.m },
+  // Кати «переделай эти блоки полностью») — компакт-варианты C сняты.
+  // Уплотнение 10.12 («много пустого места в блоках»): зазоры внутри
+  // карточек ужаты на 2–4pt — воздух ушёл, читаемость та же
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10 },
   legend: { flex: 1, minWidth: 0, gap: 4 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
@@ -1310,8 +1312,8 @@ const makeStyles = (P) => ({
     backgroundColor: P.tile,
     borderRadius: 999,
     padding: 3,
-    marginTop: spacing.m,
-    marginBottom: spacing.s,
+    marginTop: 10,
+    marginBottom: 6,
   },
   segBtn: {
     paddingHorizontal: 10,
@@ -1336,18 +1338,19 @@ const makeStyles = (P) => ({
   // полностью (не карусель)»): чек-лист в вертикальном скролле слева
   // (потолок высоты — вкладку не растягивает), иллюстрация и кнопка
   // справа; пустое состояние — иллюстрация с подсказкой
-  shopBody: { flexDirection: 'row', gap: 12, marginTop: spacing.m, minHeight: 128, alignItems: 'stretch' },
-  shopListScroll: { flex: 1, minWidth: 0, maxHeight: 176 },
-  shopSide: { width: 112, alignItems: 'center', justifyContent: 'space-between' },
-  shopArt: { width: 72, height: 72 },
+  // Уплотнение 10.12: пустой список — плашка, а не витрина — картинка
+  // 56 вместо 72, потолок чек-листа ниже, колонка уже
+  shopBody: { flexDirection: 'row', gap: 12, marginTop: 10, minHeight: 104, alignItems: 'stretch' },
+  shopListScroll: { flex: 1, minWidth: 0, maxHeight: 148 },
+  shopSide: { width: 96, alignItems: 'center', justifyContent: 'space-between' },
+  shopArt: { width: 56, height: 56 },
   shopEmptyWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    marginTop: spacing.m,
-    paddingVertical: 6,
+    gap: 10,
+    marginTop: 8,
   },
-  shopEmptyArt: { width: 72, height: 72 },
+  shopEmptyArt: { width: 56, height: 56 },
   shopEmptyTexts: { flex: 1, minWidth: 0 },
   shopEmptyTitle: { fontSize: 14, fontWeight: '800', fontFamily: F[800], color: P.text },
   shopEmptySub: {
@@ -1392,7 +1395,10 @@ const makeStyles = (P) => ({
   // Кольцо 72 — компакт 02.12 («по прежнему очень громоздкий»),
   // подписи легенды остаются крупными. фон/кайма/градиент — NeonCard
   fastCard: { marginTop: spacing.m },
-  fastInner: { padding: 14, gap: 12 },
+  // Уплотнение 10.12: паддинг 12 и зазор 10 вместо 14/12 — карточка
+  // подросла по контенту, без воздушных полей (просьба Кати 09.12:
+  // «много пустого места в блоках»)
+  fastInner: { padding: 12, gap: 10 },
   // Живой чип «Идёт · 3 ч 20 мин» в шапке: ход таймера виден на самой
   // карточке, а не только на кольце и экране голодания (кольцо живое —
   // отзыв Кати 19.11)
@@ -1411,8 +1417,8 @@ const makeStyles = (P) => ({
   fastCover: { width: 44, height: 44, borderRadius: 13 },
   fastTitle: { ...type.title, fontSize: 15.5, color: P.text, flex: 1, lineHeight: 20 },
   fastBody: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  fastLegend: { flex: 1, minWidth: 0, gap: 8 },
-  fastLegendRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  fastLegend: { flex: 1, minWidth: 0, gap: 6 },
+  fastLegendRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   fastDot: { width: 8, height: 8, borderRadius: 4, marginTop: 4 },
   fastLegendTexts: { flex: 1, minWidth: 0 },
   fastLegendLabel: { fontSize: 12.5, fontWeight: '700', fontFamily: F[700], color: P.text },

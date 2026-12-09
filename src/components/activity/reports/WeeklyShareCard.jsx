@@ -23,7 +23,7 @@ const MAX = 1.25
 
 function Stat({ Icon, color, value, label }) {
   return (
-    <View className="min-w-0 flex-1 rounded-2xl bg-white/5 px-3 py-2.5">
+    <View className="min-w-0 flex-1 rounded-2xl bg-white/5 px-3 py-2">
       <View className="flex-row items-center gap-1.5">
         <Icon size={15} color={color} />
         <Text maxFontSizeMultiplier={MAX} className="font-sans text-[12px] text-white/60">
@@ -78,7 +78,7 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
           className="w-full overflow-hidden rounded-3xl border border-bear-line"
           style={{ backgroundColor: themeColors.card }}
         >
-          <LinearGradient colors={[withAlpha(themeColors.accentBright, 0.18), withAlpha(themeColors.accent, 0.06), 'rgba(0,0,0,0)']} style={{ padding: 20 }}>
+          <LinearGradient colors={[withAlpha(themeColors.accentBright, 0.18), withAlpha(themeColors.accent, 0.06), 'rgba(0,0,0,0)']} style={{ padding: 16 }}>
             {/* Шапка: мишка + бренд */}
             <View className="flex-row items-center gap-2.5">
               <View className="h-9 w-9 overflow-hidden rounded-full border border-bear-line bg-white/5">
@@ -96,16 +96,16 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
             </View>
 
             {/* Заголовок периода */}
-            <Text maxFontSizeMultiplier={MAX} className="mt-4 font-extrabold text-[25px] leading-tight tracking-tight text-white">
+            <Text maxFontSizeMultiplier={MAX} className="mt-3 font-extrabold text-[25px] leading-tight tracking-tight text-white">
               {title} 🐻
             </Text>
 
             {/* Сетка показателей 2×2 */}
-            <View className="mt-3.5 flex-row gap-2.5">
+            <View className="mt-3 flex-row gap-2.5">
               <Stat Icon={Timer} color={themeColors.mKcal} value={formatNum(avgKcal)} label="ккал в день, в среднем" />
               <Stat Icon={Footprints} color={themeColors.mSteps} value={formatNum(totals?.steps || 0)} label="шагов за период" />
             </View>
-            <View className="mt-2.5 flex-row gap-2.5">
+            <View className="mt-2 flex-row gap-2.5">
               <Stat Icon={Droplets} color={themeColors.mWater} value={formatLiters(totals?.waterMl || 0)} label="воды выпито" />
               <Stat Icon={Sparkles} color={themeColors.mBurned} value={formatNum(totals?.burned || 0)} label="ккал сожжено" />
             </View>
@@ -119,7 +119,7 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
                 (шаги, калории, вода, сожжено), а суммарные часы сна за период
                 в паре «+N%» читаются плохо — сон виден в истории и в окне сна */}
             {METRICS.some((m) => m.key !== 'sleepMin' && (prev?.[m.key] || 0) > 0 && (totals?.[m.key] || 0) > 0) ? (
-              <View className="mt-2.5 rounded-2xl bg-white/5 px-3 py-2.5">
+              <View className="mt-2 rounded-2xl bg-white/5 px-3 py-2">
                 <Text maxFontSizeMultiplier={MAX} className="font-sans text-[12px] text-white/50">
                   К прошлому периоду
                 </Text>
@@ -145,7 +145,7 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
 
             {/* Стрик */}
             {streak > 0 ? (
-              <View className="mt-2.5 flex-row items-center gap-1.5 self-start rounded-full bg-bear-accentFaint2 px-3 py-1.5">
+              <View className="mt-2 flex-row items-center gap-1.5 self-start rounded-full bg-bear-accentFaint2 px-3 py-1.5">
                 <Flame size={15} color={themeColors.warn} />
                 <Text maxFontSizeMultiplier={MAX} className="font-bold text-[14px]" style={{ color: themeColors.warn }}>
                   {`${streak} ${pluralDays(streak)} подряд 🔥`}
@@ -162,7 +162,7 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
                 периода с записями»; общая ведённость дневника — рядом,
                 в чипе серии «N дней подряд» */}
             {recorded != null ? (
-              <View className="mt-2 flex-row items-center gap-1.5 self-start rounded-full bg-bear-accentFaint2 px-3 py-1.5">
+              <View className="mt-1.5 flex-row items-center gap-1.5 self-start rounded-full bg-bear-accentFaint2 px-3 py-1.5">
                 <BookOpen size={15} color={themeColors.link} />
                 <Text maxFontSizeMultiplier={MAX} className="font-bold text-[14px] text-bear-link">
                   {`дней ${days === 7 ? 'недели' : 'периода'} с записями: ${recorded} из ${days}`}
@@ -171,7 +171,7 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
             ) : null}
 
             {/* Подвал карточки */}
-            <Text className="mt-4 font-sans text-[11.5px] text-white/40">
+            <Text className="mt-3 font-sans text-[11.5px] text-white/40">
               Данные хранятся только на устройстве · NutriBear
             </Text>
           </LinearGradient>
@@ -186,7 +186,7 @@ export function WeeklyShareCard({ open, onClose, totals, prev, recorded, streak 
           className="mt-4 w-full overflow-hidden rounded-2xl active:opacity-80"
         >
           <LinearGradient start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} colors={[themeColors.accentBright, themeColors.accent, themeColors.accentBright]}>
-            <View className="flex-row items-center justify-center gap-2 py-3.5">
+            <View className="flex-row items-center justify-center gap-2 py-3">
               <Share2 size={19} color={themeColors.accentOn} />
               <Text className="font-bold text-[18px]" style={{ color: themeColors.accentOn }}>
                 {busy ? 'Готовим…' : 'Поделиться'}
