@@ -120,11 +120,23 @@
        ссылка Ю-Kassa. Пока оплата идёт письмом: шаги 1-2-3 ниже. -->
   <script>
     // ─── НАСТРОЙКА ОПЛАТЫ (Катя) ─────────────────────────────────────
-    // После регистрации в Ю-Kassa впиши сюда ссылку на платёж (кнопка
-    // «Оплатить» появится на странице вместо первого шага). Пример:
-    // var PAY_URL = 'https://yoomoney.ru/checkout/payments/v2/contract?#...'
+    // После подключения «ЮKassa для самозанятых» впиши сюда платёжную
+    // ссылку из личного кабинета ЮKassa («Создать платёжную ссылку»).
+    // Два варианта:
+    //   1) одна ссылка на оба тарифа — просто строка:
+    //      var PAY_URL = 'https://yoomoney.ru/checkout/payments/v2/...';
+    //   2) своя ссылка на каждый тариф (рекомендую: ЮKassa создаёт
+    //      платёж на точную сумму — 299 ₽ и 1 490 ₽):
+    //      var PAY_URL = { month: 'https://...299...', year: 'https://...1490...' };
+    // Пока PAY_URL пуст — оплата идёт письмом (кнопка mailto ниже).
     var PAY_URL = '';
     var PAY_LABEL = 'Оплатить по ссылке (карта или СБП)';
+    // Ссылка для выбранного тарифа: строка — одна на оба; объект — своя
+    function payHref(plan) {
+      if (!PAY_URL) return null;
+      if (typeof PAY_URL === 'string') return PAY_URL;
+      return PAY_URL[plan] || PAY_URL.year || PAY_URL.month || null;
+    }
   </script>
 
   <section class="card">
@@ -212,7 +224,11 @@
         }
       }
       var btn = document.getElementById('mailBtn');
-      if (btn) { btn.textContent = PAY_LABEL; btn.href = PAY_URL; }
+      if (btn) {
+        btn.textContent = PAY_LABEL;
+        // Ссылка зависит от тарифа (объект) или общая (строка)
+        btn.href = payHref('year') || PAY_URL;
+      }
     })();
   </script>
 
@@ -243,9 +259,13 @@
           else cards[key].classList.remove('selected');
         });
         if (note) note.textContent = PLANS[current].note;
-        // Письмо — только в режиме оплаты письмом (без PAY_URL):
-        // в письме теперь ОДИН выбранный план, а не «месяц / год»
-        if (btn && !PAY_URL) {
+        // Кнопка: платёжная ссылка по тарифу (PAY_URL строка/объект) или
+        // письмо — только в режиме оплаты письмом (без PAY_URL);
+        // в письме ОДИН выбранный план, а не «месяц / год»
+        var href = typeof payHref === 'function' ? payHref(current) : null;
+        if (btn && href) {
+          btn.href = href;
+        } else if (btn && !PAY_URL) {
           btn.href =
             'mailto:whitelinepay@yandex.ru?subject=Premium%20NutriBear&body=' +
             encodeURIComponent(PLANS[current].body);

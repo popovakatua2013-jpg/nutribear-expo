@@ -8,3 +8,7 @@ web-build/
 .env.local
 .wrangler/
 .ghtoken
+
+# Native projects генерируются prebuild в CI (managed workflow) — не коммитим
+/android/
+/ios/
