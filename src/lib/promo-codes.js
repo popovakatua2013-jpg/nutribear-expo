@@ -2,23 +2,41 @@
 // демо-кнопки «активировать без оплаты»). Оплата проходит на странице
 // оплаты (PAY_PAGE_URL ниже, GitHub Pages) — карта/СБП через Ю-Kassa;
 // после оплаты Катя высылает покупателю код активации, код вводится в
-// карточке «Премиум». Первые 3 кода (KEDR-2026, NUTRI-START, BEAR-GIFT)
-// — старые промо-коды первых пользователей, работают как прежде.
+// карточке «Премиум».
+//
+// ПРАВИЛО БЕЗОПАСНОСТИ (аудит 12.12): НАЗВАНИЯ КОДОВ никогда не пишем
+// ни в комментах, ни в тестах, ни в сообщениях коммитов — репозиторий
+// публичный, а хэш обратимо раскрывает короткий код перебором словаря
+// известных строк. Старые промо-коды первых пользователей когда-то были
+// названы в этом комменте открытым текстом — по правилу «секрета в
+// истории git» они считаются скомпрометированными (см. отчёт аудита);
+// хэши оставлены, чтобы у первых пользователей всё продолжало работать.
 //
 // Сами коды в репозитории не хранятся — только SHA-256 хэши нормализованного
 // кода: чтобы нельзя было вытащить рабочий код из APK. Код нормализуется
-// (регистр, пробелы, дефисы) и сравнивается хэшем. Активация — план 'promo'
-// (Premium на год, см. useProStore).
+// (регистр, пробелы, дефисы) и сравнивается хэшем.
+//
+// Два списка (аудит 12.12: раньше месяц нельзя было исполнить — любой
+// код давал год):
+//   YEAR_CODE_HASHES  — годовые (план 'promo', Premium на 366 дней):
+//                       3 старых промо первых пользователей + партия 1
+//                       (40 кодов для продажи, NB-XXXXX-XXXXX, алфавит
+//                       без I/O/0/1, сгенерирована 19.11.2026;
+//                       список кодов у Кати, файл txt);
+//   MONTH_CODE_HASHES — месячные (план 'month', 31 день): партия 2,
+//                       20 кодов NB-XXXXX-XXXXX (scripts/gen-month-codes.js,
+//                       12.12.2026; список кодов у Кати в download/).
 
-const PROMO_CODE_HASHES = [
-  '4e2cd8df2ccca820bf6b439eb79784826ef57403977ffdfb3a5386088a25a8fb', // KEDR-2026
-  '6f54257318d403780698c59e9369853840e48b5f8286d862cf4c562632ff6902', // NUTRI-START
-  '97ec228da8b029a10e402df8e5e0aec8b612d124cf65c5f0ee64369811250d4a', // BEAR-GIFT
+const YEAR_CODE_HASHES = [
+  // Первые 3 — старые промо-коды первых пользователей (работают как
+  // прежде; названия НИКОГДА не пишем — см. правило безопасности выше)
+  '4e2cd8df2ccca820bf6b439eb79784826ef57403977ffdfb3a5386088a25a8fb',
+  '6f54257318d403780698c59e9369853840e48b5f8286d862cf4c562632ff6902',
+  '97ec228da8b029a10e402df8e5e0aec8b612d124cf65c5f0ee64369811250d4a',
 
   // Партия 1 — 40 кодов для продажи, NB-XXXXX-XXXXX (алфавит без
-  // I/O/0/1 — не путаются при вводе). Сгенерирована 19.11.2026
-  // (scripts/gen-activation-codes.js). Сами коды в репозитории не
-  // хранятся — только хэши; список у Кати (файл txt).
+  // I/O/0/1 — не путаются при вводе). Сгенерирована 19.11.2026.
+  // Сами коды в репозитории не хранятся — только хэши; список у Кати.
   '050dea5237f203ec0067af626a7868dd002e5febac8434ce9592856b62e3d2dc',
   '097aa3648b03b23a3095f0bf9501f91a32be14eabbfe95b3cfcfb108ea2b5829',
   '0b1342da27d5467eab7ff9c1505aa7870ee52b52af62e6910d44dbf5f6c5bf5d',
@@ -61,13 +79,40 @@ const PROMO_CODE_HASHES = [
   'fc3ccf58ec6cff9ab72590a6e71fbbd9d006964c086693412e63fc63d091a2b1',
 ]
 
+// Партия 2 — 20 МЕСЯЧНЫХ кодов (план 'month', 31 день), сгенерирована
+// 12.12.2026 scripts/gen-month-codes.js. Список кодов у Кати — файл
+// «NutriBear-коды-месяц-партия2.txt» (в репозиторий не коммитится)
+const MONTH_CODE_HASHES = [
+  '02b451259f3d2ebeeb01e7b3bee544f6b330d90ce4ab858280fe98397a70bad5',
+  '05ed3a51a6eeb0fa2db0b5b78aca094d6c12d922907f4b3af0853cfcf341eab5',
+  '27592f3265dd96629c2c248383bee448591ece5db33737875d62b4e43a47a740',
+  '280a00162fa71ed848886fb47758ec444241c92a73e9985afefaa1deabff0fd3',
+  '2999c4080929fdb22fd44bd31b14c33670e37c9bb5cca29a68968f18c0d7dbd9',
+  '3c4bb43e0bfbe0c1eb772670e3bbae35e806cf6a8bd9dd992339a6fdba38946e',
+  '4bae97941b5f4c0f4ced4f7e92820943cb19b80d95b0d92d776ecd74622d5ec3',
+  '47f58f0d358b050f660a44432c854e944669bb5795f37a3cb6778fd6d64249fd',
+  '544186ae5d9e6f001855b781f6a41e561747de91082c60ad4ed4b8a8679972a0',
+  '5b71159e762ff2d7342d150ad3bfd1b8a91170849fbc56f4cb2b869940e41364',
+  '5c29c4923c0eff3ef58c64ec9453394777e661042e9a228a5a836298a87a2799',
+  '61bb8e4e2c7f48e5e18c001b0b2447e7d6abaa25e46016f0d395256710bdf2ef',
+  '89c519398a1c2292bde61ddb22f585e46554fbe3fa71bf28cf1abeeec3d67f2d',
+  'ad26f643a09ae70db40668a13ded67165d58b3f39af03267a0e0b401b6384714',
+  'bac23960d390a4dbdd6173f8f65fdf3d13b2bca3d55f72780befec6b1fcdb0da',
+  'c7bd9d343eb96241657a406a1a2e5abb1bbab95b0f6968788661d1f7224aa084',
+  'dd7d1eebf237b9cd447dd6d999ff547e6098086c661b00ed147556db0d1b6103',
+  'e97f6ba8fa920bd209218d383d80431b6d7b03f56ba26dc9a8771c9e5dafa75a',
+  'f89c30103384770b9851ea5691fba9fddff8fe7decf278b235bcfdbcad89897f',
+  'fbf5a6c12cc36fd88a7f6369ce1f31f118ee334de649d27ac9d9ddc70f5d6937',
+]
+
 // Страница оплаты Premium (статичная docs/pay.html из этого репозитория,
 // публикуется GitHub Pages; корень Pages — docs/index.html с правовыми
 // документами). Открывается по тапу на план «Месяц»/«Год» в карточке
 // «Премиум». Триал активируется прямо в приложении — он бесплатный.
 export const PAY_PAGE_URL = 'https://popovakatua2013-jpg.github.io/nutribear-expo/pay.html'
 
-// « kedr-2026 », «Kedr 2026», «KEDR—2026» → KEDR2026
+// Пример формата (НЕ настоящий код): « nb-abcde-fghjk », «NB ABCDE FGHIJ»,
+// «NB—ABCDE—FGHJK» → NBABCDEFGHIJK — регистр, пробелы и дефисы не важны
 export function normalizePromoCode(code) {
   return String(code || '')
     .trim()
@@ -183,8 +228,19 @@ export function sha256Hex(input) {
   return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('')
 }
 
-export function isValidPromoCode(code) {
+// Какой план активирует код: 'year' | 'month' | null.
+// Аудит 12.12: раньше любой код давал год — месячный тариф исполнить
+// было нечем. Теперь месяц выдаёт месячные коды (партия 2)
+export function matchPromoCodePlan(code) {
   const norm = normalizePromoCode(code)
-  if (!norm) return false
-  return PROMO_CODE_HASHES.includes(sha256Hex(norm))
+  if (!norm) return null
+  const h = sha256Hex(norm)
+  if (YEAR_CODE_HASHES.includes(h)) return 'year'
+  if (MONTH_CODE_HASHES.includes(h)) return 'month'
+  return null
+}
+
+// Совместимое имя: раньше проверка была булевой
+export function isValidPromoCode(code) {
+  return matchPromoCodePlan(code) !== null
 }

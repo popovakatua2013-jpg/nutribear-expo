@@ -12,6 +12,7 @@ const {
   normalizePromoCode,
   sha256Hex,
   isValidPromoCode,
+  matchPromoCodePlan,
 } = require('../src/lib/promo-codes')
 const { PRO_PLANS } = require('../src/store/useProStore')
 
@@ -38,11 +39,13 @@ describe('sha256Hex: корректная реализация (векторы)'
 })
 
 describe('normalizePromoCode', () => {
+  // Аудит 12.12: реальные коды в тестах не пишем (публичный репозиторий) —
+  // только обезличенные примеры формата
   test('регистр, пробелы и дефисы срезаются', () => {
-    expect(normalizePromoCode('  kedr-2026 ')).toBe('KEDR2026')
-    expect(normalizePromoCode('Kedr 2026')).toBe('KEDR2026')
-    expect(normalizePromoCode('kedr–2026')).toBe('KEDR2026')
-    expect(normalizePromoCode('KEDR-2026')).toBe('KEDR2026')
+    expect(normalizePromoCode('  nb-abcde-fghjk ')).toBe('NBABCDEFGHJK')
+    expect(normalizePromoCode('Nb Abcde Fghjk')).toBe('NBABCDEFGHJK')
+    expect(normalizePromoCode('nb–abcde–fghjk')).toBe('NBABCDEFGHJK')
+    expect(normalizePromoCode('NB—ABCDE—FGHJK')).toBe('NBABCDEFGHJK')
   })
 
   test('код активации NB-XXXXX-XXXXX сводится к NB+10 символов', () => {
@@ -59,46 +62,60 @@ describe('normalizePromoCode', () => {
   })
 })
 
-describe('isValidPromoCode', () => {
-  test('старые промо-коды проходят в любом написании', () => {
-    expect(isValidPromoCode('KEDR-2026')).toBe(true)
-    expect(isValidPromoCode('kedr 2026')).toBe(true)
-    expect(isValidPromoCode('NUTRI-START')).toBe(true)
-    expect(isValidPromoCode('nutri start')).toBe(true)
-    expect(isValidPromoCode('BEAR-GIFT')).toBe(true)
-  })
-
-  test('чужие коды не проходят', () => {
-    expect(isValidPromoCode('KEDR-2025')).toBe(false)
-    expect(isValidPromoCode('PREMIUM')).toBe(false)
-    expect(isValidPromoCode('KEDR20267')).toBe(false)
+describe('isValidPromoCode и matchPromoCodePlan', () => {
+  // Аудит 12.12: реальные коды в тестах не пишем. Работоспособность
+  // старых промо первых пользователей гарантируется целостностью
+  // годового списка хэшей (см. блок «партия кодов» ниже)
+  test('чужие/выдуманные коды не проходят', () => {
     expect(isValidPromoCode('NB-AAAAA-BBBBB')).toBe(false)
+    expect(isValidPromoCode('PREMIUM')).toBe(false)
+    expect(isValidPromoCode('NB-DEMO1-DEMO1')).toBe(false)
     expect(isValidPromoCode('')).toBe(false)
     expect(isValidPromoCode(null)).toBe(false)
   })
 
-  test('старые коды сходятся с независимым хэшем (python hashlib)', () => {
-    // Хэш посчитан вне JS-реализации — взаимная проверка
-    expect(sha256Hex('KEDR2026')).toBe('4e2cd8df2ccca820bf6b439eb79784826ef57403977ffdfb3a5386088a25a8fb')
-    expect(sha256Hex('NUTRISTART')).toBe('6f54257318d403780698c59e9369853840e48b5f8286d862cf4c562632ff6902')
-    expect(sha256Hex('BEARGIFT')).toBe('97ec228da8b029a10e402df8e5e0aec8b612d124cf65c5f0ee64369811250d4a')
+  test('matchPromoCodePlan: выдуманный код — null, без падений на мусоре', () => {
+    expect(matchPromoCodePlan('NB-AAAAA-BBBBB')).toBeNull()
+    expect(matchPromoCodePlan(null)).toBeNull()
+    expect(matchPromoCodePlan(42)).toBeNull()
+  })
+
+  test('SHA-256 сходится с независимым хэшем (python hashlib)', () => {
+    // Векторы посчитаны вне JS-реализации — взаимная проверка
+    expect(sha256Hex('NB-DEMO1-DEMO1')).toBe('b2bdec83e4d23a0d291be7cc7756ee025148c70ed1df61a7e360dbcde6b8287d')
+    expect(sha256Hex('Медведь2026')).toBe('ae239f9b9ce1852e989efbe8543f4852edb8a364dbea20cc4d00f3016bc7aa55')
+    expect(sha256Hex('nutribear-test-vector')).toBe('aabde1f7b1b50bbc004a034cacc62ecb290c4ec301063e02ace3c8e98178cdf1')
   })
 })
 
-describe('партия кодов для продажи (NB-XXXXX-XXXXX)', () => {
+describe('партии кодов (NB-XXXXX-XXXXX)', () => {
   // Сами коды в репозитории не хранятся (только хэши, список у Кати) —
-  // поэтому здесь проверяется только целостность набора хэшей
+  // поэтому здесь проверяется только целостность набора хэшей.
+  // Аудит 12.12: списков теперь два — годовые и месячные
   const src = fs.readFileSync(path.join(__dirname, '../src/lib/promo-codes.js'), 'utf8')
-  const match = src.match(/const PROMO_CODE_HASHES = \[([\s\S]*?)\]/)
-  const hashes = match ? [...match[1].matchAll(/'([0-9a-f]{64})'/g)].map((m) => m[1]) : []
+  const grab = (name) => {
+    const m = src.match(new RegExp('const ' + name + ' = \\[([\\s\\S]*?)\\n\\]'))
+    return m ? [...m[1].matchAll(/'([0-9a-f]{64})'/g)].map((x) => x[1]) : []
+  }
+  const year = grab('YEAR_CODE_HASHES')
+  const month = grab('MONTH_CODE_HASHES')
 
-  test('хэшей достаточно: 3 старых промо + партия 1 (40 шт)', () => {
-    expect(match).toBeTruthy()
-    expect(hashes.length).toBeGreaterThanOrEqual(43)
+  test('годовые: 3 старых промо + партия 1 (40 шт) = 43 хэша', () => {
+    expect(year).toHaveLength(43)
   })
 
-  test('все хэши уникальны (один код — один хэш)', () => {
-    expect(new Set(hashes).size).toBe(hashes.length)
+  test('месячные: партия 2 (20 шт) — месячный тариф теперь исполним', () => {
+    expect(month).toHaveLength(20)
+  })
+
+  test('все хэши уникальны и пересечений между списками нет', () => {
+    expect(new Set(year).size).toBe(year.length)
+    expect(new Set(month).size).toBe(month.length)
+    expect(year.filter((h) => month.includes(h))).toEqual([])
+  })
+
+  test('в исходнике нет открытых названий кодов', () => {
+    expect(src).not.toMatch(/KEDR|NUTRI-START|BEAR-GIFT/i)
   })
 })
 

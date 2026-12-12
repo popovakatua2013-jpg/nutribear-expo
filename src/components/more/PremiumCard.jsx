@@ -17,7 +17,7 @@ import { Linking, Pressable, Text, TextInput, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { PRO_PLANS, useProStore } from '@/store/useProStore'
 import { PREMIUM_PERKS } from '@/lib/entitlements'
-import { isValidPromoCode, PAY_PAGE_URL } from '@/lib/promo-codes'
+import { matchPromoCodePlan, PAY_PAGE_URL } from '@/lib/promo-codes'
 import { useToast } from '@/components/ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 
@@ -41,6 +41,10 @@ export function PremiumCard({ embedded = false }) {
   const themeColors = useThemeColors()
   const pro = useProStore((s) => s.pro)
   const plan = useProStore((s) => s.plan)
+  // Аудит 12.12: триал даётся ОДИН раз — повторное включение после
+  // истечения (или после «Отключить Premium») раньше начинало новые
+  // 3 дня, и триал можно было продлевать бесконечно
+  const trialUsedAt = useProStore((s) => s.trialUsedAt)
   const activate = useProStore((s) => s.activate)
   const deactivate = useProStore((s) => s.deactivate)
   const { toast } = useToast()
@@ -54,9 +58,17 @@ export function PremiumCard({ embedded = false }) {
   // выбранный тариф и подставляет его в письмо
   const [selPlan, setSelPlan] = useState('year')
 
-  // Триал бесплатный — включается сразу; месяц/год — выбор + «Оформить»
+  // Триал бесплатный — включается сразу, ОДИН раз (аудит 12.12);
+  // месяц/год — выбор + «Оформить»
   function pickPlan(id) {
     if (id === 'trial') {
+      if (trialUsedAt) {
+        toast({
+          title: 'Триал уже использован',
+          description: 'Триал даётся один раз — оформите месяц или год',
+        })
+        return
+      }
       activate('trial')
       toast({
         title: '👑 Premium активирован',
@@ -79,12 +91,15 @@ export function PremiumCard({ embedded = false }) {
   }
 
   // Код активации: после оплаты покупатель получает код и вводит его
-  // здесь. Код в APK не хранится — сравнивается SHA-256 хэш; активация
-  // годовым промо-планом (src/lib/promo-codes.js)
+  // здесь. Код в APK не хранится — сравнивается SHA-256 хэш. Аудит 12.12:
+  // код сам определяет тариф — годовые коды дают план 'promo' (год),
+  // месячные (партия 2) — план 'month' (31 день); раньше любой код давал
+  // год и месячный тариф исполнить было нечем
   function redeemCode() {
     const value = code.trim()
     if (!value) return
-    if (!isValidPromoCode(value)) {
+    const codePlan = matchPromoCodePlan(value)
+    if (!codePlan) {
       toast({
         title: 'Код не подошёл',
         description: 'Проверьте код ещё раз — регистр, пробелы и дефисы не важны',
@@ -92,11 +107,19 @@ export function PremiumCard({ embedded = false }) {
       return
     }
     setCode('')
-    activate('promo')
-    toast({
-      title: '👑 Premium активирован',
-      description: 'Код принят — год Premium без лимитов. Спасибо, что вы с нами!',
-    })
+    if (codePlan === 'month') {
+      activate('month')
+      toast({
+        title: '👑 Premium активирован',
+        description: 'Код принят — месяц Premium без лимитов. Спасибо, что вы с нами!',
+      })
+    } else {
+      activate('promo')
+      toast({
+        title: '👑 Premium активирован',
+        description: 'Код принят — год Premium без лимитов. Спасибо, что вы с нами!',
+      })
+    }
   }
 
   function drop() {
@@ -154,31 +177,38 @@ export function PremiumCard({ embedded = false }) {
           <View className="mt-1 gap-2">
             {PRO_PLANS.map((p) => {
               const selected = p.id === selPlan
+              // Триал использован — строка приглушена и подпись меняется
+              const trialUsed = p.id === 'trial' && Boolean(trialUsedAt)
+              const noteShown = trialUsed ? 'Триал уже использован' : p.note
               return (
                 <Pressable
                   key={p.id}
                   onPress={() => pickPlan(p.id)}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: p.id !== 'trial' && selected }}
+                  accessibilityState={{ selected: p.id !== 'trial' && selected, disabled: trialUsed }}
                   accessibilityLabel={
                     p.id === 'trial'
-                      ? `Включить бесплатно: ${p.title} ${p.price}`
+                      ? trialUsed
+                        ? 'Триал уже использован'
+                        : `Включить бесплатно: ${p.title} ${p.price}`
                       : `Выбрать тариф: ${p.title} ${p.price}`
                   }
                   className={`flex-row items-center justify-between rounded-2xl border px-3.5 py-3 active:opacity-80 ${
-                    p.id === 'trial'
-                      ? 'border-bear-line bg-bear-overlay'
-                      : selected
-                        ? 'border-bear-accentBorder bg-bear-accentFaint'
-                        : p.best
-                          ? 'border-amber-400/40 bg-amber-400/10'
-                          : 'border-bear-line bg-bear-overlay'
+                    trialUsed
+                      ? 'border-bear-line bg-bear-overlay opacity-60'
+                      : p.id === 'trial'
+                        ? 'border-bear-line bg-bear-overlay'
+                        : selected
+                          ? 'border-bear-accentBorder bg-bear-accentFaint'
+                          : p.best
+                            ? 'border-amber-400/40 bg-amber-400/10'
+                            : 'border-bear-line bg-bear-overlay'
                   }`}
                 >
                   <View className="min-w-0 flex-1">
                     <Text className="font-bold text-[15px] text-bear-text">{p.title}</Text>
-                    {p.note ? (
-                      <Text className="mt-0.5 font-sans text-[12.5px] text-amber-300">{p.note}</Text>
+                    {noteShown ? (
+                      <Text className="mt-0.5 font-sans text-[12.5px] text-amber-300">{noteShown}</Text>
                     ) : null}
                   </View>
                   <Text className="ml-2 font-bold text-[15px] text-bear-text">{p.price}</Text>

@@ -5,6 +5,13 @@
 //
 // Состояние покупки НЕ сбрасывается «Стереть все данные» — это покупка,
 // а не игровой прогресс.
+//
+// Аудит 12.12: триал — ОДИН раз. Раньше activate('trial') каждый раз
+// начинал новые 3 дня: после истечения или «Отключить Premium» триал
+// можно было включать бесконечно. Теперь первый триал запоминается в
+// trialUsedAt (никогда не сбрасывается), повторное включение в живом
+// окне возвращает остаток срока от ПЕРВОЙ активации, после конца —
+// отказ.
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
@@ -37,8 +44,23 @@ export const useProStore = create(
       pro: false,
       plan: null, // 'trial' | 'month' | 'year' | 'promo'
       activatedAt: null,
+      // Момент ПЕРВОЙ активации триала (аудит 12.12) — навсегда,
+      // deactivate/refresh его не трогают: триал даётся один раз
+      trialUsedAt: null,
 
-      activate: (plan) => set({ pro: true, plan, activatedAt: Date.now() }),
+      // Триал — один раз: повторное включение в живом окне возвращает
+      // остаток срока (activatedAt = trialUsedAt, refresh() посчитает
+      // верно), после конца — отказ. Остальные планы — как раньше
+      activate: (plan) =>
+        set((s) => {
+          if (plan === 'trial') {
+            const now = Date.now()
+            if (!s.trialUsedAt) return { pro: true, plan: 'trial', activatedAt: now, trialUsedAt: now }
+            if (now - s.trialUsedAt <= TRIAL_MS) return { pro: true, plan: 'trial', activatedAt: s.trialUsedAt }
+            return {}
+          }
+          return { pro: true, plan, activatedAt: Date.now() }
+        }),
       deactivate: () => set({ pro: false, plan: null, activatedAt: null }),
 
       // Проверить срок плана при старте приложения: триал — 3 дня,

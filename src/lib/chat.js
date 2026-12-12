@@ -199,7 +199,22 @@ export async function askNutritionist(messages, timeoutMs = 25000, systemOverrid
       body: JSON.stringify(body),
       signal: ctrl.signal,
     })
-    const data = await res.json()
+    // Аудит 12.12: раньше res.ok не проверялся, а HTML-ответ воркера
+    // (502/503 от Cloudflare) падал на res.json() криптичной SyntaxError
+    if (!res.ok) {
+      let msg = `Помощник недоступен (${res.status})`
+      try {
+        const j = await res.json()
+        if (j && j.error) msg = String(j.error)
+      } catch {}
+      throw new Error(msg)
+    }
+    let data = null
+    try {
+      data = await res.json()
+    } catch {
+      throw new Error('Помощник недоступен — ответ сервера не распознан')
+    }
     if (data && data.reply) return normalizeReply(data.reply)
     throw new Error((data && data.error) || 'empty')
   } finally {

@@ -16,6 +16,7 @@ import { dayKeyOf, useHistoryStore } from '@/store/useHistoryStore'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useActivityStore, selectTotalSteps } from '@/store/useActivityStore'
 import { useExerciseStore, totalBurned } from '@/store/useExerciseStore'
+import { useProStore } from '@/store/useProStore'
 import { totalConsumed } from '@/lib/data/diary'
 import { xpForDay } from '@/lib/data/activity'
 
@@ -99,11 +100,23 @@ export function startRolloverWatcher() {
 
   // Вернулись в приложение из фона (утром, после сна телефона)
   const sub = AppState.addEventListener('change', (state) => {
-    if (state === 'active') checkDayRollover()
+    if (state === 'active') {
+      checkDayRollover()
+      // Аудит 12.12: срок Premium (триал/месяц/год) гаснет и в живой
+      // сессии, а не только после перезапуска приложения
+      try {
+        useProStore.getState().refresh()
+      } catch {}
+    }
   })
 
   // Приложение осталось открытым через полночь
-  const timer = setInterval(checkDayRollover, 60 * 1000)
+  const timer = setInterval(() => {
+    checkDayRollover()
+    try {
+      useProStore.getState().refresh()
+    } catch {}
+  }, 60 * 1000)
 
   return () => {
     offFood()
