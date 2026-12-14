@@ -154,3 +154,71 @@ curl.exe -X POST "https://nutribear-ai.ваш-аккаунт.workers.dev/v1/chat
 
 Смена модели чата — правка `AI_MODEL` в `wrangler.toml` + повторный
 `npx wrangler deploy`. Смена поставщика — `AI_UPSTREAM` там же.
+
+---
+
+## Авто-выдача кодов Premium через ЮKassa (без ИП, для самозанятой)
+
+Механизм написан в воркере 13.12: покупатель платит на странице оплаты
+`pay.html`, воркер получает webhook ЮKassa, перепроверяет платёж
+сервер-с-сервер и выдаёт первый свободный код из пула — покупатель видит
+код прямо на странице. Ручная выдача остаётся запасным каналом.
+
+**Что сделать один раз:**
+
+1. Подключи «ЮKassa для самозанятых» (<https://yookassa.ru/platezhi-dlya-samozanyatyh>):
+   регистрация по ИНН самозанятого, договор онлайн. В личном кабинете
+   возьми **shopId** и создай **секретный ключ API** (Настройки → API).
+2. Секреты в воркер:
+
+   ```powershell
+   npx wrangler secret put YOOKASSA_SHOP_ID
+   npx wrangler secret put YOOKASSA_SECRET_KEY
+   ```
+
+3. Хранилище кодов (KV):
+
+   ```powershell
+   npx wrangler kv namespace create CODES
+   ```
+
+   В `wrangler.toml` раскомментируй блок `[[kv_namespaces]]` и впиши id.
+4. Залей пулы кодов (в txt-файле — по одному коду в строке):
+
+   ```powershell
+   npx wrangler kv key put "pool:year"  --path "NutriBear-коды-год-партия1.txt"  --remote
+   npx wrangler kv key put "pool:month" --path "NutriBear-коды-месяц-партия2.txt" --remote
+   ```
+
+5. В личном кабинете ЮKassa настрой вебхук: URL
+   `https://nutribear-ai.<аккаунт>.workers.dev/pay/webhook`,
+   событие `payment.succeeded`.
+6. Опубликуй воркер и включи авто-режим на странице оплаты:
+
+   ```powershell
+   npx wrangler deploy
+   ```
+
+   затем в `docs/pay.html` впиши адрес воркера в `var AUTO_PAY = '...'`
+   и закоммить в main (GitHub Pages обновится сам).
+
+**Как это работает:**
+
+```
+pay.html ──POST /pay/create { plan }──▶ воркер ──создание платежа──▶ ЮKassa
+   ◀────── confirmationUrl (редирект на оплату) ──────────────┘
+покупатель платит (карта/СБП) → ЮKassa шлёт webhook payment.succeeded
+воркер перезапрашивает платёж у ЮKassa (тело вебхука НЕ доверяем),
+сверяет сумму тарифа → берёт первый свободный код из KV-пула
+pay.html?paid=<payment_id> ──POST /pay/get-code──▶ воркер → { code }
+```
+
+**Безопасность (аудит 13.12):** статус платежа берём ТОЛЬКО из ответа API
+ЮKassa (перепроверка сервер-с-сервер), сумма сверяется с тарифом, webhook
+идемпотентен (повторный не выдаёт второй код), кнопка оплаты защищена от
+двойного тапа, код хранится на сервере — обрыв сети не теряет покупку.
+Пул пуст → `/pay/create` возвращает 409 ещё ДО оплаты; webhook при пустом
+пуле вернёт 503 — ЮKassa ретраит, код выдастся сам после пополнения пула.
+
+**Если что-то не настроено** — `/pay/*` отвечает 501 «Оплата не настроена»,
+`pay.html` остаётся в прежнем режиме (ссылка `PAY_URL` или оплата письмом).

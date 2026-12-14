@@ -12,6 +12,11 @@
 //   POST /v1/support           — обращения из окна «Написать нам» (multipart:
 //                                тема, текст, контакт, filenames — настоящие
 //                                имена вложений + вложения) → Telegram
+//   POST /pay/create           — создать платёж ЮKassa: { plan } → { confirmationUrl }
+//   POST /pay/webhook          — webhook ЮKassa (payment.succeeded) → выдать
+//                                код активации из пула (KV) с перепроверкой
+//                                платежа сервер-с-сервер (тело не доверяем)
+//   POST /pay/get-code         — { paymentId } → { status: 'issued'|'pending', code? }
 //   GET  /                     — проверка «жив ли воркер» из браузера
 //
 //  Настройка (после деплоя):
@@ -23,6 +28,10 @@
 //     без него обращение не примут (503 support_not_configured) — на ПК это
 //     делает скрипт .\setup-support.ps1 за две минуты, вместе с chat_id
 //   npx wrangler secret put TG_CHAT_ID   — chat_id владельца (куда слать)
+//   npx wrangler secret put YOOKASSA_SHOP_ID    — shopId «ЮKassa для самозанятых»
+//   npx wrangler secret put YOOKASSA_SECRET_KEY — секретный ключ ЮKassa
+//   npx wrangler kv namespace create CODES      — KV для пулов/выданных кодов;
+//     id вписать в wrangler.toml. Без этого /pay/* отвечает 501 «не настроено»
 //   [vars] в wrangler.toml              — AI_UPSTREAM, AI_MODEL
 //                                         AI_ALLOWED_MODELS — белый список
 //                                         моделей через запятую (по умолчанию
@@ -184,6 +193,9 @@ export function isOriginAllowed(origin) {
     if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0') return true
     // страница самого воркера: *.workers.dev (деплой Cloudflare)
     if (h.endsWith('.workers.dev')) return true
+    // страница оплаты Premium на GitHub Pages: AUTO_PAY-режим pay.html
+    // ходит на /pay/create и /pay/get-code из браузера
+    if (h === 'popovakatua2013-jpg.github.io') return true
     return false
   } catch {
     return false
@@ -262,6 +274,36 @@ const DEFAULT_SYSTEM =
   'Отвечай кратко, по-русски, с конкретными советами про питание, воду, шаги и привычки. ' +
   'Не назначай лечение; при медицинских вопросах советуй врача.'
 
+// ── ЮKassa: авто-выдача кодов Premium ───────────────────────────
+// Пулы кодов лежат в KV: ключ pool:month / pool:year, значение —
+// по одному коду в строке (заливается из локального txt-файла:
+// npx wrangler kv key put "pool:year" --path "..." --remote).
+// Выданный код пишется в code:<paymentId> — по нему pay.html забирает
+// код и повторно вернёт его при повторном открытии страницы.
+const YK_API = 'https://api.yookassa.ru/v3'
+
+function payConfigured(env) {
+  return Boolean(env.YOOKASSA_SHOP_ID && env.YOOKASSA_SECRET_KEY && env.CODES)
+}
+
+// Суммы — строки с копейками, как ждёт API ЮKassa (меняются в wrangler.toml)
+function planAmount(env, plan) {
+  if (plan === 'month') return env.YOOKASSA_AMOUNT_MONTH || '299.00'
+  return env.YOOKASSA_AMOUNT_YEAR || '1490.00'
+}
+
+function returnUrl(env) {
+  return (
+    env.RETURN_URL ||
+    'https://popovakatua2013-jpg.github.io/nutribear-expo/pay.html'
+  )
+}
+
+async function readPool(env, plan) {
+  const raw = (await env.CODES.get(`pool:${plan}`)) || ''
+  return raw.split('\n').map((s) => s.trim()).filter(Boolean)
+}
+
 // ── ответы ──────────────────────────────────────────────────────
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -308,6 +350,12 @@ export default {
     // умирала на общем лимите ещё до аудио-проверки
     const isAudioRoute = path === '/audio/transcriptions'
     const isSupportRoute = path === '/support'
+    // Платёжные роуты открыты БЕЗ NB_SECRET (страница оплаты на GitHub
+    // Pages не знает секрет приложения) и без rate limit для webhook
+    // (ретраи ЮKassa); их безопасность — в перепроверке платежа через
+    // API ЮKassa сервер-с-сервер, см. блок 5 ниже
+    const isPayRoute =
+      path === '/pay/create' || path === '/pay/webhook' || path === '/pay/get-code'
     const cl = Number(request.headers.get('content-length') || 0)
     const bodyCap = isAudioRoute
       ? LIMITS.MAX_AUDIO_BYTES
@@ -328,7 +376,7 @@ export default {
     }
 
     const key = env.AI_KEY
-    if (!key) {
+    if (!key && !isPayRoute) {
       return json(
         { error: 'Ключ не задан. Выполните: npx wrangler secret put AI_KEY' },
         500
@@ -346,16 +394,18 @@ export default {
     // Общий секрет приложения: если задан, POST без заголовка
     // x-nb-secret отклоняется — воркер нельзя найти и использовать
     // в обход приложения. Сравнение constant-time — без утечки по
-    // времени, см. secretMatch() выше.
-    if (env.NB_SECRET) {
+    // времени, см. secretMatch() выше. Платёжные роуты — исключение:
+    // их вызывает pay.html из браузера, секрет приложения там неизвестен
+    if (env.NB_SECRET && !isPayRoute) {
       const provided = request.headers.get('x-nb-secret')
       const ok = await secretMatch(provided, env.NB_SECRET)
       if (!ok) return json({ error: 'Требуется секрет приложения' }, 401)
     }
 
-    // Rate limit на IP (см. RATE_LIMIT выше)
+    // Rate limit на IP (см. RATE_LIMIT выше). Для webhook ЮKassa не
+    // применяем — ретраи вебхука не должны попадать в 429
     const ip = request.headers.get('cf-connecting-ip') || 'unknown'
-    if (rateLimited(ip)) {
+    if (!isPayRoute && rateLimited(ip)) {
       return json({ error: 'Слишком много запросов, попробуйте позже' }, 429)
     }
 
@@ -585,6 +635,124 @@ export default {
       } catch (e) {
         return json({ error: `Сбой обработки обращения: ${e.message}` }, 502)
       }
+    }
+
+    // ── 5. ЮKassa: авто-выдача кодов Premium ──────────────────────
+    // Схема: pay.html (GitHub Pages) → POST /pay/create { plan } →
+    // редирект на оплату ЮKassa → webhook payment.succeeded → воркер
+    // перезапрашивает платёж у ЮKassa сервер-с-сервер (телу вебхука
+    // НЕ доверяем), сверяет статус, paid и точную сумму тарифа →
+    // выдаёт первый свободный код из пула (KV) → pay.html опрашивает
+    // /pay/get-code и показывает код. Обрыв сети не страшен: код
+    // хранится в KV по paymentId — повторное открытие страницы вернёт его.
+    if (path === '/pay/create') {
+      if (!payConfigured(env))
+        return json(
+          { error: 'Оплата не настроена: задайте YOOKASSA_SHOP_ID, YOOKASSA_SECRET_KEY и KV CODES' },
+          501
+        )
+      try {
+        const body = await request.json().catch(() => null)
+        const plan = body?.plan
+        if (plan !== 'month' && plan !== 'year')
+          return json({ error: 'Тариф должен быть month или year' }, 400)
+        // Деньги не принимаем, если пул этого тарифа пуст: продавать
+        // нечего — покупатель получит понятную ошибку ДО оплаты
+        const pool = await readPool(env, plan)
+        if (!pool.length)
+          return json({ error: 'Коды этого тарифа закончились — напишите нам на почту' }, 409)
+        const amount = planAmount(env, plan)
+        const res = await fetch(`${YK_API}/payments`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotence-Key': crypto.randomUUID(),
+            Authorization:
+              'Basic ' + btoa(`${env.YOOKASSA_SHOP_ID}:${env.YOOKASSA_SECRET_KEY}`),
+          },
+          body: JSON.stringify({
+            amount: { value: amount, currency: 'RUB' },
+            capture: true,
+            description:
+              plan === 'month' ? 'Premium NutriBear — месяц' : 'Premium NutriBear — год',
+            confirmation: {
+              type: 'redirect',
+              // {payment_id} ЮKassa подставит сама: pay.html по этому id
+              // заберёт код после webhook'а
+              return_url: `${returnUrl(env)}?paid={payment_id}&plan=${plan}`,
+            },
+            metadata: { plan },
+          }),
+        })
+        const data = await res.json().catch(() => null)
+        if (!res.ok || !data?.confirmation?.confirmation_url)
+          return json({ error: data?.description || `ЮKassa вернула ${res.status}` }, 502)
+        return json({ confirmationUrl: data.confirmation.confirmation_url, paymentId: data.id })
+      } catch (e) {
+        return json({ error: `Сбой создания платежа: ${e.message}` }, 502)
+      }
+    }
+
+    if (path === '/pay/webhook') {
+      try {
+        const evt = await request.json().catch(() => null)
+        if (evt?.event !== 'payment.succeeded' || !evt?.object?.id)
+          return json({ ok: true }) // не наше событие — ЮKassa ждёт 200
+        const paymentId = String(evt.object.id)
+        // ПЕРЕПРОВЕРКА: платёж запрашиваем у ЮKassa сами — статус из
+        // тела вебхука не доверяем (подделка вебхука не выдаст код)
+        const res = await fetch(`${YK_API}/payments/${paymentId}`, {
+          headers: {
+            Authorization:
+              'Basic ' + btoa(`${env.YOOKASSA_SHOP_ID}:${env.YOOKASSA_SECRET_KEY}`),
+          },
+        })
+        const pay = await res.json().catch(() => null)
+        const plan = pay?.metadata?.plan
+        const amountOk =
+          pay?.amount?.value === planAmount(env, plan) &&
+          (plan === 'month' || plan === 'year')
+        if (!pay || pay.status !== 'succeeded' || pay.paid !== true || !amountOk)
+          return json({ ok: false, error: 'Платёж не подтверждён ЮKassa' }, 200)
+        // Идемпотентность: код уже выдан — повторный webhook не трогает пул
+        const existing = await env.CODES.get(`code:${paymentId}`)
+        if (existing) return json({ ok: true, already: true })
+        const pool = await readPool(env, plan)
+        if (!pool.length)
+          // 503 → ЮKassa будет ретраить: как только в KV зальют пул,
+          // код выдастся на том же webhook'е автоматически
+          return json({ error: 'Пул кодов пуст — залейте pool:' + plan }, 503)
+        const code = pool[0]
+        const rest = pool.slice(1)
+        await env.CODES.put(
+          `code:${paymentId}`,
+          JSON.stringify({
+            code,
+            plan,
+            amount: pay.amount.value,
+            at: new Date().toISOString(),
+          })
+        )
+        await env.CODES.put(`pool:${plan}`, rest.join('\n'))
+        return json({ ok: true })
+      } catch (e) {
+        return json({ error: `Сбой webhook: ${e.message}` }, 502)
+      }
+    }
+
+    if (path === '/pay/get-code') {
+      if (!payConfigured(env)) return json({ error: 'Оплата не настроена' }, 501)
+      const body = await request.json().catch(() => null)
+      const paymentId = String(body?.paymentId || '')
+      if (!paymentId) return json({ error: 'paymentId обязателен' }, 400)
+      const raw = await env.CODES.get(`code:${paymentId}`)
+      if (raw) {
+        const d = JSON.parse(raw)
+        return json({ status: 'issued', code: d.code, plan: d.plan })
+      }
+      // Код ещё не выдан: webhook в пути (обычно секунды) — pay.html
+      // опрашивает до ~2 минут, потом показывает честный fallback
+      return json({ status: 'pending' })
     }
 
     return json({ error: `Неизвестный путь: ${url.pathname}` }, 404)

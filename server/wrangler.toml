@@ -10,3 +10,16 @@ compatibility_date = "2025-11-01"
 AI_UPSTREAM = "https://api.proxyapi.ru/v1"
 # Модель для чата (фото/голос используют модель из запроса приложения)
 AI_MODEL = "gpt-4o-mini"
+# ── Авто-выдача кодов Premium (ЮKassa) ──────────────────────────
+# Страница возврата после оплаты: ЮKassa подставит ?paid={payment_id}
+RETURN_URL = "https://popovakatua2013-jpg.github.io/nutribear-expo/pay.html"
+# Суммы по тарифам — строки с копейками, как ждёт API ЮKassa
+YOOKASSA_AMOUNT_MONTH = "299.00"
+YOOKASSA_AMOUNT_YEAR = "1490.00"
+
+# KV для пулов кодов и выданных кодов. Создать пространство и вписать id:
+#   npx wrangler kv namespace create CODES
+# затем раскомментируйте две строки ниже:
+# [[kv_namespaces]]
+# binding = "CODES"
+# id = "ВСТАВЬ_ID_ПОСЛЕ_СОЗДАНИЯ"

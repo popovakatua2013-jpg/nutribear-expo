@@ -102,6 +102,20 @@
     }
     .btn:active { opacity: 0.8; }
     .mail { color: var(--text); font-weight: 600; word-break: break-all; }
+    .code {
+      background: rgba(52, 211, 153, 0.10);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      word-break: break-all;
+      user-select: all;
+      margin-top: 8px;
+    }
+    .spin { color: var(--sub); font-size: 14px; text-align: center; padding: 10px 0; }
     .note { color: var(--dim); font-size: 12.5px; margin-top: 10px; }
     footer {
       margin-top: 20px; color: var(--dim); font-size: 12px;
@@ -137,6 +151,13 @@
       if (typeof PAY_URL === 'string') return PAY_URL;
       return PAY_URL[plan] || PAY_URL.year || PAY_URL.month || null;
     }
+    // ─── АВТО-ВЫДАЧА КОДОВ (Катя) ────────────────────────────────
+    // После деплоя воркера с оплатой (server/cloudflare-worker.js,
+    // npx wrangler deploy) впиши сюда адрес воркера — кнопка начнёт
+    // создавать платёж ЮKassa и показывать код прямо на странице:
+    // var AUTO_PAY = 'https://nutribear-ai.<аккаунт>.workers.dev';
+    // Пока пусто — работает PAY_URL (ссылка) или оплата письмом.
+    var AUTO_PAY = '';
   </script>
 
   <section class="card">
@@ -155,7 +176,7 @@
     </ul>
   </section>
 
-  <section class="card">
+  <section class="card" id="planCard">
     <h2>Сколько стоит</h2>
     <p class="note" style="margin:0 0 10px">Тап по карточке — выбрать тариф (можно переключить в любой момент).</p>
     <div class="plans">
@@ -177,7 +198,7 @@
     <p class="note">Первые 3 дня — бесплатный триал: включается прямо в приложении, без оплаты (Ещё → Премиум).</p>
   </section>
 
-  <section class="card">
+  <section class="card" id="payCard">
     <h2>Как получить Premium</h2>
     <ol class="steps">
       <li>
@@ -204,6 +225,15 @@
       Написать для оплаты
     </a>
     <p class="note">Почта для оплаты и вопросов: <span class="mail">whitelinepay@yandex.ru</span></p>
+  </section>
+
+  <section class="card" id="paidCard" style="display:none">
+    <h2>Ваш код активации</h2>
+    <p class="spin" id="paidStatus">Ждём подтверждения оплаты от банка…</p>
+    <div class="code" id="codeBox" style="display:none"></div>
+    <button class="btn" id="copyBtn" style="display:none;cursor:pointer">Скопировать код</button>
+    <p class="note" style="display:none" id="paidFallback">Оплата ещё не подтвердилась (обычно это секунды, изредка пара минут). Обновите страницу позже — код появится сам. Если прошло больше часа, напишите нам: <span class="mail">whitelinepay@yandex.ru</span> — выдадим код вручную.</p>
+    <p class="note">В приложении: <b>Ещё → Премиум → «Код активации»</b>. Регистр, пробелы и дефисы не важны.</p>
   </section>
 
   <footer>
@@ -280,6 +310,139 @@
       // Из хеша: #plan=month / #plan=year — тариф выбран в приложении
       var m = /plan=(month|year)/.exec(window.location.hash || '');
       apply(m ? m[1] : 'year');
+    })();
+  </script>
+
+  <script>
+    // ─── АВТО-ОПЛАТА ЧЕРЕЗ ЮKASSA (AUTO_PAY) ───────────────────────
+    // Режим включается, когда в AUTO_PAY вписан адрес воркера:
+    //  • кнопка «Оплатить …» создаёт платёж POST /pay/create (debounce:
+    //    второй тап до перехода игнорируется — двойное списание исключено)
+    //  • после оплаты ЮKassa возвращает на страницу с ?paid=<payment_id>
+    //  • страница скрывает тарифы и опрашивает /pay/get-code — код
+    //    показывается прямо здесь; код хранится на сервере по paymentId,
+    //    поэтому обрыв сети не страшен: страницу можно открыть заново
+    (function () {
+      if (!AUTO_PAY) return;
+      var base = String(AUTO_PAY).replace(/\/+$/, '');
+
+      // Выбранный тариф: из хеша + тапы по карточкам (свой трекер —
+      // переменная current внутри скрипта выбора тарифа недоступна)
+      var plan = /plan=(month|year)/.exec(window.location.hash || '');
+      plan = plan ? plan[1] : 'year';
+      var SUMS = { month: '299 ₽', year: '1 490 ₽' };
+      ['month', 'year'].forEach(function (id) {
+        var card = document.getElementById('plan-' + id);
+        if (card) card.addEventListener('click', function () { plan = id; refreshLabel(); });
+      });
+
+      var btn = document.getElementById('mailBtn');
+      var busy = false;
+      function refreshLabel() {
+        if (btn && !busy)
+          btn.textContent =
+            'Оплатить ' + (plan === 'month' ? 'месяц' : 'год') +
+            ' — ' + SUMS[plan] + ' (карта или СБП)';
+      }
+      refreshLabel();
+
+      // Шаги «письмом» в авто-режиме неактуальны — переписываем первый
+      var steps = document.querySelector('ol.steps');
+      if (steps) {
+        var li = steps.querySelector('li');
+        if (li) {
+          li.querySelector('b').textContent = 'Оплатите по кнопке';
+          li.querySelector('p').textContent =
+            'Карта или СБП через ЮKassa. Код активации появится на этой же странице после оплаты.';
+        }
+      }
+
+      if (btn) {
+        btn.addEventListener('click', function (ev) {
+          if (busy) return; // debounce: повторный клик до перехода игнорируем
+          busy = true;
+          btn.textContent = 'Создаём платёж…';
+          ev.preventDefault();
+          fetch(base + '/pay/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plan: plan }),
+          })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.confirmationUrl) {
+                window.location.href = d.confirmationUrl;
+                return;
+              }
+              throw new Error((d && d.error) || 'сервер не вернул ссылку оплаты');
+            })
+            .catch(function (e) {
+              busy = false;
+              refreshLabel();
+              alert(
+                'Оплата временно недоступна (' + e.message + '). ' +
+                'Напишите нам: whitelinepay@yandex.ru — вышлем код вручную.'
+              );
+            });
+        });
+      }
+
+      // ── возврат с оплаты: ?paid=<payment_id> → показываем код ────
+      var m = /[?&]paid=([A-Za-z0-9_-]+)/.exec(window.location.search || '');
+      if (!m) return;
+      var paymentId = m[1];
+      var plansCard = document.getElementById('planCard');
+      var payCard = document.getElementById('payCard');
+      if (plansCard) plansCard.style.display = 'none';
+      if (payCard) payCard.style.display = 'none';
+      var paidCard = document.getElementById('paidCard');
+      if (paidCard) paidCard.style.display = '';
+      var statusEl = document.getElementById('paidStatus');
+      var codeEl = document.getElementById('codeBox');
+      var copyBtn = document.getElementById('copyBtn');
+      var fallbackEl = document.getElementById('paidFallback');
+
+      function showCode(code) {
+        if (statusEl) statusEl.style.display = 'none';
+        if (codeEl) { codeEl.textContent = code; codeEl.style.display = ''; }
+        if (copyBtn) {
+          copyBtn.style.display = '';
+          copyBtn.onclick = function () {
+            try {
+              navigator.clipboard.writeText(code).then(function () {
+                copyBtn.textContent = 'Скопировано ✓';
+                setTimeout(function () { copyBtn.textContent = 'Скопировать код'; }, 2000);
+              });
+            } catch (e) {
+              // старые браузеры: код и так выделяется тапом (user-select: all)
+            }
+          };
+        }
+      }
+
+      function showPending() {
+        if (statusEl) statusEl.style.display = 'none';
+        if (fallbackEl) fallbackEl.style.display = '';
+      }
+
+      function poll(tries) {
+        fetch(base + '/pay/get-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paymentId: paymentId }),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.status === 'issued' && d.code) { showCode(d.code); return; }
+            if (tries > 0) setTimeout(function () { poll(tries - 1); }, 3000);
+            else showPending();
+          })
+          .catch(function () {
+            if (tries > 0) setTimeout(function () { poll(tries - 1); }, 3000);
+            else showPending();
+          });
+      }
+      poll(40); // ~2 минуты: подтверждение банка обычно занимает секунды
     })();
   </script>
 </body>
