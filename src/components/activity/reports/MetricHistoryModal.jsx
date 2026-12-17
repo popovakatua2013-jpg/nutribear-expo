@@ -1,30 +1,4 @@
-// Окно «показатель · история» — открывается тапом по любой карточке-итогу
-// «Отчётов»: шаги, калории, вода, сон, СОЖЖЕНО и ВЕС (отзыв Кати:
-// «делаем историю для всех карточек, 7/30/90 дней одинаково оформить»).
-// Оформление — по макету пользователя (скрин «Калории · история»):
-// фиолетовое свечение по контуру окна, градиентная плитка показателя
-// в шапке, пилюли периода (7/30/90) в цвете показателя, совмещённая
-// стеклянная карточка «В среднем за день | По дням» — РЯДОМ с чертой
-// ВО ВСЕХ периодах (отзыв Кати: «статистика за 30/90 должна выглядеть
-// так же, как за 7»; на 30/90 столбики тоньше — компактнее и выше,
-// и «Закрыть» не уезжает за экран). Подписи дней — ЧИСЛОВЫЕ даты
-// «7.11» вместо «1 ноя», которое в узких колонках обрезалось до
-// «1 …» / «…» (отзыв Кати). Два блока в ряд — «Лучшие дни» (чип
-// значения + дата под ним — раньше дата выдавливалась чипом) и
-// «По дням недели» (точки Пн…Вс), легенда — только уровни, которые
-// реально встречаются в периоде. Тап по столбику (7/30 дней) и по
-// строке лучших дней открывает сводку дня. Период у окна свой:
-// открывается с периода секции и дальше меняется независимо. Совсем
-// пустой период — спокойное уведомление с мишкой по центру.
-//
-// «Вес» — особый показатель: данные из журнала взвешиваний
-// (useProfileStore.weights → weightByDay), поэтому в окне не «среднее
-// за день», а «Текущий вес» с Δ за период (тон — движение к здоровому
-// диапазону, как в карточке веса); столбики масштабируются между
-// минимумом и максимумом периода (иначе все столбики равной высоты
-// и динамика не видна), подписан последний замер; блок дней — «Последние
-// взвешивания»; точки недели — есть взвешивание/нет. Кнопка «Записать»
-// в шапке ведёт на экран веса (вкладка «Тело»).
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -58,31 +32,22 @@ import { DayDetailsModal } from '../../home/DayDetailsModal'
 import { useThemeColors, useThemePlain } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
-// Ключ цели в useGoalsStore для каждого показателя реестра
 const GOAL_KEY = { steps: 'steps', kcal: 'kcal', waterMl: 'waterMl', burned: 'burnKcal', sleepMin: 'sleepMin' }
-const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] // дни недели в блоке точек
-const DOT = 12 // размер точки «по дням недели»
-const WD_COL = 20 // ширина колонки точки — блок точек уже, «Лучшим дням» просторнее
-const CHART_H = 84 // высота графика по дням (компактно: окно не растёт на 30/90)
-const BUBBLE_H = 18 // запас сверху под подпись максимума
-// Пустой день: плоская площадка у нуля — токен темы overlay2 (аудит
-// Кати 27.11 «история — фон согласно теме»: белый тинт был невидим
-// на светлых темах)
+const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+const DOT = 12
+const WD_COL = 20
+const CHART_H = 84
+const BUBBLE_H = 18
+
 const STUB_FALLBACK = 'rgba(255,255,255,0.09)'
 const stubOf = (themeColors) => (themeColors && themeColors.overlay2) || STUB_FALLBACK
 
-// «Сб, 7.11» — подпись дня для строк «Лучших дней» и accessibility:
-// коротко и всегда помещается (row.label «7 ноя» терялся в узкой строке)
 function wdDateLabel(key) {
   const d = new Date(`${key}T00:00:00`)
   if (Number.isNaN(d.getTime())) return ''
   return `${shortWeekday(d)}, ${dotDateFromKey(key)}`
 }
 
-// Цвет точки/легенды по уровню дня (как в календаре-теплокарте);
-// themeColors передаёт вызывающий (правка Кати 25.11: «проверь по всем
-// темам» — «перебор» раньше был всегда красным #f87171)
 function levelColor(metric, level, themeColors) {
   const mc = (themeColors && METRIC_TOKENS[metric.key] && themeColors[METRIC_TOKENS[metric.key]]) || metric.color
   if (level === 'met') return mc
@@ -92,8 +57,6 @@ function levelColor(metric, level, themeColors) {
   return stubOf(themeColors)
 }
 
-// Легенда: у калорий «больше» не значит «лучше» — своя шкала;
-// у веса — просто было взвешивание или нет
 function legendOf(metric) {
   if (metric.key === 'kcal') {
     return [
@@ -117,18 +80,12 @@ function legendOf(metric) {
   ]
 }
 
-// Метки под столбиками: неделя — каждая дата, 30/90 — начало,
-// середина и конец периода (отдельной строкой — метка не зажата
-// в узкую колонку и не превращается в «…»)
 function labelIndexes(len) {
-  if (len <= 7) return null // каждая колонка подписана
+  if (len <= 7) return null
   const mid = Math.floor((len - 1) / 2)
   return [0, mid, len - 1]
 }
 
-// ===== Кусочки оформления по макету =====
-
-// Подпись-«капс»: серые буквы в разрядку, как «В СРЕДНЕМ ЗА ДЕНЬ»
 function CapLabel({ children, style, lines = 1 }) {
   return (
     <Text
@@ -144,7 +101,6 @@ function CapLabel({ children, style, lines = 1 }) {
   )
 }
 
-// Стеклянная карточка макета: тёмное стекло с тонкой светлой обводкой
 function Glass({ children, className = '', style }) {
   return (
     <View className={`rounded-2xl border border-bear-line bg-bear-overlay ${className}`} style={style}>
@@ -153,12 +109,6 @@ function Glass({ children, className = '', style }) {
   )
 }
 
-// Плитка показателя в шапке (в макете — фиолетовый квадрат
-// с белой иконкой; здесь — цвет показателя ТЕМЫ, переходящий в акцент
-// темы; правка Кати 25.11: «всё в одном стиле как и главная страница»).
-// В plain-теме (сейчас это бесплатная «Классика», правка Кати
-// 28.11: «однотонная без эффектов и свечения») — плоская плитка
-// ЦВЕТА ПОКАЗАТЕЛЯ: значки остаются цветными, градиент не рисуется
 function MetricTile({ metric }) {
   const themeColors = useThemeColors()
   const plain = useThemePlain()
@@ -183,8 +133,6 @@ function MetricTile({ metric }) {
   )
 }
 
-// Кружок с иконкой рядом с большой цифрой среднего (в plain-теме —
-// плоский кружок цвета показателя, без градиента)
 function AvgBubble({ metric }) {
   const themeColors = useThemeColors()
   const plain = useThemePlain()
@@ -209,8 +157,6 @@ function AvgBubble({ metric }) {
   )
 }
 
-// Чип значения в цвете показателя — «1725» у лучших дней (в plain-теме —
-// плоский чип без градиента)
 function ValueChip({ metric, value }) {
   const themeColors = useThemeColors()
   const plain = useThemePlain()
@@ -253,8 +199,6 @@ function ValueChip({ metric, value }) {
   )
 }
 
-// Кружок места в «Лучших днях» — в цвет показателя (в plain-теме —
-// плоский кружок без градиента)
 function RankBubble({ metric, n }) {
   const themeColors = useThemeColors()
   const plain = useThemePlain()
@@ -285,52 +229,42 @@ export function MetricHistoryModal({
   metricId = 'steps',
   initialRangeId = '30d',
   today,
-  onAdd, // опциональная кнопка «Записать» в шапке (у сна — «лёг/встал», у веса — экран веса)
+  onAdd,
 }) {
   const themeColors = useThemeColors()
-  // Отступ от полосы навигации: нижние кнопки окна всегда достӱпны
+
   const sheetPad = useSheetPad()
   const goals = useGoalsStore((s) => s.goals)
-  const savedDays = useHistoryStore((s) => s.days) // подписка: сводка дня живо видит записи
+  const savedDays = useHistoryStore((s) => s.days)
   const weights = useProfileStore((s) => s.weights)
   const heightCm = useProfileStore((s) => s.heightCm)
   const metric = metricId === 'weight' ? WEIGHT_METRIC : METRICS.find((m) => m.key === metricId) || METRICS[0]
   const isWeight = metric.key === 'weight'
-  // Цвет показателя — из ТЕМЫ (mSteps/mKcal/…): плитки, пилюли периода,
-  // столбики и точки светятся оттенками активной темы (правка Кати 25.11)
+
   const mc = themeColors[METRIC_TOKENS[metric.key]] || metric.color
-  // Разблокировка периодов — та же логика, что у пилюль секции (отзыв
-  // Кати: динамика за 30/90 дней открывается на 30-й/90-й день ведения
-  // дневника; НЕДЕЛЯ всегда открыта — замок на «7 дней» в первые 7 дней
-  // выглядел как поломка). Окно маунтится только открытым — возраст
-  // на маунте актуален
+
   const diaryAge = diaryAgeDays(savedDays)
-  // Период окна: открывается с периода секции; если тот ещё закрыт
-  // (секция могла открыть окно до того, как её эффект вернул 7d) — неделя
+
   const [rangeId, setRangeId] = useState(() => {
     const init = RANGES.find((r) => r.id === initialRangeId)
     return init && periodLocked(init.days, diaryAge) ? '7d' : initialRangeId
   })
-  const [dayKey, setDayKey] = useState(null) // сводка дня (тап по столбику/точке)
-  // Подсказка по тапу на закрытый период — гаснет через 4 секунды
+  const [dayKey, setDayKey] = useState(null)
+
   const [lockHint, setLockHint] = useState(null)
   useEffect(() => {
     if (!lockHint) return undefined
     const t = setTimeout(() => setLockHint(null), 4000)
     return () => clearTimeout(t)
   }, [lockHint])
-  // Ширина графика по дням — для плашки значения над выделенным столбиком
+
   const [chartW, setChartW] = useState(0)
   const days = RANGES.find((r) => r.id === rangeId)?.days || 30
   const todayKey = dayKeyOf()
-  const todayWd = (new Date().getDay() + 6) % 7 // столбец «сегодня» в точках недели
+  const todayWd = (new Date().getDay() + 6) % 7
 
-  // Вес по дням: журнал взвешиваний → карта «ГГГГ-ММ-ДД» → кг
   const wByDay = useMemo(() => (isWeight ? weightByDay(weights) : null), [isWeight, weights])
 
-  // rows текущего периода (последний день — сегодня) и прошлого (для Δ%):
-  // один обход истории на двойной период, режем пополам. Весу значение
-  // дня проставляем из журнала взвешиваний (день без замера — пусто).
   const { rows, prevRows } = useMemo(() => {
     const all = history(days * 2, today)
     const cut = { rows: all.slice(days), prevRows: all.slice(0, days) }
@@ -339,27 +273,15 @@ export function MetricHistoryModal({
     return { rows: put(cut.rows), prevRows: cut.prevRows }
   }, [days, today, isWeight, wByDay, metric.key])
 
-  // Дни периода с взвешиваниями — объявлены ДО hasData: гейт пустого
-  // периода у веса смотрит на замеры, и ссылка «до объявления» давала
-  // TDZ ReferenceError при открытии окна «Вес · история»
   const measured = isWeight ? rows.filter((r) => r.weight > 0) : []
 
   const hasAny = rows.some(dayHasRecords)
-  // По конкретной метрике: если её не вели в периоде — показываем
-  // медвежонка вместо «фальшивой аналитики» из нулей (среднее 0,
-  // «0% к прошлому месяцу», пустые «Лучшие дни»). Для веса день
-  // «только взвешивание» (без еды/шагов) — тоже день с данными,
-  // поэтому гейт — по замерам, а не по dayHasRecords
+
   const hasMetric = rows.some((r) => (r?.[metric.key] || 0) > 0)
   const hasData = isWeight ? measured.length > 0 : hasAny && hasMetric
   const avg = isWeight ? 0 : dailyAverage(rows, metric.key)
   const prevAvg = isWeight ? 0 : dailyAverage(prevRows, metric.key)
-  // Сравнение с прошлым периодом — общее правило deltaDisplay (запрос
-  // Кати 05.12: «почему такие большие %»): без прошлого или при малой
-  // базе (меньше 3 дней с показателем) Δ нет вовсе; рост выше +100% —
-  // «в N раза больше» словами; остальное — процент со знаком.
-  // «0% к прошлой неделе» без прошлого вводит в заблуждение (отзыв
-  // Кати) — ждём, пока соберутся данные
+
   const prevDaysWith = prevRows.filter((r) => (r?.[metric.key] || 0) > 0).length
   const delta = isWeight || prevAvg <= 0 ? null : deltaDisplay(avg, prevAvg, prevDaysWith)
   const tone =
@@ -368,10 +290,8 @@ export function MetricHistoryModal({
       : deltaTone(delta.pct, metric.invert, themeColors.dim, themeColors.good, themeColors.bad)
   const Arrow = delta != null && delta.pct < 0 ? ArrowDownRight : ArrowUpRight
 
-  // ===== Вес: текущий замер, Δ за период и шкала столбиков =====
   const lastMeasure = measured.length ? measured[measured.length - 1] : null
-  // Δ веса за период: последний замер минус первый; тон — движение
-  // к здоровому диапазону (та же логика, что у карточки «Вес»)
+
   const weightDelta =
     isWeight && measured.length >= 2
       ? Math.round((measured[measured.length - 1].weight - measured[0].weight) * 10) / 10
@@ -384,21 +304,16 @@ export function MetricHistoryModal({
         ? themeColors.good
         : themeColors.bad
 
-  // Шкала столбиков веса: не от нуля, а от минимума периода с запасом —
-  // иначе 71 и 72 кг неразличимы (столбики одинаковой высоты)
   const wLo = measured.length ? Math.min(...measured.map((r) => r.weight)) : 0
   const wHi = measured.length ? Math.max(...measured.map((r) => r.weight)) : 1
   const wPad = Math.max((wHi - wLo) * 0.25, 0.5)
   const wScaleLo = wLo - wPad
   const wScaleHi = wHi + wPad
-  // Последний замер — подписываем его, а не максимум (у веса максимум
-  // не достижение)
+
   const latestIdx = isWeight ? rows.reduce((acc, r, i) => (r.weight > 0 ? i : acc), -1) : -1
 
   const maxVal = Math.max(bestDay(rows, metric.key), 1)
-  // Лучшие дни: максимум показателя. Для калорий с целью — дни ближе
-  // всего к цели (максимум калорий — перебор, а не достижение); для
-  // веса — последние взвешивания (новые сверху)
+
   const top = useMemo(() => {
     if (isWeight) {
       return measured
@@ -417,9 +332,7 @@ export function MetricHistoryModal({
         ? 'Ближе к цели'
         : 'Больше всего'
       : 'Лучшие дни'
-  // Точки «по дням недели»: среднее за этот день недели за период.
-  // Для веса считаем по дням с взвешиваниями: день «только вес» не
-  // попадает в dayHasRecords, но для веса он — день с данными
+
   const wd = useMemo(() => {
     if (isWeight) {
       const buckets = Array.from({ length: 7 }, () => ({ sum: 0, n: 0 }))
@@ -434,8 +347,6 @@ export function MetricHistoryModal({
     return weekdayAverages(rows, metric.key)
   }, [rows, isWeight, metric.key])
 
-  // Легенда — только уровни, которые реально встречаются в периоде:
-  // лишние пункты разгоняют окно вверх и давят «Закрыть» вниз
   const legend = useMemo(() => {
     const present = new Set()
     for (const r of rows) {
@@ -448,7 +359,6 @@ export function MetricHistoryModal({
     return legendOf(metric).filter(([level]) => present.has(level))
   }, [rows, isWeight, metric, goals])
 
-  // Высота столбика — одна для рисования и для плашки значения над ним
   const barH = (v) =>
     isWeight
       ? v > 0
@@ -457,9 +367,7 @@ export function MetricHistoryModal({
       : v > 0
         ? Math.max(3, Math.round((v / maxVal) * CHART_H))
         : 3
-  // Выделенный столбик (максимум / последний замер веса) — над ним
-  // плашка значения. В колонку недели (~18px) «1 725» не помещается
-  // (обрезалось до «1 …»), поэтому плашка — абсолютом над столбиком
+
   const hlIdx =
     days <= 7
       ? rows.findIndex((row, i) =>
@@ -481,34 +389,25 @@ export function MetricHistoryModal({
     }
     setLockHint(null)
     setRangeId(id)
-    setDayKey(null) // сводка дня от другого периода не нужна
+    setDayKey(null)
   }
 
   return (
     <>
       <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-        {/* Отступ от полосы навигации — нижние кнопки окна всегда
-            доступны (скрин Кати 07.12) */}
+        { }
         <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
-          {/* Рамка-свечение: градиентный ободок вокруг тёмного окна —
-              свечение ЦВЕТОМ ТЕМЫ (правка Кати 25.11: рамка была
-              фиолетово-розовой во всех темах) */}
+          { }
           <View className="max-h-[86%]">
             <LinearGradient
               start={{ x: 0, y: 0.1 }}
               end={{ x: 1, y: 0.9 }}
               colors={[themeColors.accentBright, themeColors.accent, themeColors.accentBright]}
-              // flexShrink: по умолчанию Yoga не сжимает детей — цепочка
-              // «макс-высота → градиент → карточка → ScrollView» рвалась,
-              // и «Закрыть» уезжала за экран на 30/90 днях (отзыв Кати)
+
               style={{ borderRadius: 30, padding: 1.6, flexShrink: 1 }}
             >
               <View className="overflow-hidden rounded-[28px] bg-bear-deep" style={{ flexShrink: 1 }}>
-                {/* Шапка: плитка показателя + заголовок с крестиком,
-                    ниже — подпись и «Записать» (отзыв Кати: «Вес · исто…»
-                    и «Динамика веса …» обрезались — кнопка теснила заголовок;
-                    теперь у заголовка вся ширина строки, а период убран из
-                    подписи — он и так выбран пилюлями под шапкой) */}
+                { }
                 <View className="flex-row items-center gap-3 border-b border-bear-line px-4 pb-3 pt-4">
                   <MetricTile metric={metric} />
                   <View className="min-w-0 flex-1">
@@ -534,9 +433,7 @@ export function MetricHistoryModal({
                       >
                         {`Динамика ${metric.gen}`}
                       </Text>
-                      {/* «Записать» — быстрый вход из истории (у сна — «лёг/встал»,
-                          у веса — экран веса); у остальных показателей записи
-                          ведутся на других экранах, кнопка им не нужна */}
+                      { }
                       {onAdd ? (
                         <Pressable
                           onPress={onAdd}
@@ -557,8 +454,7 @@ export function MetricHistoryModal({
 
                 <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }}>
                   <View className="gap-3 px-4 pb-3.5 pt-3">
-                    {/* Период — активная пилюля в цвете показателя;
-                        под замком только 30/90 (отзыв Кати), неделя — всегда */}
+                    { }
                     <Pills
                       size="md"
                       items={RANGES.map((r) => ({
@@ -583,15 +479,10 @@ export function MetricHistoryModal({
 
                     {hasData ? (
                       <>
-                        {/* Совмещённая карточка макета: среднее за день и
-                            график по дням РЯДОМ с чертой — во всех периодах
-                            (отзыв Кати: «за 30/90 должна выглядеть так же,
-                            как за 7»; на 30/90 столбики тоньше, зато окно
-                            компактное и «Закрыть» всегда на виду) */}
+                        { }
                         <Glass className="p-3.5">
                           <View className="flex-row gap-3">
-                              {/* Среднее за день (у веса — текущий вес);
-                                  подпись может занять две строки */}
+                              { }
                               <View
                                 accessibilityLabel={
                                   isWeight
@@ -617,8 +508,7 @@ export function MetricHistoryModal({
                                     : metric.fmt(avg)}
                                 </Text>
                               </View>
-                              {/* Δ: % к прошлому периоду / кг за период.
-                                  Без данных прошлого периода Δ не показываем */}
+                              { }
                               {isWeight ? (
                                 weightDelta != null ? (
                                   <View className="mt-2 flex-row items-center gap-1">
@@ -646,11 +536,10 @@ export function MetricHistoryModal({
                               )}
                             </View>
 
-                            {/* Вертикальная черта между средним и графиком —
-                                во всех периодах, как на макете */}
+                            { }
                             <View className="w-px self-stretch bg-bear-overlay2" />
 
-                            {/* График по дням */}
+                            { }
                             <View className="min-w-0 flex-1">
                               <CapLabel>{`По дням · ${days} дн.`}</CapLabel>
                               <View
@@ -705,9 +594,7 @@ export function MetricHistoryModal({
                                     </View>
                                   )
                                 })}
-                                {/* Плашка значения над выделенным столбиком —
-                                    абсолютом на всю ширину графика: в узкой
-                                    колонке «1 725» обрезалось до «1 …» */}
+                                { }
                                 {hlIdx >= 0 && chartW > 0 &&
                                   (() => {
                                     const bw = 68
@@ -724,11 +611,7 @@ export function MetricHistoryModal({
                                     )
                                   })()}
                               </View>
-                              {/* Подписи дат «7.11» вместо «1 ноя», которое
-                                  в узких колонках обрезалось до «1 …» (отзыв
-                                  Кати): неделя — каждая дата, 30/90 — начало,
-                                  середина и конец отдельной строкой, чтобы
-                                  дата не зажималась в колонку столбика */}
+                              { }
                               {rows.length <= 7 ? (
                                 <View style={{ flexDirection: 'row', gap: 2 }} className="mt-1.5">
                                   {rows.map((row) => (
@@ -769,11 +652,9 @@ export function MetricHistoryModal({
                           </View>
                         </Glass>
 
-                        {/* Лучшие дни + по дням недели — два блока в ряд,
-                            как на макете */}
+                        { }
                         <View className="flex-row gap-3">
-                          {/* Лучшие дни (у веса — последние взвешивания,
-                              у калорий с целью — дни ближе всего к цели) */}
+                          { }
                           <Glass className="min-w-0 flex-1 p-3.5">
                             <CapLabel>{topTitle}</CapLabel>
                             {top.length === 0 ? (
@@ -796,10 +677,7 @@ export function MetricHistoryModal({
                                     }
                                     className="active:opacity-70"
                                   >
-                                    {/* Кружок места и чип значения в строку,
-                                        дата — под ними на всю ширину: раньше
-                                        дата выдавливалась чипом в ноль (отзыв
-                                        Кати про «1725 выходит за рамки») */}
+                                    { }
                                     <View className="flex-row items-center gap-2">
                                       <RankBubble metric={metric} n={i + 1} />
                                       <ValueChip metric={metric} value={metric.fmt(value)} />
@@ -819,11 +697,7 @@ export function MetricHistoryModal({
                             )}
                           </Glass>
 
-                          {/* По дням недели: строка точек Пн…Вс — цвет точки
-                              это уровень среднего за день недели; у сегод-
-                              няшнего дня недели обводка. Колонка уже (20px),
-                              зато «Лучшим дням» достаётся ширина — подписи
-                              и даты больше не обрезаются (отзыв Кати) */}
+                          { }
                           <Glass className="shrink-0 p-3" style={{ width: 7 * WD_COL + 24 }}>
                             <CapLabel>По дням недели</CapLabel>
                             <View className="mt-2.5 flex-row">
@@ -868,8 +742,7 @@ export function MetricHistoryModal({
                           </Glass>
                         </View>
 
-                        {/* Легенда — только уровни, которые реально
-                            встречаются в периоде: меньше строк — окно ниже */}
+                        { }
                         <View className="flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1">
                           {legend.map(([level, label]) => (
                             <View key={level} className="flex-row items-center gap-1.5">
@@ -887,7 +760,7 @@ export function MetricHistoryModal({
                         </View>
                       </>
                     ) : (
-                      // Пустой период: спокойное уведомление по центру
+
                       <View
                         accessibilityLabel={`${metric.label}: за период нет записей`}
                         className="items-center justify-center px-4 py-7"
@@ -909,8 +782,7 @@ export function MetricHistoryModal({
                   </View>
                 </ScrollView>
 
-                {/* Закрыть — закреплено внизу: на небольшом экране кнопка
-                    не уезжает за край вместе с содержимым */}
+                { }
                 <View className="px-4 pb-4 pt-3">
                   <Pressable
                     onPress={onClose}
@@ -936,8 +808,7 @@ export function MetricHistoryModal({
         </View>
       </Modal>
 
-      {/* Сводка дня поверх окна истории (тап по столбику или строке
-          «Лучших дней») */}
+      { }
       <DayDetailsModal
         open={Boolean(dayKey)}
         onClose={() => setDayKey(null)}

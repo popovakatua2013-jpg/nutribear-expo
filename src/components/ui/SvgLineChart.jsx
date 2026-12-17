@@ -1,5 +1,4 @@
-// Линейный график с несколькими сериями (замена recharts LineChart).
-// Данные: [{ label, ...ключи серий }], series: [{ key, color }]
+
 
 import { useState } from 'react'
 import { View } from 'react-native'
@@ -7,20 +6,15 @@ import Svg, { Path, Circle, Line, Text as SvgText } from 'react-native-svg'
 import { smoothPath } from './SvgAreaChart'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-
-
 export function SvgLineChart({
   data,
-  series, // [{ key, color }]
+  series,
   height = 210,
-  // Точки-кружки на линии: 'all' — на каждой точке, 'ends' — только
-  // на первой и последней (отзыв Кати: на прогнозе веса «сколько
-  // шагов — столько пунктиров» — точек было слишком много)
+
   dots = 'all',
   yFmt = (v) => (v >= 1000 ? `${Math.round(v / 1000)}к` : `${Math.round(v)}`),
 }) {
-  // Подписи оси — цветом активной темы (темы оформления — Premium 23.11)
+
   const themeColors = useThemeColors()
   const [w, setW] = useState(0)
   const PAD_L = 34
@@ -44,7 +38,6 @@ export function SvgLineChart({
   const x = (i) => PAD_L + (iw * i) / Math.max(1, data.length - 1)
   const y = (v) => PAD_T + ih - ((v - lo) / (hi - lo)) * ih
 
-  // Подписи сверху вниз: от максимума к минимуму (ось Y растёт вверх)
   const ticks = [0, 1, 2, 3].map((i) => hi - ((hi - lo) * i) / 3)
   const skip = data.length > 8 ? Math.ceil(data.length / 6) : 1
 

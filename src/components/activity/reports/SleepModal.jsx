@@ -1,18 +1,4 @@
-// Окно «Записать сон»: ввод «лёг спать» / «встал» — минута сна считается
-// автоматически, в том числе через полночь («23:30 → 07:00» = 7 ч 30 мин).
-// Запись относится к дню ПРОБУЖДЕНИЯ: вечер одного дня и утро другого —
-// одна ночь в одной строке дневника. После полуночи (до 05:00) окно
-// открывается с «Вчера» — по той же логике, что «За какой день?»
-// у тренировок (утром про вчерашнюю ночь вспоминают чаще).
-// Поля времени — с маской «ЧЧ:ММ» и авто-двоеточием (паттерн напоминаний
-// приёмов пищи), цифры подставляются чипами в один тап. Кнопка «Сохранить»
-// закреплена внизу: на небольшом экране не прячется за краем (отзыв Кати
-// про уехавшую кнопку в воде). Запись идёт в useHistoryStore (sleepMin) —
-// карточка «Сон», окно истории, теплокарта и сравнение периодов видят её
-// сами, отдельной синхронизации не нужно.
-// Правка Кати 25.11 («проверь замечания по всем темам»): фиолетовые
-// акценты сна и кнопка «Сохранить» (жёсткий сине-фиолетовый градиент)
-// заменены цветами активной темы.
+
 
 import { useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -27,8 +13,6 @@ import { useThemeColors } from '@/lib/use-theme'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
-// После полуночи чаще записывают ПРОШЛУЮ ночь — открываем с «Вчера»
 function defaultDayOff() {
   return new Date().getHours() < 5 ? 1 : 0
 }
@@ -39,10 +23,6 @@ function dayKeyFor(off) {
   return dayKeyOf(d)
 }
 
-// Поле времени с маской «ЧЧ:ММ»: цифры, авто-двоеточие после часов.
-// В поле видно всё, что печатает пользователь, а корректность проверяет
-// окно через sleepMinutes (мусор/25 часов — null): кнопка «Сохранить»
-// блокируется и появляется подсказка — честнее, чем игнорировать нажатия
 function TimeField({ value, onChange, placeholder, icon, color, label }) {
   const themeColors = useThemeColors()
   const Icon = icon
@@ -75,7 +55,6 @@ function TimeField({ value, onChange, placeholder, icon, color, label }) {
   )
 }
 
-// Чипы быстрой подстановки времени («23:00», «07:00» …)
 function QuickChips({ times, value, onPick }) {
   return (
     <View className="mt-2 flex-row flex-wrap gap-1.5">
@@ -97,13 +76,12 @@ function QuickChips({ times, value, onPick }) {
 }
 
 export function SleepModal({ open, onClose }) {
-  // Клавиатура (Android: RN-высота без полосы навигации — гвард добирает
-  // inset) и отступ от самой полосы — «Сохранить» всегда доступна
+
   const kb = useKeyboardGuard()
   const sheetPad = useSheetPad(kb.padBottom)
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Клавиатура не перекрывает поля и закреплённую «Сохранить» (iOS) */}
+      { }
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         onLayout={kb.onLayout}
@@ -118,7 +96,7 @@ export function SleepModal({ open, onClose }) {
 
 function SleepBody({ onClose }) {
   const themeColors = useThemeColors()
-  const sc = themeColors.mSleep // цвет сна — из темы (раньше — всегда фиолетовый #c084fc)
+  const sc = themeColors.mSleep
   const { toast } = useToast()
   const record = useHistoryStore((s) => s.record)
   const savedDays = useHistoryStore((s) => s.days)
@@ -130,8 +108,7 @@ function SleepBody({ onClose }) {
   const mins = sleepMinutes(bed, wake)
   const dayKey = dayKeyFor(dayOff)
   const saved = savedDays?.[dayKey]?.sleepMin || 0
-  // Валидно всё, что даёт реальную длительность: мусор в поле — null,
-  // одинаковые времена — 0 (бессмысленная запись)
+
   const valid = mins != null && mins > 0
 
   function save() {
@@ -149,7 +126,7 @@ function SleepBody({ onClose }) {
 
   return (
     <View className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
-      {/* Шапка */}
+      { }
       <View className="flex-row items-center gap-2.5 border-b border-bear-line px-5 pb-3 pt-4">
         <View
           style={{
@@ -174,7 +151,7 @@ function SleepBody({ onClose }) {
 
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View className="gap-3 px-5 pb-1 pt-3.5">
-          {/* За какой день — день пробуждения */}
+          { }
           <View>
             <Text maxFontSizeMultiplier={1.2} className="mb-1.5 font-sans text-[13.5px] text-bear-sub">
               Утром какого дня вы встали?
@@ -190,7 +167,7 @@ function SleepBody({ onClose }) {
             />
           </View>
 
-          {/* Лёг / встал */}
+          { }
           <View className="flex-row gap-2.5">
             <TimeField
               value={bed}
@@ -220,7 +197,7 @@ function SleepBody({ onClose }) {
             onPick={setWake}
           />
 
-          {/* Живой итог: длительность ночи */}
+          { }
           <View
             className="rounded-2xl border px-4 py-3"
             style={{
@@ -249,7 +226,7 @@ function SleepBody({ onClose }) {
             )}
           </View>
 
-          {/* Перезапись существующей записи — честное предупреждение */}
+          { }
           {saved > 0 ? (
             <Text maxFontSizeMultiplier={1.2} className="font-sans text-[13px] leading-snug text-bear-sub">
               За этот день уже записано {fmtSleep(saved)} — новая запись перезапишет её.
@@ -258,7 +235,7 @@ function SleepBody({ onClose }) {
         </View>
       </ScrollView>
 
-      {/* Сохранить — закреплено внизу: видна всегда (отзыв про воду) */}
+      { }
       <Pressable
         onPress={save}
         disabled={!valid}

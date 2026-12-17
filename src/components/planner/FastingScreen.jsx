@@ -1,28 +1,4 @@
-// Экран «Интервальное питание» (открывается с карточки на «Плане»):
-// режим «окно еды / голодание» (например 16/8).
-// Большой таймер идущего сеанса — с СЕКУНДАМИ («0:07:32»): в формате
-// «ч:мин» первую минуту видно «0:00» и кажется, что счётчик стоит
-// (отзыв Кати). Обновление каждую секунду, прогресс до цели и
-// «осталось»; цель фиксируется при старте (24 − окно еды) — смена
-// плана на ходу не искажает идущий таймер. Настройка окна: час начала
-// (− 1 ч +) и пресеты плана 12/12, 14/10, 16/8, 18/6.
-// «Завершить» записывает сеанс в историю (laps, до 30 записей, свежие
-// сверху) и показывает среднюю длительность. О достижении цели сигналят
-// (вопрос Кати 19.11 и 23.11: «по истечении времени не приходит ни
-// одного уведомления»): пуш за 30 минут до конца и пуш о достижении
-// цели со звуком — даже при закрытом приложении (планировщик —
-// lib/reminders.js); в приложении — вибро + тост. ПРАВКА КАТИ 09.12
-// («таймер по истечении времени не останавливается»): раньше таймер
-// честно считал сверх цели до «Завершить» — теперь по достижении цели
-// сеанс ОСТАНАВЛИВАЕТСЯ САМ и пишется в историю (store completeAtGoal,
-// экран вызывает его на своём тике раз в секунду и на возврате из
-// фона; если приложение было закрыто — сеанс остановится при первом
-// открытии). «Завершить» остаётся для досрочного окончания. При старте
-// сеанса сами проверяем разрешение на уведомления: без него пуши не
-// планировались молча — теперь тост сразу объясняет, почему сигнал
-// не придёт, и что сделать. Подсказка «как это работает» удалена
-// (просьба Кати 09.12: «удали все подсказки»)
-// Стиль — дизайн-система вкладки (theme.js).
+
 
 import { useEffect, useRef, useState } from 'react'
 import { AppState, Pressable, ScrollView, Text, View } from 'react-native'
@@ -35,20 +11,14 @@ import {
 import { hapticFeedback } from '@/lib/haptics'
 import { requestNotifPermission, scheduleFastingGoal } from '@/lib/reminders'
 import { useToast } from '../ui/Toast'
-// Палитра — planPalette (цвета приложения): вкладка «План» одного
-// цвета с остальным приложением, включая кнопки (просьба Кати 09.11).
-// Ключи те же, что у design-системы «Тренировок», значения — bear.*
+
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 import { usePlanPalette } from './planPalette'
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 
-// Пресеты плана: длина окна еды, ч (голодание = 24 − окно)
 const PLANS = [12, 14, 16, 18]
 
-// Плюсы интервального питания — по общедоступным обзорам (материалы
-// вроде вики-обзора из скриншота Кати): формулировки нейтральные,
-// без медицинских обещаний; про аутофагию — честная оговорка
 const PROS = [
   ['Вес', 'тело активнее расходует запасы, калорий за день обычно меньше'],
   ['Сахар', 'чувствительность к инсулину улучшается, уровень сахара держится ровнее'],
@@ -58,15 +28,14 @@ const PROS = [
 
 const pad = (n) => String(n).padStart(2, '0')
 const fmtClock = (h) => `${pad(((h % 24) + 24) % 24)}:00`
-// Длительность: «15 ч 42 мин» / «42 мин»
+
 const fmtDur = (ms) => {
   const total = Math.max(0, Math.floor(ms / 60000))
   const h = Math.floor(total / 60)
   const m = total % 60
   return h > 0 ? `${h} ч ${pad(m)} мин` : `${m} мин`
 }
-// Часы:минуты:секунды для большого таймера — «15:42:07»:
-// тикает каждую секунду — видно, что счётчик живой
+
 const fmtHMS = (ms) => {
   const total = Math.max(0, Math.floor(ms / 1000))
   return `${Math.floor(total / 3600)}:${pad(Math.floor(total / 60) % 60)}:${pad(total % 60)}`
@@ -86,9 +55,6 @@ export function FastingScreen() {
   const startedAt = useFastingStore((s) => s.startedAt)
   const laps = useFastingStore((s) => s.laps)
 
-  // Тик каждую секунду: таймер живой, видно как идут минуты. Возврат из
-  // фона — системные таймеры спят, поэтому время подтягиваем сразу по
-  // AppState (иначе после сворачивания приложения таймер «замирал»)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!startedAt) return undefined
@@ -116,15 +82,8 @@ export function FastingScreen() {
     s.setWindowStart((((s.windowStart + d) % 24) + 24) % 24)
   }
 
-  // Блокировка «Начать окно без еды» сразу после «Завершить»: кнопка
-  // встаёт на то же место — случайный второй тап (привычка нажимать
-  // дважды) тут же запускал новый сеанс, и казалось, что выйти из
-  // режима невозможно (отзыв Кати)
   const [lockStart, setLockStart] = useState(false)
 
-  // Своё окно (просьба Кати 19.11): чип «Своё» раскрывает подбор любой
-  // длины окна 1–23 ч. Ряд открыт сразу, если в сторе уже своё значение
-  // (не один из пресетов) — иначе непонятно, откуда оно взялось
   const [customOpen, setCustomOpen] = useState(() =>
     !PLANS.includes(useFastingStore.getState().windowHours)
   )
@@ -135,13 +94,6 @@ export function FastingScreen() {
     s.setWindowHours(clampWindowHours(s.windowHours + d))
   }
 
-  // Автостоп по цели (просьба Кати 09.12: «таймер по истечении времени
-  // не останавливается»): на тике, когда elapsed дошёл до цели,
-  // сеанс завершается сам (store completeAtGoal — записывает в историю
-  // и сбрасывает таймер), вибро + тост объясняют, что произошло.
-  // completedRef — один раз за сеанс (тики идут каждую секунду);
-  // сбрасывается при новом старте. Кнопка «Начать» блокируется на
-  // пару секунд — случайный повторный тап не запускает новый сеанс
   const completedRef = useRef(false)
   useEffect(() => {
     completedRef.current = false
@@ -167,10 +119,7 @@ export function FastingScreen() {
       title: '▶ Окно без еды начато',
       description: `Цель — ${24 - windowHours} ч без еды. Вода не считается!`,
     })
-    // Пуш о конце голода — только с разрешением на уведомления (Android
-    // 13+ требует явного разрешения, и раньше оно проверялось молча при
-    // планировании: отказ — и сигнал не приходит никогда). Просим прямо
-    // здесь, в момент намерения; отказ — честно объясняем, что делать
+
     try {
       const granted = await requestNotifPermission()
       if (granted) {
@@ -185,10 +134,6 @@ export function FastingScreen() {
     } catch {}
   }
 
-  // «Завершить» — одним тапом, без подтверждающего окна (отзыв Кати:
-  // выйти из голодания не получалось). Результат сразу в историю;
-  // случайный сеанс короче 2 минут в историю не пишется (стор) —
-  // тост честно объясняет, почему строка не появилась
   const stop = () => {
     const dur = Math.max(0, Date.now() - startedAt)
     useFastingStore.getState().stop()
@@ -217,7 +162,7 @@ export function FastingScreen() {
       <Text style={styles.title}>Интервальное питание</Text>
       <Text style={styles.subtitle}>Окно еды и таймер без еды</Text>
 
-      {/* Таймер: идущий сеанс или цель к старту */}
+      { }
       <View style={[styles.mainCard, running && styles.mainCardActive]}>
         {running ? (
           <>
@@ -226,10 +171,7 @@ export function FastingScreen() {
               <Text style={styles.runLabel}>Идёт окно без еды</Text>
               <Text style={styles.runGoal}>цель {fastHours} ч</Text>
             </View>
-            {/* Сверх цели таймер и полоса остаются цветом темы
-                (просьба Кати: «заполненное кольцо интервального
-                голодания оранжевое — сделай по теме»); что цель
-                взята и перевыполнена — говорит текст под таймером */}
+            { }
             <Text style={styles.bigTimer}>{fmtHMS(elapsed)}</Text>
             <View style={styles.barTrack}>
               <View style={[styles.barFill, { width: `${pct * 100}%`, backgroundColor: colors.accent }]} />
@@ -266,7 +208,7 @@ export function FastingScreen() {
         )}
       </View>
 
-      {/* План: окно еды и пресеты */}
+      { }
       <View style={styles.planCard}>
         <Text style={styles.planTitle}>План: окно еды {windowHours} ч</Text>
         <Text style={styles.planHint}>
@@ -301,8 +243,7 @@ export function FastingScreen() {
               </Pressable>
             )
           })}
-          {/* «Своё» — любая длина окна 1–23 ч (просьба Кати 19.11);
-              когда своё значение уже активно, чип показывает его режим */}
+          { }
           <Pressable
             onPress={() => setCustomOpen((o) => !o)}
             style={[styles.planChip, isCustom && styles.planChipActive]}
@@ -346,8 +287,7 @@ export function FastingScreen() {
         )}
       </View>
 
-      {/* Плюсы (заголовок укорочен по отзыву Кати 19.11): принцип и
-          польза простыми словами — содержание экрана, не подсказка */}
+      { }
       <View style={styles.infoCard}>
         <View style={styles.infoHead}>
           <Info size={16} color={colors.cyan} />
@@ -370,7 +310,7 @@ export function FastingScreen() {
         </Text>
       </View>
 
-      {/* История сеансов */}
+      { }
       {laps.length > 0 && (
         <View style={styles.historyCard}>
           <View style={styles.historyHead}>
@@ -393,7 +333,6 @@ export function FastingScreen() {
   )
 }
 
-// Стили зависят от темы (colors) — собираем функцией (см. ShoppingListScreen)
 const makeStyles = (colors) => ({
   title: { ...type.display, fontSize: 26, color: colors.text, letterSpacing: -0.3, marginTop: spacing.l },
   subtitle: { ...type.body, color: colors.text2, marginTop: 4, marginBottom: spacing.l },

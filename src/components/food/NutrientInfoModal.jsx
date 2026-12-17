@@ -1,10 +1,4 @@
-// Окно «Нутриент · подробнее» (запрос Кати 03.12: «в нутриентах сводка
-// за день и за период — сколько не хватает или перебор; тап на блок и
-// информация предоставляется»): открывается тапом по плитке нутриента —
-// в сводке «Съедено за сегодня» (scope day) и в «Нутриентах» отчётов
-// (scope period). Показывает: съедено/норма, сколько НЕ ХВАТАЕТ или
-// ПЕРЕБОР (г и % от нормы), калории из этого нутриента и подсказку
-// «зачем он и где взять».
+
 
 import { Modal, Text, View } from 'react-native'
 import { Hexagon, Flame, Droplet, Leaf } from 'lucide-react-native'
@@ -14,8 +8,6 @@ import { nutrientStatus } from '@/lib/data/bju'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-// Метаданные нутриентов: подпись, иконка и токен цвета темы — те же,
-// что в сводке дня и «Нутриентах» отчётов
 const META = {
   p: { label: 'Белки', token: 'nutP', Icon: Hexagon, kcalPerG: 4 },
   f: { label: 'Жиры', token: 'nutF', Icon: Flame, kcalPerG: 9 },
@@ -23,7 +15,6 @@ const META = {
   fib: { label: 'Клетчатка', token: 'nutFib', Icon: Leaf, kcalPerG: 2 },
 }
 
-// Зачем нутриент и где брать — подсказка в нижней части окна
 const HINTS = {
   p: {
     why: 'Строительный материал для мышц, кожи и иммунитета. В дефиците калорий белок спасает мышцы — потому при «Сушке» его доля выше.',
@@ -43,12 +34,9 @@ const HINTS = {
   },
 }
 
-// Статус к норме (не хватает/перебор) — чистая функция из lib/data/bju.js:
-// одна на плитку «Нутриентов» и это окно (тестируется отдельно)
-
 export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, goal = 0, scope = 'day', period = null }) {
   const themeColors = useThemeColors()
-  // Отступ от полосы навигации — вся карточка выше системных кнопок
+
   const sheetPad = useSheetPad()
   const meta = META[nutrientKey]
   if (!meta) return null
@@ -62,10 +50,10 @@ export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, g
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Отступ от полосы навигации — вся карточка выше системных кнопок */}
+      { }
       <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
         <View className="overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
-          {/* Шапка: цветная иконка нутриента + подпись периода */}
+          { }
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 flex-row items-center gap-2.5 pr-2">
               <View
@@ -85,17 +73,17 @@ export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, g
           </View>
 
           <View className="px-5 pt-3">
-            {/* Крупная строка «съедено / норма» */}
+            { }
             <Text className="font-extrabold text-[26px] leading-tight text-bear-text">
               {`${formatNum(Math.round(amount * 10) / 10)} / ${formatNum(Math.round(goal))} г`}
             </Text>
 
-            {/* Полоса к норме: доля выполнения, цвет — статус */}
+            { }
             <View className="mt-2.5 h-2 overflow-hidden rounded-full bg-bear-overlay">
               <View className="h-full rounded-full" style={{ width: `${fill}%`, backgroundColor: toneColor }} />
             </View>
 
-            {/* Сколько не хватает или перебор — главное по запросу Кати */}
+            { }
             {status ? (
               <View className="mt-2 flex-row items-baseline gap-2">
                 <Text className="font-bold text-[16.5px]" style={{ color: toneColor }}>
@@ -109,7 +97,7 @@ export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, g
               </Text>
             )}
 
-            {/* Цифры: калории из нутриента; для периода — итог и дни */}
+            { }
             <View className="mt-3 gap-1.5 rounded-2xl border border-bear-line bg-bear-overlay p-3.5">
               <View className="flex-row items-center justify-between">
                 <Text className="font-sans text-[15px] text-bear-sub">
@@ -141,9 +129,7 @@ export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, g
                   </Text>
                 </View>
               ) : null}
-              {/* Сколько не доели (или перебрали) ЗА ВЕСЬ ПЕРИОД — запрос
-                  Кати 05.12: «не видно сколько не доели нутриентов за весь
-                  период». Норма на день × дни с едой − съеденное */}
+              { }
               {isPeriod && period && status && status.tone !== 'good' ? (
                 <View className="flex-row items-center justify-between">
                   <Text className="font-sans text-[15px] text-bear-sub">
@@ -159,7 +145,7 @@ export function NutrientInfoModal({ visible, onClose, nutrientKey, amount = 0, g
               ) : null}
             </View>
 
-            {/* Подсказка: зачем нутриент и где взять */}
+            { }
             <View className="mt-3">
               <Text className="font-sans text-[14.5px] leading-relaxed text-bear-sub2">
                 {HINTS[nutrientKey]?.why}

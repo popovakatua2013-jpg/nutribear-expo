@@ -1,22 +1,8 @@
-// Правки по просьбе Кати 08.12 (скрины 20:36–20:49):
-//   1) дисциплина — СТРОГИЙ зачёт: «выполнено X/Y · Z%» (математика —
-//      в reports.test.js, здесь — клетки календаря и аудит карточки);
-//   2) из сводки дня убран «Опыт» («зачем тут опыт?»);
-//   3) замеры: дельта целиком одним цветом («цифры на минус горит
-//      половину серым»), у веса — то же;
-//   4) «Добавить рецепт» — блок крупнее;
-//   5) тренировка записана → пинок «пора тренироваться» снимается сразу;
-//   6) история тренировок всегда свёрнута + «повторить» у каждой записи;
-//   7) блок напоминаний — понятные формулировки («не поняла этот блок»);
-//   8) аудит подсчёта калорий: штуки голосом = штуки кнопками
-//      (pieces.js), «плитка» = 100 г, сахар ложками одинаков голосом и
-//      кнопками, нулевые ккал не превращаются в 1, «только калории»
-//      не ломаются при правке, нулевая калорийность показывается честно.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
-// food-ai тянет expo-модули — мокаем, как в coffee-spoons-0712
+
 jest.mock('expo-file-system', () => ({
   File: class File {
     constructor() {}
@@ -41,9 +27,9 @@ const { rescaleEntry } = require('@/lib/data/diary')
 describe('дисциплина: строгий зачёт в клетках календаря', () => {
   const GOALS = { kcal: 2000, waterMl: 2000, steps: 7000, burnKcal: 300 }
   const rows = [
-    { key: '2026-12-01', steps: 8000, kcal: 1800, waterMl: 2200, burned: 350, sleepMin: 0 }, // выполнен
-    { key: '2026-12-02', steps: 3000, kcal: 0, waterMl: 500, burned: 0, sleepMin: 0 }, // записи без целей
-    { key: '2026-12-03', steps: 0, kcal: 0, waterMl: 0, burned: 0, sleepMin: 0 }, // пропущен
+    { key: '2026-12-01', steps: 8000, kcal: 1800, waterMl: 2200, burned: 350, sleepMin: 0 },
+    { key: '2026-12-02', steps: 3000, kcal: 0, waterMl: 500, burned: 0, sleepMin: 0 },
+    { key: '2026-12-03', steps: 0, kcal: 0, waterMl: 0, burned: 0, sleepMin: 0 },
   ]
 
   test('клетка различает done (выполнен) и logged (вёлся)', () => {
@@ -55,7 +41,7 @@ describe('дисциплина: строгий зачёт в клетках ка
   test('без целей done повторяет logged (любой день с записями зачётен)', () => {
     const cells = disciplineCells(rows, '2026-12-03', {})
     expect(cells.map((c) => c.done)).toEqual([true, true, false])
-    // goals вообще не переданы — то же
+
     expect(disciplineCells(rows, '2026-12-03').map((c) => c.done)).toEqual([true, true, false])
   })
 
@@ -73,7 +59,7 @@ describe('сводка дня: строка «Опыт» убрана', () => {
   test('строки «Опыт» больше нет (просьба: «зачем тут опыт?»)', () => {
     expect(modal).not.toContain('label="Опыт"')
     expect(modal).not.toContain('⭐')
-    // Остальные строки на месте
+
     expect(modal).toContain('label="Вес"')
     expect(modal).toContain('label="Сон"')
     expect(modal).toContain('label="Шаги"')
@@ -92,10 +78,10 @@ describe('замеры и вес: дельта целиком одним цве�
   })
 
   test('стрелки и текст «Изменение» красятся одним тоном (не серым текстом + цветной точкой)', () => {
-    // Стрелки — toneColor (раньше при нейтральном тоне красились bad)
+
     expect(weight).toContain('<TrendingDown size={14} color={toneColor} />')
     expect(weight).toContain('<TrendingUp size={14} color={toneColor} />')
-    // Текст пилюли «Изменение: …» — цветной, а не text-bear-sub
+
     expect(weight).not.toContain('text-bear-sub">\n                {`Изменение:')
     expect(weight.match(/style=\{\{ color: toneColor \}\}\s*\n\s*>\s*\n\s*\{`Изменение/)).not.toBeNull()
   })
@@ -125,9 +111,9 @@ describe('тренировки: история свёрнута по умолч�
 
   test('repeatOne копирует одну запись в сегодня, значок у каждой строки', () => {
     expect(ex).toContain('function repeatOne(e)')
-    expect(ex.match(/repeatOne\(e\)/g).length).toBeGreaterThanOrEqual(3) // определение + 2 вызова
+    expect(ex.match(/repeatOne\(e\)/g).length).toBeGreaterThanOrEqual(3)
     expect(ex).toContain('accessibilityLabel={`Повторить ${e.name} — записать снова в сегодня`}')
-    // Значок есть и у записей сегодня, и в истории прошлых дней
+
     expect(ex.match(/<RotateCcw size=\{14\} color=\{themeColors.link\} \/>/g).length).toBe(2)
   })
 })
@@ -140,7 +126,7 @@ describe('напоминание о тренировке снимается пр
     expect(rem).toContain('function queueRescheduleWorkout()')
     expect(rem).toContain('useExerciseStore.subscribe((s, prev)')
     expect(rem).toContain("cancelScheduledNotificationAsync('workout-daily')")
-    // отписка и таймер прибираются
+
     expect(rem).toContain('exUnsub()')
     expect(rem).toContain('if (workoutTimer)')
   })
@@ -163,7 +149,7 @@ describe('блок напоминаний: понятные формулиров
     expect(notif).toContain('Разрешить точные будильники')
     expect(notif).toContain('Разрешить работу в фоне')
     expect(notif).toContain('Проверка: пуш через 4 секунды')
-    // Старые технические формулировки убраны
+
     expect(notif).not.toContain('Пуш через 4 секунды — проверить')
     expect(notif).not.toContain('Не ограничивать в фоне')
     expect(notif).not.toContain('напоминания могут приходить с задержкой или не приходить вовсе')
@@ -201,7 +187,7 @@ describe('аудит калорий: ложки и штуки — одинако
     const names = res.items.map((i) => i.name)
     expect(names).toEqual(['Сахар-песок', 'Молоко 3.2%'])
     const kcal = res.items.reduce((s, i) => s + Math.round(((i.kcal100 || 0) * (i.grams || 0)) / 100), 0)
-    expect(kcal).toBe(119) // 15 г сахара (60) + 100 мл молока (59)
+    expect(kcal).toBe(119)
   })
 })
 
@@ -229,7 +215,7 @@ describe('аудит калорий: нулевые ккал и правка з�
   test('EditEntryModal: запись «только калории» (grams: 0) не становится «1 г»', () => {
     const edit = read('src/components/food/EditEntryModal.jsx')
     expect(edit).toContain('grams: entry.grams > 0 ? gramsN : 0,')
-    // ккал разрешён от нуля (нулевые позиции при правке не всплывают в 1)
+
     expect(edit).toContain('parseNum(kcal, entry.kcal, 0, 9999)')
   })
 

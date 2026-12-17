@@ -1,20 +1,12 @@
-// Проверка синтаксиса файлов через @babel/core + babel-preset-expo:
-// файлы, не покрытые тестами, иначе падают только в рантайме Expo.
-//
-// Урок 21.11: SupportModal.jsx уехал в пуш с незакрытым <View> — Metro
-// у Кати отказался бандлить всё приложение, а bare-запуск
-// «node scripts/check-syntax.js» проверял НОЛЬ файлов (только те, что
-// перечислены в аргументах) и молча «проходил».
-// Теперь без аргументов проверяются ВСЕ исходники проекта:
-// src, app, scripts, __tests__ и корневые .js/.jsx конфиги.
-// С аргументами — только перечисленные файлы (как раньше).
+
+
 const fs = require('fs')
 const path = require('path')
 const babel = require('@babel/core')
 
 const EXT = ['.js', '.jsx', '.ts', '.tsx']
 const ROOTS = ['src', 'app', 'scripts', '__tests__']
-// Служебные каталоги, внутри которых исходников проекта нет
+
 const SKIP_DIRS = new Set(['node_modules', '.expo', 'android', 'ios', '.git', 'build'])
 
 function walk(dir, acc) {
@@ -35,7 +27,7 @@ const args = process.argv.slice(2)
 const files = args.length
   ? args
   : [
-      // корневые конфиги (babel.config.js, jest.config.js и т.п.)
+
       ...fs
         .readdirSync('.')
         .filter(

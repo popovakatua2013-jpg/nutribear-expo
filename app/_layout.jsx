@@ -1,15 +1,7 @@
-// Корневой макет: шрифты Inter и тосты.
-// Пока онбординг не завершён — показываем флоу онбординга вместо
-// приложения (как в веб-версии: status !== 'done').
-// Шрифты: 3 начертания вместо 5 (400/600/800) — минус ~600 КБ из
-// бандла: классы .font-medium и .font-bold перенаправлены на 400/600
-// в tailwind.config.js, визуальная разница минимальна.
+
 
 import '../global.css'
 
-// Глобальный вибро-отклик: подмена Pressable ДО первых рендеров
-// (запрос Кати 03.12: «поставил вибрацию — куда бы ни тапнул была
-// вибрация»; подробности — src/lib/press-haptics.js)
 import { installPressHaptics } from '@/lib/press-haptics'
 
 installPressHaptics()
@@ -35,12 +27,6 @@ import { startRolloverWatcher } from '@/lib/rollover'
 import { startReminderAgent } from '@/lib/reminders'
 import { startPedometerAgent } from '@/lib/pedometer'
 
-// Обёртка корневых веток: задаёт CSS-переменные темы оформления (--nb-*,
-// Premium-фича 23.11). Переменные наследуются через React-контекст во всё
-// поддерево (включая RN-модалки — тот же React-дерево); поддеревья БЕЗ
-// обёртки (окно ошибки ниже — у него минимум зависимостей) остаются
-// в «Классике» через fallback-значения var(--nb-*, классика)
-// в tailwind.config.js
 function Shell({ children }) {
   const { style } = useThemeVars()
   return (
@@ -50,7 +36,6 @@ function Shell({ children }) {
   )
 }
 
-// Гидратация persist-стора онбординга из AsyncStorage
 function useOnboardingHydrated() {
   const [hydrated, setHydrated] = useState(
     () => useOnboardingStore.persist.hasHydrated()
@@ -67,10 +52,7 @@ function useOnboardingHydrated() {
 
 function SplashBear() {
   const themeColors = useThemeColors()
-  // Нейтральный экран, пока восстанавливаются данные (без мигания).
-  // Колесико загрузки — по отзыву Кати: чтобы при запуске было видно,
-  // что приложение грузится, а не зависло. Обёрнут в Shell — тема
-  // применяется и к заставке
+
   return (
     <Shell>
       <View className="flex-1 items-center justify-center bg-bear-bg">
@@ -85,16 +67,6 @@ function SplashBear() {
   )
 }
 
-// Экран-диагностика: если при запуске что-то упало, показываем
-// человеческое объяснение с шагами вместо системного
-// «Something went wrong». Зависимостей у экрана минимум —
-// только react-native, чтобы он работал даже когда сломалось
-// что-то из библиотек приложения.
-//
-// Тексты для обычного пользователя (не разработчика): без технических
-// терминов среды разработки, пакетных файлов и отладочных окон. Каждая
-// ветка — короткое человеческое объяснение + что сделать. Везде в конце —
-// почта поддержки whitelinepay@yandex.ru (на случай если не помогло).
 function hintsForError(message) {
   const m = (message || '').toLowerCase()
   if (
@@ -138,21 +110,11 @@ function hintsForError(message) {
   ]
 }
 
-// Точка входа для expo-router: ловит ошибку любого экрана
-// и показывает диагностику. retry перезапускает упавший экран.
 export function ErrorBoundary({ error, retry }) {
   const message =
     (error && (error.message || String(error))) || 'Неизвестная ошибка'
   const steps = hintsForError(message)
 
-  // «Сбросить данные» — крайняя мера, когда цикл падает на одной и
-  // той же ошибке при запуске (битый стор в AsyncStorage). Стираем
-  // все ключи NutriBear и перезапускаем — онбординг покажется заново,
-  // но у пользователя остаётся рабочее приложение, а не «Мишка споткнулся»
-  // навсегда. Состояние покупки (useProStore) при этом НЕ трогаем —
-  // см. правило проекта: «Состояние покупки не сбрасывается "Стереть
-  // все данные"». Фото в файловой системе не затрагиваем — они не в
-  // AsyncStorage
   const [resetting, setResetting] = useState(false)
   function wipeAndRetry() {
     Alert.alert(
@@ -170,10 +132,7 @@ export function ErrorBoundary({ error, retry }) {
             try {
               setResetting(true)
               const keys = await AsyncStorage.getAllKeys()
-              // Удаляем все ключи приложения, КРОМЕ покупки (useProStore).
-              // Ключи покупки — nutribear-pro-v1 и любой persistent-флаг
-              // покупки. Состояние стора в памяти не трогаем — persist
-              // сам перечитает с диска
+
               const toRemove = (keys || []).filter(
                 (k) => typeof k === 'string'
                   && k.startsWith('nutribear-')
@@ -286,32 +245,19 @@ export default function RootLayout() {
   })
   const hydrated = useOnboardingHydrated()
   const obStatus = useOnboardingStore((s) => s.status)
-  // 152-ФЗ: все 4 согласия отмечены? Хук — до условных возвратов ниже
-  // (правила хуков React). Новым пользователям согласия даются на
-  // первом шаге онбординга (ConsentBlock под выбором цели в
-  // WelcomeStep) — отдельной страницы перед входом больше нет
-  // (отзыв Кати 19.11: «опд на всю страницу»). Исключение — старые
-  // установки: онбординг у них уже завершён, а согласий в сохранённых
-  // данных нет, поэтому при запуске один раз показывается компактный
-  // LegacyConsentScreen (без страницы текста, без реквизитов —
-  // они в Политике конфиденциальности).
+
   const consentOk = useOnboardingStore(
     (s) => !!(s.consent?.pd && s.consent?.health && s.consent?.crossBorder && s.consent?.policy)
   )
-  // Тема оформления: цвета окна навигации — из активной темы (use-theme.js);
-  // хук — до условных возвратов (правила хуков React)
+
   const { theme } = useThemeVars()
 
   useEffect(() => {
     if (error) console.warn('Шрифты не загрузились:', error)
   }, [error])
 
-  // Авто-переход на новый день: при запуске, возврате из фона и через полночь
   useEffect(() => startRolloverWatcher(), [])
 
-  // Агент напоминаний: планирует уведомления о воде и приёмах пищи.
-  // try/catch — страховка: даже если окружение не даёт модуля
-  // уведомлений, макет и всё приложение продолжают работать
   useEffect(() => {
     try {
       return startReminderAgent()
@@ -320,23 +266,15 @@ export default function RootLayout() {
     }
   }, [])
 
-  // Агент шагомера: раз в минуту читает системный счётчик шагов
   useEffect(() => startPedometerAgent(), [])
 
-  // Если шрифты не загрузились — работаем системным шрифтом,
-  // а не зависаем на заставке навсегда
   const fontsReady = loaded || !!error
   if (!fontsReady || !hydrated) return <SplashBear />
 
-  // Онбординг завершён, но согласий нет (старые установки) —
-  // компактный экран согласия вместо приложения
   if (obStatus === 'done' && !consentOk) {
     return (
       <Shell>
-        {/* ToastProvider ВНУТРИ Shell (правка Кати 03.12: «на лаймовой
-            теме уведомление чужой темы»): слой тостов наследует
-            CSS-переменные темы обёртки — раньше тост оставался
-            в «Классике» на любой теме */}
+        { }
         <ToastProvider>
           <StatusBar style="light" />
           <LegacyConsentScreen />
@@ -346,11 +284,10 @@ export default function RootLayout() {
     )
   }
 
-  // Онбординг не завершён — флоу вместо приложения
   if (obStatus !== 'done') {
     return (
       <Shell>
-        {/* ToastProvider внутри Shell — тосты в цвете темы (см. выше) */}
+        { }
         <ToastProvider>
           <StatusBar style="light" />
           <OnboardingFlow />
@@ -362,16 +299,13 @@ export default function RootLayout() {
 
   return (
     <Shell>
-      {/* ToastProvider внутри Shell — слой тостов наследует CSS-переменные
-          темы (правка Кати 03.12: «на лаймовой теме уведомление чужой
-          темы»: слой тостов был СНАРУЖИ обёртки с переменными и оставался
-          в fallback-«Классике» — тёмно-синим на любой теме) */}
+      { }
       <ToastProvider>
         <StatusBar style="light" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.bg } }}>
           <Stack.Screen name="(tabs)" />
         </Stack>
-        {/* Полоска «Нет сети» поверх всех экранов: тонкая, некликабельная */}
+        { }
         <OfflineBar />
       </ToastProvider>
     </Shell>

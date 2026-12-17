@@ -1,6 +1,4 @@
-// Режим «Рецепты»: список своих рецептов + создание нового.
-// Тап по рецепту — карточка просмотра (все цифры до записи), запись —
-// кнопкой в ней (по отзыву: раньше тап сразу записывал в приём пищи).
+
 
 import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
@@ -11,17 +9,14 @@ import { FoodList } from './FoodList'
 import { useRecipesStore, gramsPerServing } from '@/store/useRecipesStore'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function RecipeMode({ onPick }) {
   const themeColors = useThemeColors()
   const items = useRecipesStore((s) => s.items)
   const remove = useRecipesStore((s) => s.remove)
   const [creating, setCreating] = useState(!items.length)
-  const [editing, setEditing] = useState(null) // рецепт на изменении
-  const [viewing, setViewing] = useState(null) // рецепт в карточке просмотра
+  const [editing, setEditing] = useState(null)
+  const [viewing, setViewing] = useState(null)
 
-  // Единое превращение рецепта в «еду» для дневника — используется
-  // и в списке, и в кнопке «Записать» карточки просмотра
   function toItem(r) {
     const sv = Math.max(1, Math.round(r.servings || 1))
     return {
@@ -113,7 +108,7 @@ export function RecipeMode({ onPick }) {
         emptyText="Рецептов пока нет — создайте первый!"
         onPick={(item) => {
           const r = items.find((x) => x.id === item.id)
-          if (r) setViewing(r) // сначала смотрим, записываем — из карточки
+          if (r) setViewing(r)
         }}
       />
 

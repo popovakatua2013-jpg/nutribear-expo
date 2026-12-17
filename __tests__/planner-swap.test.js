@@ -1,11 +1,7 @@
-// Тесты замен блюд (lib/data/swap.js, просьба Кати 10.11: «заменить на
-// похожее по ккал, приложение предлагает 2–3 варианта из базы»):
-// подбор по калорийности на 100 г без самого блюда, граммовка замены
-// под те же ккал порции с границами 10…2000 г.
+
 
 const { swapCandidates, gramsForSameKcal } = require('@/lib/data/swap')
 
-// Мини-база для управляемых проверок
 const POOL = [
   { id: 'a', name: 'Кефир 1%', kcal: 40 },
   { id: 'b', name: 'Овощной салат', kcal: 52 },
@@ -21,7 +17,7 @@ describe('swapCandidates: похожие по ккал из базы', () => {
     const list = swapCandidates({ name: 'Треска запечённая', kcal100: 105 }, POOL)
     expect(list.length).toBeGreaterThanOrEqual(2)
     expect(list.length).toBeLessThanOrEqual(3)
-    // ближайшие к 105 — гречка 110, потом паста 158 и салат/яблоко 52
+
     expect(list[0].id).toBe('d')
   })
 
@@ -36,10 +32,10 @@ describe('swapCandidates: похожие по ккал из базы', () => {
   })
 
   test('если близких (±50 %) меньше двух — расширяет поиск, но не пусто', () => {
-    // у 100 ккал близкие в ±50 %: 52…150 → гречка 110 и салат/яблоко 52 — есть
+
     const ok = swapCandidates({ name: 'Рис', kcal100: 100 }, POOL)
     expect(ok.length).toBeGreaterThanOrEqual(2)
-    // у 600 ккал в базе только орехи 654 в ±50 % (300…900) → расширение
+
     const wide = swapCandidates({ name: 'Халва', kcal100: 600 }, POOL)
     expect(wide.length).toBeGreaterThanOrEqual(2)
   })
@@ -54,15 +50,15 @@ describe('swapCandidates: похожие по ккал из базы', () => {
 
 describe('gramsForSameKcal: порция замены под те же ккал', () => {
   test('ккал/100 г × граммы = те же ккал порции', () => {
-    // текущее блюдо 220 ккал; замена 110 ккал/100 г → 200 г
+
     expect(gramsForSameKcal(110, 220)).toBe(200)
-    // 52 ккал/100 г → 220 ккал ≈ 423 г
+
     expect(gramsForSameKcal(52, 220)).toBe(423)
   })
 
   test('границы 10…2000 г и защита от мусора', () => {
-    expect(gramsForSameKcal(10, 2200)).toBe(2000) // 22 000 г → не больше 2000
-    expect(gramsForSameKcal(700, 5)).toBe(10) // не меньше 10
+    expect(gramsForSameKcal(10, 2200)).toBe(2000)
+    expect(gramsForSameKcal(700, 5)).toBe(10)
     expect(gramsForSameKcal(0, 220)).toBe(100)
     expect(gramsForSameKcal(110, 0)).toBe(100)
   })

@@ -1,13 +1,8 @@
-// Тесты восстановления из копии (applyBackup). Аудит нашёл дыры:
-// блок exercise пинка о тренировке, тумблеры шагомера/Health Connect
-// и замеры тела экспортировались, но при восстановлении терялись —
-// «перенос на новый телефон» приходил с дырками, а включение пинка
-// падало на отсутствующем времени.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
-// Фото пишутся в файловую систему — в тестах не нужны
+
 jest.mock('@/lib/photos', () => ({
   restorePhotos: jest.fn(async () => true),
   collectPhotosForBackup: jest.fn(async (items) => []),
@@ -121,14 +116,6 @@ describe('рецепты: КБЖУ на 100 г при битом выходе', 
   })
 })
 
-// Тесты журнала тренировок при копии (аудит 12.11.2026): Катя
-// жаловалась, что копия на новый телефон теряет журнал тренировок.
-// Проверяем полный цикл «экспорт → JSON round-trip → applyBackup»:
-//   • logs сохраняются с правильной структурой (объект по датам)
-//   • custom-тренировки сохраняются
-//   • битые ключи дат отфильтровываются (защита от мусорной копии)
-//   • аномально длинные логи обрезаются до 210 дней (как в сторе)
-//   • мусорные записи в дне не ломают весь день
 describe('applyBackup: журнал тренировок переносится без потерь', () => {
   let applyBackup, useExerciseStore
 
@@ -168,8 +155,7 @@ describe('applyBackup: журнал тренировок переносится 
   })
 
   test('мусорные ключи дат (не «ГГГГ-ММ-ДД») отфильтровываются', async () => {
-    // Битая копия могла подсунуть строковые ключи или объекты — раньше
-    // это ломало рендер журнала и не давало загрузить приложение
+
     await applyBackup({
       app: 'NutriBear',
       exercise: {
@@ -195,7 +181,7 @@ describe('applyBackup: журнал тренировок переносится 
             null,
             'не объект',
             { id: 'e1', exId: 'walk', name: 'Ходьба', emoji: '🚶', minutes: 30, kcal: 150 },
-            { name: 'без id' }, // id сгенерируется автоматически
+            { name: 'без id' },
             undefined,
           ],
         },
@@ -205,12 +191,11 @@ describe('applyBackup: журнал тренировок переносится 
     const arr = useExerciseStore.getState().logs['2026-11-10']
     expect(arr).toHaveLength(2)
     expect(arr[0]).toMatchObject({ name: 'Ходьба' })
-    expect(arr[1].id).toMatch(/^r/) // сгенерированный id
+    expect(arr[1].id).toMatch(/^r/)
   })
 
   test('аномально большие значения kcal/minutes ограничиваются', async () => {
-    // Битая копия могла принести kcal=1000000 — это сломало бы графики
-    // и нелогично в UI. Ограничиваем до 5000 ккал и 600 минут
+
     await applyBackup({
       app: 'NutriBear',
       exercise: {
@@ -228,8 +213,7 @@ describe('applyBackup: журнал тренировок переносится 
   })
 
   test('история длиннее 210 дней обрезается до 210', async () => {
-    // Лимит в сторе MAX_LOG_DAYS=210 — копия с длинной историей не
-    // должна распирать AsyncStorage на новом телефоне
+
     const logs = {}
     for (let i = 0; i < 250; i++) {
       const d = new Date(2026, 0, 1 + i)
@@ -245,15 +229,14 @@ describe('applyBackup: журнал тренировок переносится 
   })
 
   test('custom-тренировки без id отфильтровываются', async () => {
-    // id нужен для редактирования и удаления — без него тренировка
-    // в каталоге «зависнет» и не даст её изменить
+
     await applyBackup({
       app: 'NutriBear',
       exercise: {
         logs: {},
         custom: [
           { id: 'c1', name: 'A', emoji: '💪', met: 5 },
-          { name: 'без id' }, // отфильтруется
+          { name: 'без id' },
           null,
           { id: 'c2', name: 'B', emoji: '🏋️', met: 7 },
         ],
@@ -265,8 +248,7 @@ describe('applyBackup: журнал тренировок переносится 
   })
 
   test('копия без раздела exercise не трогает текущие тренировки', async () => {
-    // Старая копия (до появления раздела exercise) не должна
-    // стирать существующие логи пользователя
+
     useExerciseStore.setState({
       logs: { '2026-11-10': [{ id: 'e1', exId: 'walk', name: 'Старая', emoji: '🚶', minutes: 30, kcal: 150 }] },
       custom: [{ id: 'c1', name: 'Старая', emoji: '💪', met: 5 }],
@@ -279,9 +261,7 @@ describe('applyBackup: журнал тренировок переносится 
   })
 
   test('полный цикл: getState → JSON.stringify → applyBackup возвращает те же данные', async () => {
-    // Эталонный тест: берем реальный стор, экспортируем в JSON
-    // (как делает gdpr-export.collectAll), парсим обратно (как
-    // DataPortability при выборе файла) и заливаем в чистый стор
+
     useExerciseStore.setState({ logs: {}, custom: [] })
     useExerciseStore.getState().addLog('2026-11-10', { exId: 'walk', name: 'Ходьба', emoji: '🚶', minutes: 30, kcal: 150 })
     useExerciseStore.getState().addLog('2026-11-10', { exId: 'run', name: 'Бег', emoji: '🏃', minutes: 20, kcal: 220, manual: true })

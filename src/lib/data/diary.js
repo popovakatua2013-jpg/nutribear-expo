@@ -1,33 +1,24 @@
-// Помощники дневника питания: суммы калорий, БЖУ и пересчёт порции.
+
 
 import { bjuSum, round1 } from './bju'
 
-// Общая сумма калорий за день
 export function totalConsumed(entries) {
   return Object.values(entries)
     .flat()
     .reduce((sum, e) => sum + e.kcal, 0)
 }
 
-// Суммарные белки/жиры/углеводы за день (по всем записям)
 export function dayBju(entries) {
   return bjuSum(Object.values(entries).flat())
 }
 
-// Новая граммовка записи: ккал, БЖУ, клетчатка/сахар и витамины/
-// минералы пересчитываются пропорционально. Возвращает исходный объект
-// без изменений, если это другая запись (или запись без граммовки).
-// Штуки (pieceGrams/pieces — штучный учёт) тоже пересчитываются:
-// 2 яйца по 55 г → 165 г = 3 яйца; при некратном весе остаётся
-// ближайшее целое (порцию пользователь поправил — штук отражаем как есть)
 export function rescaleEntry(entry, entryId, newGrams) {
   if (entry.id !== entryId || !entry.grams) return entry
   const k = newGrams / entry.grams
   return {
     ...entry,
     grams: newGrams,
-    // Ноль не превращаем в 1 (аудит 08.12): у нулевой позиции (вода)
-    // пересчёт остаётся нулевым
+
     kcal: Math.round(entry.kcal * k),
     p: round1((entry.p || 0) * k),
     f: round1((entry.f || 0) * k),

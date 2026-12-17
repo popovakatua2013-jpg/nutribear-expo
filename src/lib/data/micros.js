@@ -1,11 +1,7 @@
-// Витамины и минералы продуктов встроенной базы — на 100 г продукта.
-// fe — железо (мг), ca — кальций (мг), k — калий (мг), mg — магний (мг),
-// vitc — витамин C (мг), vita — витамин A (мкг рет.экв.).
-// Значения усреднены по справочникам (USDA, Скурихин) — для оценки
-// рациона точности достаточно; мержатся в FOODS (foods.js).
+
 
 export const MICROS = {
-  // ---------- Завтрак (foods.js) ----------
+
   oatmeal: { fe: 1.2, ca: 80, k: 320, mg: 60, vitc: 0, vita: 15 },
   omelet: { fe: 1.5, ca: 60, k: 130, mg: 13, vitc: 0, vita: 90 },
   'fried-eggs': { fe: 1.6, ca: 50, k: 130, mg: 13, vitc: 0, vita: 100 },
@@ -16,7 +12,7 @@ export const MICROS = {
   'cheese-sandwich': { fe: 0.8, ca: 300, k: 130, mg: 25, vitc: 0, vita: 60 },
   buckwheat: { fe: 0.8, ca: 7, k: 88, mg: 51, vitc: 0, vita: 0 },
   cappuccino: { fe: 0.1, ca: 100, k: 130, mg: 10, vitc: 0, vita: 10 },
-  // ---------- Обед ----------
+
   'chicken-grill': { fe: 0.7, ca: 15, k: 256, mg: 29, vitc: 0, vita: 6 },
   rice: { fe: 0.2, ca: 10, k: 26, mg: 12, vitc: 0, vita: 0 },
   'chicken-soup': { fe: 0.4, ca: 15, k: 90, mg: 8, vitc: 1, vita: 20 },
@@ -27,7 +23,7 @@ export const MICROS = {
   pilaf: { fe: 0.9, ca: 20, k: 150, mg: 18, vitc: 1, vita: 15 },
   'mashed-potato': { fe: 0.4, ca: 20, k: 320, mg: 20, vitc: 8, vita: 5 },
   'cod-baked': { fe: 0.4, ca: 20, k: 300, mg: 30, vitc: 1, vita: 10 },
-  // ---------- Ужин ----------
+
   salmon: { fe: 0.3, ca: 15, k: 380, mg: 27, vitc: 0, vita: 12 },
   turkey: { fe: 1.1, ca: 20, k: 280, mg: 28, vitc: 0, vita: 5 },
   'stewed-veggies': { fe: 0.6, ca: 30, k: 230, mg: 17, vitc: 30, vita: 45 },
@@ -36,7 +32,7 @@ export const MICROS = {
   'tuna-salad': { fe: 0.6, ca: 20, k: 200, mg: 20, vitc: 2, vita: 10 },
   kefir: { fe: 0.1, ca: 120, k: 146, mg: 12, vitc: 0, vita: 1 },
   'veggie-omelet': { fe: 1.0, ca: 45, k: 150, mg: 14, vitc: 12, vita: 90 },
-  // ---------- Перекусы ----------
+
   banana: { fe: 0.3, ca: 5, k: 358, mg: 27, vitc: 8.7, vita: 3 },
   apple: { fe: 0.1, ca: 6, k: 107, mg: 5, vitc: 4.6, vita: 3 },
   orange: { fe: 0.1, ca: 40, k: 181, mg: 10, vitc: 53.2, vita: 11 },
@@ -49,7 +45,7 @@ export const MICROS = {
   'cottage-berries': { fe: 0.2, ca: 100, k: 130, mg: 18, vitc: 6, vita: 15 },
   'protein-bar': { fe: 3.0, ca: 120, k: 300, mg: 60, vitc: 0, vita: 0 },
   'hummus-carrot': { fe: 1.8, ca: 60, k: 320, mg: 50, vitc: 4, vita: 60 },
-  // ---------- foods-extra.js ----------
+
   bulgur: { fe: 0.9, ca: 17, k: 68, mg: 32, vitc: 0, vita: 0 },
   'pearl-barley': { fe: 0.8, ca: 17, k: 93, mg: 22, vitc: 0, vita: 0 },
   couscous: { fe: 0.3, ca: 8, k: 30, mg: 8, vitc: 0, vita: 0 },
@@ -97,7 +93,7 @@ export const MICROS = {
   'ice-cream': { fe: 0.6, ca: 130, k: 200, mg: 18, vitc: 0.6, vita: 100 },
   honey: { fe: 0.4, ca: 6, k: 52, mg: 2, vitc: 0.5, vita: 0 },
   marshmallow: { fe: 0.1, ca: 3, k: 5, mg: 2, vitc: 0, vita: 0 },
-  // ---------- foods-more.js ----------
+
   'pasta-boiled': { fe: 0.7, ca: 12, k: 45, mg: 16, vitc: 0, vita: 0 },
   'pasta-cheese': { fe: 0.8, ca: 130, k: 60, mg: 20, vitc: 0, vita: 45 },
   'fried-potato': { fe: 0.6, ca: 12, k: 400, mg: 20, vitc: 12, vita: 3 },
@@ -155,7 +151,7 @@ export const MICROS = {
   butter: { fe: 0.2, ca: 24, k: 30, mg: 3, vitc: 0, vita: 650 },
   mayo: { fe: 0.3, ca: 15, k: 40, mg: 5, vitc: 0, vita: 20 },
   ketchup: { fe: 0.4, ca: 15, k: 280, mg: 12, vitc: 4, vita: 20 },
-  // ---------- foods-xl.js (большая база) ----------
+
   'xl-beef-liver': { fe: 6.9, ca: 10, k: 280, mg: 20, vitc: 3, vita: 8000 },
   'xl-rabbit': { fe: 1.3, ca: 20, k: 260, mg: 22, vitc: 0, vita: 10 },
   'xl-beef-tongue': { fe: 3.5, ca: 8, k: 220, mg: 16, vitc: 2, vita: 30 },

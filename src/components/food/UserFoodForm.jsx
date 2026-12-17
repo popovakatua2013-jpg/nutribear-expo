@@ -1,11 +1,4 @@
-// Форма своего продукта: название, ккал и БЖУ на 100 г, клетчатка/сахар,
-// обычная порция, вес одной штуки (для поштучного учёта — просьба Кати
-// 29.11: «везде где можно добавь поштучно»). Создаётся в окне «База
-// продуктов», сохраняется навсегда (AsyncStorage) и участвует в поиске
-// наравне со встроенной базой.
-// Эмодзи-картинки продуктов убраны (отзыв Кати 21.11: «не нужны иконки
-// нигде») — в данных остаётся нейтральный «⭐», старые записи с эмодзи
-// совместимы: они просто нигде не показываются.
+
 
 import { useState } from 'react'
 import {
@@ -28,8 +21,6 @@ import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
-
-// Строка инпута → число (запятая тоже работает), с запасным значением
 function parseNum(text, fallback, min, max) {
   const n = Number(String(text).trim().replace(',', '.'))
   if (!Number.isFinite(n)) return fallback
@@ -51,7 +42,7 @@ export function UserFoodForm({ open, onClose, initial }) {
   const [fib, setFib] = useState(initial ? String(initial.fib ?? 0) : '')
   const [sug, setSug] = useState(initial ? String(initial.sug ?? 0) : '')
   const [grams, setGrams] = useState(String(initial?.defaultGrams ?? 100))
-  // Вес одной штуки (необязательно): «1 конфета = 6 г» — пилюли «1/2/3/5 шт»
+
   const [pieceGrams, setPieceGrams] = useState(
     initial?.pieceGrams > 0 ? String(initial.pieceGrams) : ''
   )
@@ -67,7 +58,7 @@ export function UserFoodForm({ open, onClose, initial }) {
       fib: parseNum(fib, 0, 0, 50),
       sug: parseNum(sug, 0, 0, 100),
       defaultGrams: parseNum(grams, 100, 5, 2000),
-      // пустое поле или 0 = продукт не штучный (пилюли штук не показываем)
+
       pieceGrams: parseNum(pieceGrams, 0, 0, 2000),
     }
     if (initial?.id) {
@@ -90,10 +81,7 @@ export function UserFoodForm({ open, onClose, initial }) {
       toast({ title: '⭐ Впишите калории', description: 'Ккал на 100 г, например 250' })
       return
     }
-    // Дубликат по названию (свои или встроенная база): свой продукт
-    // с именем встроенного перебивает его в поиске — свои в результатах
-    // раньше. Отзыв Кати 21.11: свой «Сырники» (380 ккал/100 г) затер
-    // встроенный (183 ккал/100 г) — тапнула первый результат
+
     const dup = findFoodDuplicate(name, userItems, initial?.id || null)
     if (dup) {
       Alert.alert(
@@ -112,11 +100,9 @@ export function UserFoodForm({ open, onClose, initial }) {
   }
 
   const field = 'min-w-0 flex-1 rounded-2xl border border-bear-line bg-bear-overlay py-2.5 text-center text-[19px] text-bear-text'
-  // Клавиатура не накрывает поля на Android: окно Modal само не ужмётся —
-  // отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+
   const kb = useKeyboardGuard()
-  // Отступ от полосы навигации — нижние поля и кнопка не под системными;
-  // при открытой клавиатуре — от клавиатуры
+
   const sheetPad = useSheetPad(kb.padBottom)
 
   return (
@@ -128,9 +114,9 @@ export function UserFoodForm({ open, onClose, initial }) {
         style={{ paddingBottom: sheetPad }}
       >
         <View className="max-h-[92%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
-          {/* Шапка */}
+          { }
           <View className="flex-row items-center justify-between border-b border-bear-line px-5 pb-3 pt-4">
-            {/* flex-1: крестик не выталкивается за край даже с длинным названием */}
+            { }
             <View className="min-w-0 flex-1 flex-row items-center gap-2">
               <View
                 className="h-9 w-9 items-center justify-center rounded-lg"
@@ -149,7 +135,7 @@ export function UserFoodForm({ open, onClose, initial }) {
             contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 20 }}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Название */}
+            { }
             <Text className="font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Название
             </Text>
@@ -163,10 +149,9 @@ export function UserFoodForm({ open, onClose, initial }) {
               className="mt-1.5 rounded-2xl border border-bear-line bg-bear-overlay px-4 py-2.5 text-[19px] text-bear-text"
             />
 
-            {/* Эмодзи-картинки продуктов убраны (отзыв Кати 21.11:
-                «не нужны иконки нигде») — форма без пикера «Картинка» */}
+            { }
 
-            {/* Ккал */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Калории на 100 г
             </Text>
@@ -184,7 +169,7 @@ export function UserFoodForm({ open, onClose, initial }) {
               <Text className="shrink-0 font-sans text-[19px] text-bear-sub">ккал</Text>
             </View>
 
-            {/* БЖУ */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Белки / жиры / углеводы на 100 г (необязательно)
             </Text>
@@ -212,7 +197,7 @@ export function UserFoodForm({ open, onClose, initial }) {
               ))}
             </View>
 
-            {/* Клетчатка/сахар */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Клетчатка и сахар на 100 г (для рейтинга)
             </Text>
@@ -239,7 +224,7 @@ export function UserFoodForm({ open, onClose, initial }) {
               ))}
             </View>
 
-            {/* Порция */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Обычная порция
             </Text>
@@ -255,7 +240,7 @@ export function UserFoodForm({ open, onClose, initial }) {
               <Text className="shrink-0 font-sans text-[19px] text-bear-sub">г</Text>
             </View>
 
-            {/* Вес одной штуки — для поштучного учёта («съела 3 конфеты») */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Вес 1 штуки (необязательно)
             </Text>

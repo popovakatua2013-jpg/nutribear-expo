@@ -1,5 +1,4 @@
-// Состояние активности за сегодня: вода и добавленные вручную шаги.
-// Хранится в AsyncStorage отдельно от дневника питания.
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
@@ -14,36 +13,25 @@ export const DEFAULT_VESSELS = [
   { id: 'jug', label: 'Кувшин', ml: 700 },
 ]
 
-// Текущее время «ЧЧ:ММ» для журнала воды
 const nowTime = () =>
   new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 
-// Старый набор по умолчанию (до добавления кувшина) — для миграции
 const OLD_DEFAULT = DEFAULT_VESSELS.slice(0, 3)
 
-// Всего шагов за сегодня: датчик телефона (если шагомер включён) + ручные
-// добавления. Используйте этот селектор везде, где показываем шаги
 export const selectTotalSteps = (s) =>
   Math.max(0, Math.round((s.pedometerSteps || 0) + (s.extraSteps || 0)))
 
 export const useActivityStore = create(
   persist(
     (set) => ({
-      waterMl: 0, // выпито воды сегодня, мл
-      extraSteps: 0, // шаги, добавленные вручную
-      lastWaterAt: 0, // когда последний раз добавляли воду (timestamp)
-      // Журнал воды за сегодня: [{id, ml, time "ЧЧ:ММ", at}] — свежие сверху
+      waterMl: 0,
+      extraSteps: 0,
+      lastWaterAt: 0,
+
       waterLog: [],
-      // Ёмкости для окна добавления воды (редактируются пользователем)
+
       vessels: DEFAULT_VESSELS,
-      // Напоминания о воде: интервал и время последнего срабатывания.
-      // meals — напоминания о приёмах пищи: общий тумблер и время
-      // завтрака/обеда/ужина («ЧЧ:ММ»).
-      // weigh — еженедельное взвешивание: weekday 0=Пн…6=Вс, time «ЧЧ:ММ».
-      // exercise — ежедневный пинок о тренировке: time «ЧЧ:ММ»; если занятие
-      // уже записано в дневник тренировок, в момент срабатывания молчит
-      // sleep — вечерний пинок «пора спать» (трекер сна): time «ЧЧ:ММ»;
-      // проверок «уже записан?» нет — будущую ночь не записать заранее
+
       reminder: {
         enabled: false,
         everyMin: 60,
@@ -53,17 +41,12 @@ export const useActivityStore = create(
         exercise: { enabled: false, time: '18:00' },
         sleep: { enabled: false, time: '22:30' },
       },
-      // Встроенный шагомер: тумблер и дневная сумма хранятся (сумма —
-      // вместе с dayKey, на новый день обнуляется в rollDay). Агент
-      // src/lib/pedometer.js держит значение актуальным: на iOS опрашивает
-      // систему раз в минуту, на Android ведёт живой счёт от подписки.
+
       pedometerEnabled: false,
       pedometerSteps: 0,
-      // Health Connect (Android): тумблер системного банка здоровья.
-      // Шаги оттуда агент публикует в pedometerSteps — держится максимум
-      // из двух источников (датчик против HC), см. src/lib/pedometer.js.
+
       healthConnectEnabled: false,
-      // Локальный день, к которому относятся вода и шаги
+
       dayKey: dayKeyOf(),
 
       setVessels: (vessels) => set({ vessels }),
@@ -71,9 +54,6 @@ export const useActivityStore = create(
       setPedometerEnabled: (v) => set({ pedometerEnabled: Boolean(v) }),
       setHealthConnectEnabled: (v) => set({ healthConnectEnabled: Boolean(v) }),
 
-      // Выпить воду: time можно передать вручную («ЧЧ:ММ»), иначе — сейчас.
-      // Возвращает id новой записи журнала — тосты используют его для
-      // кнопки «Отменить» (защита от случайного добавления, отзыв Кати 28.11)
       addWater: (ml, time) => {
         const safeMl = Math.max(1, Math.round(Number(ml) || 0))
         const id = makeId()
@@ -89,7 +69,6 @@ export const useActivityStore = create(
         return id
       },
 
-      // Удалить запись из журнала воды (минус её объём из дневной суммы)
       removeWaterLog: (id) =>
         set((s) => {
           const gone = s.waterLog.find((w) => w.id === id)
@@ -99,7 +78,6 @@ export const useActivityStore = create(
           }
         }),
 
-      // Изменить запись журнала: объём и/или время (дневная сумма пересчитывается)
       editWaterLog: (id, patch) =>
         set((s) => {
           const old = s.waterLog.find((w) => w.id === id)
@@ -114,17 +92,12 @@ export const useActivityStore = create(
         }),
 
       addSteps: (n) => {
-        // Санитизация: NaN/Infinity/мусор → 0, минус не отнимает чужие шаги.
-        // Number.isFinite ловит Infinity (который проходит через `|| 0`
-        // потому что Infinity truthy) — раньше addSteps(Infinity)
-        // упирался в лимит 50000 вместо сброса в 0
+
         const v = Number(n)
         const add = Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0
         set((s) => ({ extraSteps: Math.min(50000, s.extraSteps + add) }))
       },
 
-      // Откат случайного добавления (кнопка «Отменить» в тосте):
-      // убирает не больше, чем есть — в минус шаги не уходят
       subtractSteps: (n) => {
         const v = Number(n)
         const sub = Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0
@@ -141,9 +114,6 @@ export const useActivityStore = create(
           dayKey: dayKeyOf(),
         }),
 
-      // Авто-переход на новый день (вызывается из lib/rollover.js):
-      // вода, шаги и журнал воды обнуляются.
-      // У кого dayKey ещё не сохранялся — просто фиксируем день.
       rollDay: (key) =>
         set((s) => {
           if (s.dayKey === key) return {}
@@ -162,12 +132,7 @@ export const useActivityStore = create(
       name: 'nutribear-activity-v1',
       version: 6,
       storage: createJSONStorage(() => AsyncStorage),
-      // version 0→1: старый набор из 3 ёмкостей — добавляем «Кувшин 700».
-      // version 1→2: напоминаниям о воде добавляем блок «meals» (приёмы пищи).
-      // version 2→3: добавляем блок «weigh» (еженедельное взвешивание).
-      // version 3→4: приёмам пищи добавляем «style» — медвежьи пинки.
-      // version 4→5: добавляем блок «exercise» (пинок о тренировке).
-      // version 5→6: добавляем блок «sleep» (вечерний пинок «пора спать»).
+
       migrate: (state, version) => {
         if (version < 1 && state && Array.isArray(state.vessels)) {
           const isOld =
@@ -189,8 +154,7 @@ export const useActivityStore = create(
           state.reminder.weigh = { enabled: false, weekday: 5, time: '09:00' }
         }
         if (version < 4 && state && state.reminder?.meals && !state.reminder.meals.style) {
-          // Медвежьи пинки: старым пользователям включаем «с характером» —
-          // это же и дефолт для новых (отключается чипом «Мягко»)
+
           state.reminder.meals.style = 'bear'
         }
         if (version < 5 && state && state.reminder && !state.reminder.exercise) {
@@ -209,7 +173,7 @@ export const useActivityStore = create(
         vessels: state.vessels,
         reminder: state.reminder,
         pedometerEnabled: state.pedometerEnabled,
-        pedometerSteps: state.pedometerSteps, // шаги дня переживают перезапуск приложения
+        pedometerSteps: state.pedometerSteps,
         healthConnectEnabled: state.healthConnectEnabled,
         dayKey: state.dayKey,
       }),

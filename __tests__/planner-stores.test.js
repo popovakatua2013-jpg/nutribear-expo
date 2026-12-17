@@ -1,11 +1,8 @@
-// Тесты планового хаба: стор недельного меню (вкладка «План»)
-// (ключ недели с понедельника, добавление/копирование/очистка, калории
-// дня) и списка покупок (порядок «некупленные сверху», toggle/clearDone).
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
-// Фиксированные даты (локальное время): 2026-11-09 — понедельник
 const MON = '2026-11-09'
 const NEXT_MON = '2026-11-16'
 
@@ -27,9 +24,9 @@ describe('useMealPlanStore: недельное меню', () => {
   })
 
   test('weekKeyOf: среда и воскресенье — одна неделя, следующий понедельник — новая', () => {
-    expect(weekKeyOf(new Date(2026, 10, 11, 12))).toBe(MON) // среда
-    expect(weekKeyOf(new Date(2026, 10, 15, 12))).toBe(MON) // воскресенье
-    expect(weekKeyOf(new Date(2026, 10, 16, 12))).toBe(NEXT_MON) // понедельник
+    expect(weekKeyOf(new Date(2026, 10, 11, 12))).toBe(MON)
+    expect(weekKeyOf(new Date(2026, 10, 15, 12))).toBe(MON)
+    expect(weekKeyOf(new Date(2026, 10, 16, 12))).toBe(NEXT_MON)
   })
 
   test('weekKeyShift: сдвиг на неделю туда-обратно', () => {

@@ -1,13 +1,5 @@
-// Тесты своих перекусов («Перекус 2», «Перекус 3»…): каждый — ОТДЕЛЬНАЯ
-// секция дневника со своим mealId (отзыв Кати: «все перекусы сохраняются
-// в один» — больше не смешиваются). addCustomMeal возвращает созданный
-// перекус (тосты и автосворачивание секций), нумерует по максимальному
-// занятому номеру + 1 (после удаления «Перекус 2» из набора «2, 3» новый
-// станет «Перекус 4», а не вторым «Перекус 3»); записи пишутся в свой
-// ключ entries и журнал с настоящим mealId; getMeal понимает id своих
-// перекусов, а customMealCard даёт секции имя и картинку.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
@@ -47,7 +39,7 @@ describe('свои перекусы: addCustomMeal / removeCustomMeal', () => {
     useFoodStore.getState().removeCustomMeal(first.id)
     const next = useFoodStore.getState().addCustomMeal()
     expect(next.name).toBe('Перекус 4')
-    // ключ удалённого перекуса вычищен из дневника
+
     expect(useFoodStore.getState().entries[first.id]).toBeUndefined()
   })
 

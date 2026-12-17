@@ -1,20 +1,4 @@
-// Шаги и здоровье: источники — ПО ПЛАТФОРМЕ (отзыв Кати 16.11:
-// «чтобы считывалось какой телефон и уже от этого показывать ему
-// функцию которой он может пользоваться»): на Android — Health Connect
-// и встроенный шагомер (Google Fit устарел, его тумблер путал),
-// на iOS — Apple Health и встроенный шагомер, на web — ничего
-// внешнего (шагомер не читается). Шагомер настоящий: expo-sensors
-// Pedometer читает системный счётчик шагов (агент src/lib/pedometer.js
-// опрашивает его раз в минуту). Health Connect (Android) — системный
-// «банк здоровья»: шаги собираются в фоне даже при закрытом
-// приложении, с историей и часами/браслетами.
-// Длинное пояснение в сноске (офлайн, шагомер, Health Connect) убрано
-// по отзыву Кати («если эти данные по закону нужны — перепиши их в
-// документы»), а сноска «Работает офлайн — …» удалена совсем (отзыв
-// Кати 16.11): хранение данных описано в документе «Приватность и
-// данные» (окно «Ещё → Документы»). Режим embedded (редизайн «Ещё» в
-// групповое меню): без своей карточки и шапки — содержимое встраивается
-// в строку меню «Шаги и здоровье».
+
 
 import { useState } from 'react'
 import { Platform, Switch, Text, View } from 'react-native'
@@ -35,10 +19,6 @@ import { useToast } from '../ui/Toast'
 import { toastAndOpenSettings, openAppSettings } from '@/lib/appSettings'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Источники шагов по платформе: Android — только Health Connect
-// (строка ниже, не в ROWS), iOS — Apple Health; встроенный шагомер
-// общий для телефона (на web не читается — строка скрыта)
 const IS_ANDROID = Platform.OS === 'android'
 const IS_IOS = Platform.OS === 'ios'
 const IS_WEB = Platform.OS === 'web'
@@ -48,8 +28,7 @@ const ROWS = IS_IOS
 
 export function SyncCard({ embedded = false }) {
   const themeColors = useThemeColors()
-  // Единый акцент всех переключателей (унификация цвета по отзыву
-  // Кати от 11.11) — теперь акцент активной темы
+
   const switchColors = { true: themeColors.accent, false: themeColors.overlay2 }
   const sync = useOnboardingStore((s) => s.sync)
   const toggleSync = useOnboardingStore((s) => s.toggleSync)
@@ -61,8 +40,6 @@ export function SyncCard({ embedded = false }) {
   const { toast } = useToast()
   const [busy, setBusy] = useState(false)
 
-  // Включение шагомера: проверяем датчик и разрешение на активность
-  // (Android 10+ требует ACTIVITY_RECOGNITION), только потом включаем
   async function togglePedometer(v) {
     if (busy) return
     if (v) {
@@ -78,8 +55,7 @@ export function SyncCard({ embedded = false }) {
         }
         const perm = await Pedometer.requestPermissionsAsync()
         if (!perm?.granted) {
-          // Отказали в разрешении — показываем тост и сами открываем
-          // настройки телефона (отзыв Кати: переход сразу, автоматически)
+
           toastAndOpenSettings(toast, {
             title: '👟 Нужно разрешение',
             description: 'Разрешите доступ к физической активности в настройках телефона',
@@ -103,9 +79,6 @@ export function SyncCard({ embedded = false }) {
     })
   }
 
-  // Подключение Health Connect: проверяем доступность, запрашиваем
-  // разрешение «Шаги» и сразу импортируем историю за прошлые дни.
-  // Системное окно разрешения показывает сам Health Connect.
   async function toggleHealthConnect(v) {
     if (busy) return
     if (!v) {
@@ -138,8 +111,7 @@ export function SyncCard({ embedded = false }) {
           title: '🩺 Нужно разрешение',
           description: 'Разрешите чтение шагов в окне Health Connect (данные не покидают телефон)',
         })
-        // Разрешение «Шаги» живёт в настройках самого Health Connect —
-        // открываем их автоматически; не получилось — настройки телефона
+
         setTimeout(async () => {
           const opened = await hcOpenSettings()
           if (!opened) openAppSettings()
@@ -204,7 +176,7 @@ export function SyncCard({ embedded = false }) {
         </View>
       )}
 
-      {/* Встроенный шагомер — только на телефоне (на web датчика нет) */}
+      { }
       {!IS_WEB && (
         <View className="flex-row items-center justify-between rounded-2xl bg-bear-overlay px-4 py-3">
           <View className="min-w-0 flex-1">
@@ -230,8 +202,6 @@ export function SyncCard({ embedded = false }) {
     </View>
   )
 
-  // Встроено в строку меню — только содержимое (сноска «Работает офлайн»
-  // удалена по отзыву Кати 16.11)
   if (embedded) {
     return (
       <View accessibilityLabel="Шаги и здоровье">

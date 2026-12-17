@@ -1,14 +1,4 @@
-// Живой режим «Голос»: запись фразы про еду → нейросеть напрямую
-// (речь через voiceModel из .env, блюдо и граммы — через модель) → выбор из вариантов.
-// Отзыв Кати 27.11: «текст распознает, но отсутствует кнопка добавить» —
-// список распознанного был простынёй карточек без явной кнопки: непонятно,
-// что карточки тапабельны, а «Добавить» жил на следующем экране порции.
-// Теперь: (1) у каждой карточки — плюс-подсказка и крестик (лишнюю позицию
-// можно убрать сразу: нейросеть иногда приписывает блюда, которых не было
-// во фразе); (2) внизу окна — ЗАКРЕПЛЁННАЯ кнопка «Добавить всё в „Ужин“»:
-// видна всегда, сколько бы позиций ни распозналось, тап добавляет весь
-// список в дневник с распознанной граммовкой; тап по отдельной карточке,
-// как раньше, открывает экран порции («своя граммовка и комментарий»).
+
 
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -34,7 +24,6 @@ import { FREE_LIMITS } from '@/lib/entitlements'
 import { useFoodStore } from '@/store/useFoodStore'
 import { useThemeColors } from '@/lib/use-theme'
 
-// 1 позиция / 2 позиции / 5 позиций — для тоста кнопки «Добавить всё»
 function pluralPositions(n) {
   const m10 = n % 10
   const m100 = n % 100
@@ -55,17 +44,10 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
   const [error, setError] = useState('')
   const [phrase, setPhrase] = useState('')
   const { toast } = useToast()
-  // Запись в дневник — для кнопки «Добавить всё» (отзыв Кати 27.11:
-  // «отсутствует кнопка добавить»). Защита от двойного тапа — как на
-  // экране порции (tapGuard), иначе два быстрых тапа дублируют записи
+
   const addEntry = useFoodStore((s) => s.addEntry)
   const addAllOnce = useRef(tapGuard()).current
 
-  // Дневной лимит голосовых распознаваний (этап 1 монетизации):
-  // 10 записей в день бесплатно, Premium — безлимит. ЛИМИТИТСЯ ТОЛЬКО
-  // ЗАПИСЬ: распознавание напечатанной фразы не трогаем — там есть
-  // бесплатный путь разбора простых фраз, и дневник остаётся
-  // полноценным без ИИ (матрица 14.11)
   const pro = useProStore((s) => s.pro)
   const voiceLeft = useAiUsageStore((s) => aiRemaining(s, 'voice', pro))
 
@@ -75,8 +57,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
     setError('')
     setResults([])
     setHeard('')
-    // Лимит проверяем ДО записи — чтобы не записывать зря: фразы всё
-    // равно можно ввести текстом ниже (без ИИ-затрат на аудио)
+
     if (!useAiUsageStore.getState().canUse('voice', pro)) {
       setError(
         'Дневной лимит бесплатных голосовых распознаваний исчерпан (' +
@@ -89,7 +70,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
       const perm = await requestRecordingPermissionsAsync()
       if (!perm.granted) {
         setError('Нужно разрешение на микрофон (Настройки → Приложения → Expo Go)')
-        // Сами открываем настройки телефона (отзыв Кати: переход сразу)
+
         openSettingsSoon()
         return
       }
@@ -117,7 +98,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
         await setAudioModeAsync({ allowsRecording: false })
         const uri = recorder.uri
         if (!uri) throw new Error('Запись не сохранилась')
-        // Читаем файл как base64 и отправляем на сервер
+
         const res = await fetch(uri)
         const blob = await res.blob()
         const reader = new FileReader()
@@ -131,13 +112,11 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
         })
 
         const data = await recognizeVoiceAudio(audioBase64)
-        // Списываем ТОЛЬКО успешное распознавание
+
         useAiUsageStore.getState().record('voice')
         setHeard(data.text || '')
         setResults(data.items || [])
-        // Тост о весе — только для одной позиции: при нескольких вес у
-        // каждой свой и показывается прямо на карточках (отзыв Кати:
-        // «где итоговый коллораж, как считались калории?»)
+
         if (data.grams && (data.items || []).length === 1) {
           toast({ title: `⚖️ Распознан вес: ${data.grams} г` })
         }
@@ -165,24 +144,16 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
     }
   }
 
-  // Убрать позицию из распознанного (крестик на карточке): нейросеть
-  // иногда приписывает лишнее блюдо («Яйцо варёное» во фразе про грудку
-  // с гречкой) — теперь лишнее удаляется одним тапом до записи в дневник
   function removeItem(i) {
     setResults((prev) => prev.filter((_, j) => j !== i))
   }
 
-  // «Добавить всё в „Ужин“»: весь распознанный список — в дневник одной
-  // кнопкой. Граммовка — распознанная (или типовая порция базы), калории
-  // считаются как на экране порции: калорийность на 100 г × вес. Тап по
-  // отдельной карточке по-прежнему открывает экран порции — там можно
-  // поправить граммовку и добавить комментарий
   function addAll() {
     addAllOnce(() => {
       if (!results.length) return
       let totalKcal = 0
       for (const it of results) {
-        // Формат как в SelectedFood: у ИИ и базы — kcal100, свои — kcal
+
         const baseItem = it.kcal100 != null ? it : toBuildItem(it)
         const food = buildFood(baseItem)
         const grams = Math.max(
@@ -224,7 +195,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
               end={{ x: 1, y: 1 }}
               colors={
                 recording
-                  ? ['#EF4444', '#B91C1C'] // запись — тревожный красный (семантика)
+                  ? ['#EF4444', '#B91C1C']
                   : [themeColors.accentBright, themeColors.accent]
               }
               style={{ transform: [{ scale: busy ? 0.9 : 1 }] }}
@@ -261,8 +232,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
               Кнопка «Добавить всё» внизу запишет весь список сразу
             </Text>
             {results.map((it, i) => {
-              // Итоговый калораж позиции: калорийность на 100 г × вес порции.
-              // Вес не распознался — честно показываем «на 100 г» без итога
+
               const kcal = estimateItemKcal(it)
               return (
                 <Pressable
@@ -283,8 +253,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
                       {it.source === 'off' ? ' · Open Food Facts' : ''}
                     </Text>
                   </View>
-                  {/* Плюс — подсказка «карточку можно добавить» (отзыв
-                      Кати: кнопки добавить не было видно) */}
+                  { }
                   <Plus size={18} color={themeColors.accentSoft} />
                   <Pressable
                     onPress={() => removeItem(i)}
@@ -299,8 +268,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
               )
             })}
 
-            {/* Итоговый калораж по всей фразе: сумма позиций с распознанным
-                весом + расшифровка, как считали (отзыв Кати) */}
+            { }
             {(() => {
               const kcalList = results.map(estimateItemKcal)
               const known = kcalList.filter((k) => k != null)
@@ -327,8 +295,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
           Голос распознаёт нейросеть. Если кнопка не сработала — введите фразу текстом ниже.
         </Text>
 
-        {/* Остаток дневного лимита голоса: только для бесплатного тарифа;
-            текстовый ввод ниже не лимитирован — дневник работает всегда */}
+        { }
         {!pro ? (
           <Text className="mt-2 text-[13.5px] leading-[17px] text-bear-dim">
             {voiceLeft > 0
@@ -354,10 +321,7 @@ export function VoiceMode({ onPick, mealId, mealName = '', dayOff = 0, onClose =
         </Pressable>
       </ScrollView>
 
-      {/* ЗАКРЕПЛЁННАЯ кнопка «Добавить всё»: живёт вне прокрутки, поэтому
-          видна и при длинном списке распознанного (отзыв Кати 27.11:
-          «текст распознает, но отсутствует кнопка добавить»). Цвет —
-          акцент темы, как у «Добавить в „Ужин“» на экране порции */}
+      { }
       {results.length > 0 && (
         <View className="border-t border-bear-line pt-3">
           <Pressable

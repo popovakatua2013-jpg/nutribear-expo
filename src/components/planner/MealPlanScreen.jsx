@@ -1,32 +1,4 @@
-// Раздел «Меню на неделю» вкладки «План» — встраивается в общий скролл
-// PlanScreen, поэтому корень — View, а не ScrollView.
-// Редизайн 1:1 с макетом Кати от 08.11 (IMG_20261108_230729): ОДНА
-// карточка с шапкой «плитка + заголовок + навигация недели ‹ 2–8 ноя ›»,
-// полоса дней Пн–Вс с датами (выбранный день — фиолетовая рамка + точка
-// — как активная вкладка), приёмы пищи строками («эмодзи-плитка +
-// название + блюда + ккал» и фиолетовый «+»), внизу «Показать все
-// приёмы пищи ⌄» — раскрывает перекус. Действия дня и недели — серые
-// значки БЕЗ подписей под шапкой карточки (просьба Кати 09.11:
-// выпадающий список с подписями раздувал низ карточки).
-// Заполненные дни помечены точкой. Пока неделя пустая —
-// карточка «Как это работает». Тап по «+» — окно «Добавить блюдо» (база
-// продуктов или своё блюдо, галочка «в покупки»). Тап по пилюле
-// «80 г · 200 ккал» — правка граммовки (GramsModal). Тап по названию
-// блюда — замены «похожее по ккал» из базы продуктов (SwapDishModal,
-// просьба Кати 10.11). «Шаблоны» — сохранить любимый день меню и
-// вставить его в любой день одним тапом (просьба Кати 10.11).
-// Копирование дня, очистка дня/недели, «взять меню прошлой недели»;
-// на сегодняшнем дне —
-// «В дневник»: переносит блюда в дневник питания через
-// useFoodStore.addEntry (полный БЖУ по граммовке).
-// Режим compact — узкая колонка: «Меню на неделю» стоит РЯДОМ с
-// «Интервальным питанием» (макет Кати от 09.11): дни без месяца,
-// ккал по приёму столбиком, сокращённые пилюли блюд; вся
-// функциональность сохранена.
-// Кнопка «Добавить рецепт» переехала ИЗ этой карточки в правую колонку
-// PlanScreen — под «Интервальное питание», в пустое место (просьба Кати
-// 09.11); окно рецептов и запись рецепта теперь тоже живут там же.
-// Палитра — planPalette.js (цвета приложения), сетка и шрифты — theme.js.
+
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -51,17 +23,12 @@ import { spacing, radius, F, type } from '@/features/workouts/theme'
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 
-// Обложка блока «Меню на неделю» (просьба Кати 30.11: «сгенерируй
-// обложки для блоков») — медвежонок с листом меню, стоит вместо плитки-
-// иконки в шапке карточки
 const MENU_COVER = require('../../../assets/images/cover-menu.webp')
 
-// Максимум шаблонов дней: без ограничителя список растёт бесконечно
 const MAX_TPL = 12
 
 const WEEKDAYS_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье']
 
-// «1 блюдо / 2 блюда / 5 блюд» — для подписей доступности
 const dishWord = (n) => {
   const m10 = Math.abs(Math.round(n)) % 10
   const m100 = Math.abs(Math.round(n)) % 100
@@ -80,28 +47,23 @@ export function MealPlanScreen({ compact = false }) {
   const { P } = usePlanPalette()
   const styles = makeStyles(P)
   const { toast } = useToast()
-  // Поле названия шаблона в окне «Шаблоны дней»: на Android окно Modal само
-  // не ужмётся под клавиатуру — отступ считает useKeyboardGuard
-  // (аудит клавиатуры Кати 09.12 — «проверь остальное тоже»)
+
   const kb = useKeyboardGuard()
   const [weekKey, setWeekKey] = useState(() => weekKeyOf(new Date()))
-  const [sel, setSel] = useState(0) // выбранный день 0…6
-  const [picker, setPicker] = useState(null) // { dayIdx, mealId }
-  const [copyFrom, setCopyFrom] = useState(null) // idx дня-источника
-  const [gramsFor, setGramsFor] = useState(null) // { dayIdx, mealId, itemId }
-  // Раскрытые приёмы (после добавления сворачиваются — просьба Кати)
+  const [sel, setSel] = useState(0)
+  const [picker, setPicker] = useState(null)
+  const [copyFrom, setCopyFrom] = useState(null)
+  const [gramsFor, setGramsFor] = useState(null)
+
   const [openMeals, setOpenMeals] = useState({})
-  // «Показать все приёмы пищи»: перекус + действия дня; по умолчанию
-  // видно три строки (Завтрак / Обед / Ужин) — как в макете
+
   const [showAll, setShowAll] = useState(false)
-  // Замены блюда («похожее по ккал», просьба Кати 10.11): тап по
-  // названию блюда открывает окно замен из базы продуктов
-  const [swapFor, setSwapFor] = useState(null) // { mealId, itemId }
-  // Шаблоны дней (просьба Кати 10.11): сохранить любимый день меню
-  // и вставить его в любой день одним тапом
+
+  const [swapFor, setSwapFor] = useState(null)
+
   const [tplOpen, setTplOpen] = useState(false)
   const [tplName, setTplName] = useState('')
-  // Окно «Меню от ИИ» — Premium-функция этапа 2 монетизации
+
   const [aiOpen, setAiOpen] = useState(false)
 
   const plan = useMealPlanStore((s) => s.plans[weekKey])
@@ -111,10 +73,9 @@ export function MealPlanScreen({ compact = false }) {
   const todayKey = dayKeyOfDate(new Date())
   const todayIdx = useMemo(() => {
     const idx = WEEKDAYS.findIndex((_, i) => dayKeyOfDate(dayDate(weekKey, i)) === todayKey)
-    return idx // -1 — неделя без сегодня (листаем прошлое/будущее)
+    return idx
   }, [weekKey, todayKey])
 
-  // При входе в текущую неделю сразу открываем сегодняшний день
   useEffect(() => {
     if (todayIdx >= 0) setSel(todayIdx)
   }, [todayIdx])
@@ -125,7 +86,7 @@ export function MealPlanScreen({ compact = false }) {
     MEAL_IDS.reduce((n, m) => n + (week[idx]?.[m]?.length || 0), 0)
 
   const weekDishes = useMemo(
-    () => WEEKDAYS.reduce((acc, _, i) => acc + countDay(i), 0), // eslint-disable-line react-hooks/exhaustive-deps
+    () => WEEKDAYS.reduce((acc, _, i) => acc + countDay(i), 0),
     [week],
   )
 
@@ -133,7 +94,7 @@ export function MealPlanScreen({ compact = false }) {
     const a = dayDate(weekKey, 0)
     const b = dayDate(weekKey, 6)
     const sameMonth = a.getMonth() === b.getMonth()
-    // Компактный формат для шапки карточки: «2–8 ноя» / «29 сен–5 окт»
+
     return sameMonth
       ? `${a.getDate()}–${b.getDate()} ${MONTHS[b.getMonth()]}`
       : `${fmtDate(a)}–${fmtDate(b)}`
@@ -144,8 +105,6 @@ export function MealPlanScreen({ compact = false }) {
   const dayDishes = countDay(sel)
   const isSelToday = sel === todayIdx
 
-  // Три приёма всегда, перекус — за «Показать все» (действия теперь
-  // — серые значки под шапкой, просьба Кати 09.11)
   const visibleMeals = showAll ? MEAL_IDS : MEAL_IDS.slice(0, 3)
 
   const onPick = (item) => {
@@ -208,7 +167,6 @@ export function MealPlanScreen({ compact = false }) {
     ])
   }
 
-  // ─── Шаблоны дней: сохранить выбранный день / вставить шаблон ───
   const saveTemplate = () => {
     if (countDay(sel) === 0) {
       toast({ title: 'День пустой', description: 'Сначала добавьте блюда — потом сохраните день в шаблон' })
@@ -244,7 +202,6 @@ export function MealPlanScreen({ compact = false }) {
     ])
   }
 
-  // ─── Замены блюда: тап по названию → окно «похожее по ккал» ───
   const onSwapReplace = (newItem) => {
     if (!swapFor) return
     const { mealId, itemId } = swapFor
@@ -257,10 +214,6 @@ export function MealPlanScreen({ compact = false }) {
     setSwapFor(null)
   }
 
-  // Перенос меню в дневник: защита от двойного тапа — двойной тап
-  // переносил всё меню дважды (урок из отзывов конкурента).
-  // Проверка «меню пустое» — ДО защиты: неудачная попытка не должна
-  // съедать следующую
   const transferOnce = useRef(tapGuard()).current
   const transferToDiary = () => {
     if (!day) return
@@ -289,19 +242,14 @@ export function MealPlanScreen({ compact = false }) {
   }
 
   return (
-    // Правка Кати 25.11, пятый круг («вкладка план — вообще не оформлена!
-    // Ни рамок ни свечения ни градиента»): карточка на NeonCard — кайма,
-    // градиент и свечение те же, что у блоков «Главной» и «Отчётов»
+
     <NeonCard
       style={[styles.card, compact && styles.cardC]}
       innerStyle={[styles.cardInner, compact && styles.cardInnerC]}
     >
-      {/* Шапка карточки: плитка + заголовок + навигация недели.
-          В компактном режиме навигация недели переносится на строку
-          под заголовком (flexWrap: заголовку хватает ширины) */}
+      { }
       <View style={[styles.cardHead, compact && styles.cardHeadC]}>
-        {/* Обложка блока вместо плитки-иконки (просьба Кати 30.11) —
-            крупная шапка: картинка 44 и заголовок 15 */}
+        { }
         <Image
           source={MENU_COVER}
           style={[styles.cardCover, compact && styles.cardCoverC]}
@@ -334,14 +282,9 @@ export function MealPlanScreen({ compact = false }) {
         </View>
       </View>
 
-      {/* Действия дня и недели — серые значки БЕЗ подписей под шапкой
-          (просьба Кати 09.11: выпадающий список с подписями раздувал
-          низ карточки). Поведение то же: копия дня, шаблоны, очистка
-          дня, «в дневник» (только на сегодняшнем дне), меню прошлой
-          недели, очистка недели */}
+      { }
       <View style={styles.headActions}>
-        {/* Меню от ИИ — Premium (этап 2): первый значок, акцентный цвет —
-            сразу отличим от серых действий дня/недели */}
+        { }
         <Pressable
           onPress={() => setAiOpen(true)}
           style={styles.headAction}
@@ -373,13 +316,8 @@ export function MealPlanScreen({ compact = false }) {
         </Pressable>
       </View>
 
-      {/* Полоса дней Пн–Вс с датами — как в макете: выбранный день в
-          лаймовой рамке с точкой, заполненные дни — с точкой */}
-      {/* В компактном режиме карусели (правка Кати 28.11: «блоки карусели
-          в два раза меньше по высоте») ряд карусели имеет фиксированную
-          высоту ~половину прежней — содержимое под шапкой листается
-          вертикально внутри карточки. В полном режиме ScrollView просто
-          равен контенту (scrollEnabled false) — вид как раньше */}
+      { }
+      { }
       <ScrollView
         style={compact ? { flex: 1 } : undefined}
         scrollEnabled={compact}
@@ -411,8 +349,7 @@ export function MealPlanScreen({ compact = false }) {
               >
                 <Text style={[styles.dayName, active && styles.dayNameOn]}>{label}</Text>
                 <Text style={[styles.dayNum, active && styles.dayNumOn]}>
-                  {/* в компактном режиме — только число: месяц виден в
-                      надписи недели «2–8 ноя» */}
+                  { }
                   {compact ? d.getDate() : `${d.getDate()}.${d.getMonth() + 1}`}
                 </Text>
               </View>
@@ -422,12 +359,9 @@ export function MealPlanScreen({ compact = false }) {
         })}
       </View>
 
-      {/* Строки приёмов с «+» видны ВСЕГДА (выбор Кати: при пустой
-          неделе был только текст подсказки, и было неясно, куда вводить
-          продукты; подсказка «как это работает» удалена — просьба
-          Кати 09.12: «удали все подсказки») */}
+      { }
       <>
-          {/* Шапка выбранного дня: название + план дня в ккал */}
+          { }
           <View style={[styles.dayHead, compact && styles.dayHeadC]}>
             <Text style={[styles.dayName2, compact && styles.dayName2C]} numberOfLines={1}>
               {WEEKDAYS_FULL[sel]}
@@ -435,14 +369,13 @@ export function MealPlanScreen({ compact = false }) {
             </Text>
             {dayDishes > 0 && (
               <View style={styles.kcalPill}>
-                {/* «по плану» — чтобы не путать план дня со «съедено» из «Прогресса» */}
+                { }
                 <Text numberOfLines={1} style={styles.kcalPillText}>по плану · {formatNum(selKcal)} ккал</Text>
               </View>
             )}
           </View>
 
-          {/* Приёмы пищи строками — как в макете; тап — раскрыть блюда,
-              «+» — добавить */}
+          { }
           {visibleMeals.map((mealId) => {
             const items = day?.[mealId] || []
             const open = Boolean(openMeals[mealId])
@@ -451,8 +384,8 @@ export function MealPlanScreen({ compact = false }) {
               ? items.length === 1
                 ? items[0].name
                 : `${items[0].name} и ещё ${items.length - 1}`
-              : // «пусто» звучало как «здесь ничего нет» (предложение 16.12) —
-                // теперь это призыв к действию: «Добавьте завтрак»
+              :
+
                 `Добавьте ${MEAL_NAMES[mealId].toLowerCase()}`
             return (
               <View key={mealId} style={[styles.mealBlock, compact && styles.mealBlockC]}>
@@ -474,7 +407,7 @@ export function MealPlanScreen({ compact = false }) {
                   </View>
                   {items.length > 0 && (
                     compact ? (
-                      /* компактно: ккал столбиком — число + «ккал» */
+
                       <View style={styles.mealKcalCol}>
                         <Text style={styles.mealKcalVal}>{formatNum(mealKcal)}</Text>
                         <Text style={styles.mealKcalUnit}>ккал</Text>
@@ -506,8 +439,7 @@ export function MealPlanScreen({ compact = false }) {
                       style={[styles.itemMetaBtn, compact && styles.itemMetaBtnC]}
                       accessibilityLabel={`Изменить порцию: ${it.name}`}
                     >
-                      {/* компактно — только граммы: ккал по приёму видны
-                          столбиком справа от названия приёма */}
+                      { }
                       <Text
                         numberOfLines={1}
                         adjustsFontSizeToFit
@@ -531,12 +463,7 @@ export function MealPlanScreen({ compact = false }) {
             )
           })}
 
-          {/* «Показать все приёмы пищи» — раскрывает перекус (действия
-              переехали под шапку). ЗАКРАШЕНА ПО ТЕМЕ (просьба Кати
-              09.12: «кнопка все приемы пищи закрасить по темам») —
-              заливка акцентом темы, как у активных чипов и кнопок:
-              свёрнута — сплошной акцент с шевроном вниз, раскрыта —
-              мягкая подложка темы с шевроном вверх, состояния различимы */}
+          { }
           <Pressable
             style={[styles.showAll, compact && styles.showAllC, showAll && styles.showAllOn]}
             onPress={() => setShowAll((v) => !v)}
@@ -554,11 +481,10 @@ export function MealPlanScreen({ compact = false }) {
       </>
       </ScrollView>
 
-      {/* Окно добавления блюда */}
+      { }
       <AddDishModal open={!!picker} onClose={() => setPicker(null)} onPick={onPick} />
 
-      {/* Окно «Меню от ИИ» — Premium: генерация недели одним запросом,
-          для free — paywall с кодом активации Premium */}
+      { }
       <AiMenuModal
         open={aiOpen}
         weekKey={weekKey}
@@ -566,23 +492,21 @@ export function MealPlanScreen({ compact = false }) {
         onClose={() => setAiOpen(false)}
       />
 
-      {/* Окно правки граммовки блюда */}
+      { }
       <GramsModal
         item={gramsFor ? (day?.[gramsFor.mealId] || []).find((x) => x.id === gramsFor.itemId) : null}
         onClose={() => setGramsFor(null)}
         onSave={saveGrams}
       />
 
-      {/* Окно замен блюда: «похожее по ккал» из базы — тап по названию
-          блюда (просьба Кати 10.11); порция замены подгоняется под те
-          же ккал, что у текущего блюда */}
+      { }
       <SwapDishModal
         item={swapFor ? (day?.[swapFor.mealId] || []).find((x) => x.id === swapFor.itemId) : null}
         onClose={() => setSwapFor(null)}
         onReplace={onSwapReplace}
       />
 
-      {/* Окно копирования дня: куда */}
+      { }
       <Modal visible={copyFrom !== null} transparent animationType="fade" onRequestClose={() => setCopyFrom(null)}>
         <Pressable style={styles.copyBackdrop} onPress={() => setCopyFrom(null)}>
           <Pressable style={styles.copySheet} onPress={() => {}}>
@@ -604,10 +528,7 @@ export function MealPlanScreen({ compact = false }) {
         </Pressable>
       </Modal>
 
-      {/* Окно шаблонов дней: список + сохранение выбранного дня.
-          Тап по шаблону — вставить в выбранный день одним тапом
-          (просьба Кати 10.11: «сохраняешь любимый день меню и вставляешь
-          его на любой день одним тапом») */}
+      { }
       <Modal visible={tplOpen} transparent animationType="fade" onRequestClose={() => setTplOpen(false)}>
         <Pressable style={styles.copyBackdrop} onPress={() => setTplOpen(false)} onLayout={kb.onLayout}>
           <Pressable
@@ -677,34 +598,18 @@ export function MealPlanScreen({ compact = false }) {
 }
 
 const makeStyles = (P) => ({
-  // Карточка «Меню на неделю» — фон/кайма/градиент даёт NeonCard,
-  // здесь — только отступ и внутренний паддинг (cardInner)
+
   card: {
     marginTop: spacing.l,
   },
-  // Карусель (compact): marginTop от вертикальной вёрстки сдвигал меню
-  // ВНИЗ относительно карточки голодания (у той отступа нет) — верхние
-  // края расходились, карточки стояли разной высоты. Теперь в карусели
-  // отступа нет, а flex: 1 тянет карточку на высоту ряда карусели
-  // (alignItems: 'stretch') ровно как fastCard — правка Кати 27.11:
-  // «разной высоты — сделать одинаково»
+
   cardC: { flex: 1, marginTop: 0 },
   cardInner: {
     padding: spacing.l,
   },
-  // «и все поменьше» (тот же отзыв): в карусели внутренний паддинг уже.
-  // space-between — когда ряд карусели выше естественной высоты меню
-  // (ряд задаёт «Прогресс»), блоки меню распределяются по высоте, а не
-  // комкаются сверху с пустотой под «Все приёмы пищи»
-  // flex: 1 — КРИТИЧНО (правка Кати 30.11: «данные меню на неделю
-  // не читаются»): без него внутренний View NeonCard растягивается
-  // по контенту, а вложенный ScrollView с flex:1 в контейнере без
-  // точной высоты схлопывается в 0 — полоса дней и приёмы пищи
-  // вообще не рисовались (на скрине — пустая карточка под шапкой)
+
   cardInnerC: { padding: spacing.m, justifyContent: 'space-between', flex: 1 },
 
-  // Обложка блока (просьба Кати 30.11): вместо плитки-иконки в шапке —
-  // сгенерированная картинка (медвежонок с листом меню)
   cardCover: {
     width: 46,
     height: 46,
@@ -712,26 +617,16 @@ const makeStyles = (P) => ({
   },
   cardCoverC: { width: 44, height: 44, borderRadius: 13 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  // компактно: зазор 8 — шапка (плитка + заголовок + навигация недели)
-  // помещается в ОДНУ строку, вторая строка навигации не набирается
+
   cardHeadC: { gap: 8 },
   cardTitle: { ...type.title, fontSize: 16, color: P.text, flex: 1 },
-  // компактный режим: заголовок ужается сам, навигация недели стоит на
-  // той же строке (flexShrink — строка не переносится даже на узких
-  // экранах, заголовок сжимается adjustsFontSizeToFit). 15 вместо
-  // 13.5 — правка Кати 30.11: шапки блоков карусели слишком мелкие
+
   cardTitleC: { fontSize: 15, minWidth: 84, flexShrink: 1 },
   weekNav: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   weekArrow: { width: 24, height: 28, alignItems: 'center', justifyContent: 'center' },
   weekArrowC: { width: 22, height: 24 },
   weekLabel: { fontSize: 12, fontWeight: '600', fontFamily: F[600], color: P.text2, minWidth: 52, textAlign: 'center' },
 
-  // Полоса дней: имя + дата в рамке у выбранного, точка у заполненных.
-  // Шрифты крупнее (правка Кати 30.11: «дни недели добавить, данные
-  // не читаются» — полоса была не видна из-за схлопнувшегося ScrollView,
-  // а мелкие подписи сливались). Уплотнение 09.12: полоса ближе к шапке,
-  // рамки дней ниже — карточка без «пустого пространства» (просьба
-  // Кати 09.12)
   daysStrip: { flexDirection: 'row', gap: 4, marginTop: 8 },
   daysStripC: { marginTop: 6 },
   dayCol: { flex: 1, alignItems: 'center', gap: 3 },
@@ -760,7 +655,6 @@ const makeStyles = (P) => ({
   },
   dayDotOn: { backgroundColor: P.accentText },
 
-  // Шапка дня: название + пилюля «по плану · N ккал» (уплотнение 09.12)
   dayHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -781,15 +675,10 @@ const makeStyles = (P) => ({
   },
   kcalPillText: { fontSize: 12, fontWeight: '700', fontFamily: F[700], color: P.accentText },
 
-  // Строки приёмов: плитка-эмодзи + название + блюда + ккал + «+».
-  // Компактные размеры увеличены (правка Кати 30.11: данные должны
-  // читаться) — название 14.5, сводка 12. Уплотнение 09.12 (просьба
-  // «очень много пустого пространства»): строки 36, плитка 30,
-  // зазор между приёмами 5 — карточка выше не раздувается
   mealBlock: { marginTop: 5 },
   mealBlockC: { marginTop: 4 },
   mealRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
-  // компактный режим: ужаться, чтобы строка поместилась в узкую колонку
+
   mealRowC: { gap: 6, minHeight: 32 },
   mealTile: {
     width: 30,
@@ -817,7 +706,7 @@ const makeStyles = (P) => ({
     justifyContent: 'center',
   },
   mealAddC: { width: 24, height: 24, borderRadius: 12 },
-  // ккал по приёму столбиком (компактный режим)
+
   mealKcalCol: { alignItems: 'flex-end', flexShrink: 0 },
   mealKcalVal: { fontSize: 13.5, fontWeight: '800', fontFamily: F[800], color: P.text, fontVariant: ['tabular-nums'] },
   mealKcalUnit: { fontSize: 10, fontWeight: '600', fontFamily: F[600], color: P.text3, marginTop: -1 },
@@ -833,7 +722,7 @@ const makeStyles = (P) => ({
     minHeight: 32,
   },
   itemEmoji: { fontSize: 14, width: 20, textAlign: 'center' },
-  // тап по названию блюда — окно замен «похожее по ккал» (просьба Кати 10.11)
+
   itemNameBtn: { flex: 1, minWidth: 0 },
   itemName: { ...type.body, color: P.text, fontSize: 14 },
   itemMetaBtn: {
@@ -850,12 +739,6 @@ const makeStyles = (P) => ({
   itemDel: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   itemDelC: { width: 26, height: 26 },
 
-  // «Показать все приёмы пищи» — ровная строка: текст по центру без
-  // сжатия, шеврон по середине; подпись на узкой карточке короче.
-  // ЗАКРАШЕНА ПО ТЕМЕ (просьба Кати 09.12): свёрнута — сплошной
-  // акцент темы с «чернильным» текстом (как активные чипы планов
-  // голодания и кнопки), раскрыта — мягкая подложка с ярким
-  // акцентным текстом — состояния различимы на глаз
   showAll: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -867,18 +750,11 @@ const makeStyles = (P) => ({
     marginTop: 6,
   },
   showAllOn: { backgroundColor: P.accentSoft },
-  // «все поменьше»: в карусели строка ниже и ближе к приёмам (32 —
-  // правка Кати 30.11: строка снова нажимается пальцем, 26 было мало)
+
   showAllC: { height: 32, marginTop: 5 },
   showAllText: { fontSize: 13, fontWeight: '700', fontFamily: F[700], color: P.accentInk },
   showAllTextOn: { color: P.accentText },
 
-  // Действия дня/недели — серые значки без подписей под шапкой
-  // (просьба Кати 09.11); ВСЕГДА в одну строку — чипы ужаты и
-  // растягиваются равными долями, без переноса (отзыв Кати 10.11:
-  // «серые чипы установить в одну строчку»). Уплотнение 09.12:
-  // значки шире (32) и с зазором 8 — ряд занимает ширину карточки,
-  // по бокам не копится пустота, в высоту блок ниже
   headActions: {
     flexDirection: 'row',
     flexWrap: 'nowrap',
@@ -897,7 +773,6 @@ const makeStyles = (P) => ({
     justifyContent: 'center',
   },
 
-  // Окно «куда скопировать день»
   copyBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   copySheet: {
     backgroundColor: P.tile,
@@ -924,7 +799,6 @@ const makeStyles = (P) => ({
   copyPillText: { fontSize: 14, fontWeight: '700', fontFamily: F[700], color: P.text },
   copyHint: { ...type.caption, color: P.text3, textAlign: 'center', marginTop: spacing.m },
 
-  // Окно шаблонов дней (список + сохранение выбранного дня)
   tplSheet: {
     backgroundColor: P.tile,
     borderColor: P.line,

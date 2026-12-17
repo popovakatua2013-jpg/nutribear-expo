@@ -1,8 +1,4 @@
-// Аудит мёртвого кода (запрос Кати 03.12: «проверь на мертвый код, мусор»).
-// 1) Файлы src/**, на которые не ссылается ни один импорт.
-// 2) Экспортируемые символы lib/…, не используемые больше нигде.
-// 3) Картинки-ассеты без единого упоминания.
-// Вывод — только отчёт в stdout; решения о удалении принимает человек.
+
 
 const fs = require('fs')
 const path = require('path')
@@ -26,14 +22,12 @@ const appFiles = fs.existsSync(APP) ? walk(APP) : []
 const testFiles = fs.existsSync(path.join(ROOT, '__tests__'))
   ? walk(path.join(ROOT, '__tests__'))
   : []
-// Граф импортов — по src+app (продуктовый код), а ссылки на символы
-// ищем и в тестах: экспорт, который жив только ради теста, удалять нельзя
+
 const allFiles = [...srcFiles, ...appFiles]
 const scanFiles = [...allFiles, ...testFiles]
 const rel = (p) => path.relative(ROOT, p)
 
-// ── граф импортов ────────────────────────────────────────────────────
-const importsOf = new Map() // file -> Set(file)
+const importsOf = new Map()
 const importLines = new Map()
 
 for (const f of scanFiles) {
@@ -46,7 +40,7 @@ for (const f of scanFiles) {
     let target = null
     if (spec.startsWith('@/')) target = path.join(ROOT, 'src', spec.slice(2))
     else if (spec.startsWith('.')) target = path.resolve(path.dirname(f), spec)
-    else continue // node_modules
+    else continue
     for (const cand of [
       target,
       `${target}.js`,
@@ -65,8 +59,6 @@ for (const f of scanFiles) {
   importLines.set(f, code)
 }
 
-// ── 1. файлы без входящих ссылок (только из продуктового кода src+app:
-// файл, который живёт лишь ради собственного теста, — тоже мёртвый) ────
 const inbound = new Map(allFiles.map((f) => [f, 0]))
 for (const f of allFiles) {
   for (const d of importsOf.get(f)) {
@@ -76,11 +68,6 @@ for (const f of allFiles) {
 
 const orphans = srcFiles.filter((f) => (inbound.get(f) || 0) === 0)
 
-// ── 2. неиспользуемые экспорты lib ───────────────────────────────────
-// DEAD — символ не встречается нигде, кроме своего объявления (в том
-// числе внутри своего файла): мёртвый код. WIDE — используется только
-// внутри своего файла (экспорт шире нужного) или только тестами
-// (экспорт ради регрессии — не трогаем)
 const unusedExports = []
 for (const f of srcFiles.filter((p) => p.includes(`${path.sep}lib${path.sep}`))) {
   const code = importLines.get(f)
@@ -94,9 +81,7 @@ for (const f of srcFiles.filter((p) => p.includes(`${path.sep}lib${path.sep}`)))
       .filter((o) => o !== f)
       .some((o) => useRe.test(importLines.get(o)))
     const outsideTests = testFiles.some((o) => useRe.test(importLines.get(o)))
-    // СЧЁТ вхождений в своём файле — ТОЛЬКО с флагом g: без него
-    // String.match возвращает один матч и «использование внутри файла»
-    // всегда false (потом все внутренние вызовы попадали в DEAD)
+
     const insideUses = (code.match(new RegExp(`\\b${name}\\b`, 'g')) || []).length > 1
     if (!outsideProduct && !outsideTests && !insideUses) {
       unusedExports.push({ file: rel(f), name, kind: 'DEAD' })
@@ -106,13 +91,11 @@ for (const f of srcFiles.filter((p) => p.includes(`${path.sep}lib${path.sep}`)))
   }
 }
 
-// ── 3. ассеты без упоминаний ────────────────────────────────────────
 const allCode = allFiles.map((f) => importLines.get(f)).join('\n')
 const unusedAssets = fs.existsSync(ASSETS)
   ? fs.readdirSync(ASSETS).filter((a) => !allCode.includes(a))
   : []
 
-// ── отчёт ───────────────────────────────────────────────────────────
 console.log('=== 1. Файлы src без входящих импортов ===')
 console.log(orphans.length ? orphans.map(rel).join('\n') : '(нет)')
 console.log('\n=== 2. Экспорты lib: мёртвые (DEAD) и лишний export (WIDE) ===')

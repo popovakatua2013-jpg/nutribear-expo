@@ -1,10 +1,5 @@
-// Тесты аудита 09.11.2026: план питания и список покупок должны
-// переноситься копией (applyBackup) — раньше разделов в копии не было,
-// и при переносе на новый телефон план/покупки терялись. Также:
-// мусорные недели/строки фильтруются, лимиты соблюдаются, а копия без
-// этих разделов (старый формат) НЕ трогает текущие данные.
 
-// RN-стабы должны встать до импортов сторов
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 jest.mock('@/lib/photos', () => ({
@@ -75,8 +70,8 @@ describe('applyBackup: план питания и покупки перенос�
     expect(saved).toHaveLength(2)
     const noId = saved.find((it) => it.name === 'Без id')
     expect(noId.qty).toBe(3)
-    expect(typeof noId.id).toBe('string') // id сгенерирован
-    expect(saved.find((it) => it.name === 'Молоко').qty).toBe(1) // 0 → минимум 1
+    expect(typeof noId.id).toBe('string')
+    expect(saved.find((it) => it.name === 'Молоко').qty).toBe(1)
   })
 
   test('лимит списка покупок из копии — 200 строк', async () => {

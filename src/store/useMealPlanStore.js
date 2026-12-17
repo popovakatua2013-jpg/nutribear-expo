@@ -1,15 +1,4 @@
-// План питания на неделю (вкладка «План» → сегмент «Меню»).
-// Хранение: plans[weekKey][dayIdx][mealId] = [items], где weekKey —
-// дата понедельника недели 'YYYY-MM-DD' (недели с понедельника, как в
-// календарях отчётов), dayIdx 0…6, mealId — приёмы из MEAL_IDS.
-// templates — шаблоны дней (просьба Кати 10.11): [{ id, name, day,
-// kcal, dishes, createdAt }], «day» — тот же пустой день { breakfast:
-// [], lunch: [], dinner: [], snack: [] }; сохранённый любимый день
-// вставляется в любой день одним тапом.
-// Элемент меню — выжимка из buildFood (продукт базы или «своё блюдо»)
-// + граммовка и ккал порции: этого достаточно, чтобы «В дневник»
-// записал блюдо через useFoodStore.addEntry с полным БЖУ.
-// Сохраняется в AsyncStorage, как остальные сторы приложения.
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
@@ -36,17 +25,14 @@ export const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
 const pad = (n) => String(n).padStart(2, '0')
 
-/** Ключ недели (дата понедельника) для даты: 'YYYY-MM-DD'.
- * Полдень в дате — от сдвигов часового пояса/DST вокруг полуночи. */
 export function weekKeyOf(date) {
   const d = new Date(date)
   d.setHours(12, 0, 0, 0)
-  const dow = (d.getDay() + 6) % 7 // 0 = понедельник
+  const dow = (d.getDay() + 6) % 7
   d.setDate(d.getDate() - dow)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** Ключ недели, сдвинутый на n недель (n может быть отрицательным) */
 export function weekKeyShift(weekKey, n) {
   const [y, m, dd] = weekKey.split('-').map(Number)
   const d = new Date(y, m - 1, dd, 12)
@@ -54,7 +40,6 @@ export function weekKeyShift(weekKey, n) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** Дата (Date) дня недели внутри недели weekKey: idx 0 = понедельник */
 export function dayDate(weekKey, idx) {
   const [y, m, dd] = weekKey.split('-').map(Number)
   const d = new Date(y, m - 1, dd, 12)
@@ -62,12 +47,10 @@ export function dayDate(weekKey, idx) {
   return d
 }
 
-/** Пустой день плана: все приёмы пустые */
 export function emptyDay() {
   return { breakfast: [], lunch: [], dinner: [], snack: [] }
 }
 
-/** Сумма калорий дня плана */
 export function dayKcal(planDay) {
   if (!planDay) return 0
   return Math.round(
@@ -83,9 +66,8 @@ export const useMealPlanStore = create(
   persist(
     (set, get) => ({
       plans: {},
-      templates: [], // шаблоны дней меню — см. шапку файла
+      templates: [],
 
-      /** Добавить блюдо в приём: item — buildFood-подобный объект + grams */
       addItem(weekKey, dayIdx, mealId, item) {
         const planItem = {
           id: makeId(),
@@ -132,9 +114,6 @@ export const useMealPlanStore = create(
         })
       },
 
-      /** Изменить граммовку блюда: ккал пересчитываются от калорийности
-       * на 100 г (kcal100). Границы 10…2000 г. Для «своего блюда»
-       * kcal100 — калорийность базовой порции (100 г), формула та же. */
       updateGrams(weekKey, dayIdx, mealId, itemId, grams) {
         const g = Math.max(10, Math.min(2000, Math.round(Number(grams) || 0)))
         set((state) => {
@@ -166,9 +145,6 @@ export const useMealPlanStore = create(
         })
       },
 
-      /** Заменить блюдо в приёме другим (замены «похожее по ккал»,
-       * просьба Кати 10.11): новый item встаёт на то же место, у копии
-       * новый id. Форма planItem — как в addItem */
       replaceItem(weekKey, dayIdx, mealId, itemId, item) {
         set((state) => {
           const week = state.plans[weekKey]
@@ -201,11 +177,6 @@ export const useMealPlanStore = create(
         })
       },
 
-      // ─── Шаблоны дней («сохраняешь любимый день меню и вставляешь
-      // его на любой день одним тапом», просьба Кати 10.11) ───
-
-      /** Сохранить меню дня как шаблон. Пустой день — null (сохранять
-       * нечего). Имя — до 30 символов, без имени — «Шаблон N» */
       saveDayAsTemplate(weekKey, dayIdx, name) {
         const src = get().plans[weekKey]?.[dayIdx]
         const day = emptyDay()
@@ -230,8 +201,6 @@ export const useMealPlanStore = create(
         return tpl
       },
 
-      /** Вставить шаблон в день (меню дня заменяется, как при
-       * копировании); id у блюд новые. false — шаблона нет */
       applyTemplate(templateId, weekKey, dayIdx) {
         const tpl = get().templates.find((t) => t.id === templateId)
         if (!tpl) return false
@@ -246,7 +215,6 @@ export const useMealPlanStore = create(
         return true
       },
 
-      /** Удалить шаблон. false — шаблона не было */
       removeTemplate(templateId) {
         const before = get().templates.length
         set((state) => ({
@@ -255,7 +223,6 @@ export const useMealPlanStore = create(
         return get().templates.length < before
       },
 
-      /** Копировать день (в т.ч. между неделями); id у копий новые */
       copyDay(fromWeekKey, fromIdx, toWeekKey, toIdx) {
         set((state) => {
           const src = state.plans[fromWeekKey]?.[fromIdx]
@@ -278,7 +245,6 @@ export const useMealPlanStore = create(
         })
       },
 
-      /** Заполнить неделю копией предыдущей. false — у прошлой нет меню */
       copyPrevWeek(weekKey) {
         const src = get().plans[weekKeyShift(weekKey, -1)]
         if (!src) return false
@@ -307,11 +273,6 @@ export const useMealPlanStore = create(
         })
       },
 
-      /** Заменить меню недели целиком (ИИ-меню на неделю, этап 2
-       * монетизации): days — массив из 7 элементов (null или
-       * { breakfast, lunch, dinner, snack } с блюдами формата addItem).
-       * Один set вместо 28 addItem'ов — одна запись AsyncStorage вместо
-       * целой серии. Id у блюд проставляются новые — уникальные. */
       setWeek(weekKey, days) {
         set((state) => {
           const week = {}
@@ -334,8 +295,7 @@ export const useMealPlanStore = create(
     {
       name: 'nutribear-meal-plan',
       storage: createJSONStorage(() => AsyncStorage),
-      // v2 — шаблоны дней: у старых хранилищ поля templates нет, merge
-      // оставит начальный [] — ничего не ломает, миграция не нужна
+
       version: 2,
       migrate: (state) => state,
     },

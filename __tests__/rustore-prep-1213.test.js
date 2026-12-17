@@ -1,15 +1,4 @@
-// Готовность к публикации в RuStore (13.12, запрос Кати: «выложить в
-// рустор прямо сейчас», монетизация самозанятой через ЮKassa):
-//   — версия выше предыдущей (versionCode 45 > 44): RuStore принимает
-//     обновления только с большим versionCode и той же подписью;
-//   — запрещённые разрешения RuStore не попадают в приложение, лишнее
-//     чувствительное SYSTEM_ALERT_WINDOW вырезано через blockedPermissions
-//     (в сгенерированном манифесте оно помечается tools:node="remove" и
-//     Gradle-мерджер исключает его из финального APK);
-//   — материалы карточки: иконка 512×512 без прозрачности, листинг,
-//     политика и оферта на GitHub Pages;
-//   — страница оплаты: поддержка платёжной ссылки ЮKassa (строка или
-//     объект {month, year}) и mailto-фолбэк, пока ЮKassa не подключена.
+
 
 const fs = require('fs')
 const path = require('path')
@@ -18,9 +7,6 @@ const ROOT = path.join(__dirname, '..')
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8')
 const exists = (...p) => fs.existsSync(path.join(ROOT, ...p))
 
-// Официальный список запрещённых разрешений RuStore (help → «Типы
-// разрешений», сверено 13.12). Ни одно из них не должно попасть в app.json
-// и в сгенерированный манифест.
 const RUSTORE_FORBIDDEN = [
   'ACCESS_CHECKIN_PROPERTIES', 'ACCOUNT_MANAGER', 'BIND_APPWIDGET',
   'BLUETOOTH_PRIVILEGED', 'BROADCAST_PACKAGE_REMOVED', 'BROADCAST_SMS',
@@ -45,7 +31,7 @@ describe('RuStore: версия и манифест', () => {
   const android = appJson.expo.android
 
   test('version поднята выше 1.1.30, versionCode выше 44', () => {
-    // 17.12: сравнение «не меньше» — бампы 1.1.32/1.1.33 не роняют тест
+
     const v = appJson.expo.version.split('.').map(Number)
     expect(v[0] > 1 || v[1] > 1 || v[2] >= 31).toBe(true)
     expect(android.versionCode).toBeGreaterThanOrEqual(45)
@@ -90,7 +76,7 @@ describe('RuStore: манифест после prebuild', () => {
 describe('RuStore: материалы карточки', () => {
   test('иконка 512×512 PNG, меньше 3 МБ (требование RuStore)', () => {
     const buf = fs.readFileSync(path.join(ROOT, 'rustore', 'icon-512.png'))
-    // PNG IHDR: ширина на байте 16, высота на байте 20 (big-endian)
+
     expect(buf.readUInt32BE(16)).toBe(512)
     expect(buf.readUInt32BE(20)).toBe(512)
     expect(buf.length).toBeLessThan(3 * 1024 * 1024)
@@ -109,7 +95,7 @@ describe('RuStore: материалы карточки', () => {
     expect(listing).toContain('12+')
     expect(listing).toContain('не является медицинской')
     expect(listing).toMatch(/Краткое описание[\s\S]{0,200}Дневник питания с ИИ/)
-    // правило модерации 6.4: нет «лучший», «единственный», «самый»
+
     expect(listing).not.toMatch(/лучший|единственный|самый/i)
   })
 

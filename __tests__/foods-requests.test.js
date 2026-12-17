@@ -1,6 +1,4 @@
-// Тесты нового набора продуктов (foods-requests.js) и порций рецептов:
-// уникальные id, полнота полей, ключевые позиции присутствуют, БЖУ в
-// разумных пределах; граммовка порции рецепта делится на число порций.
+
 
 import { REQUESTED_FOODS } from '@/lib/data/foods-requests'
 import { FOODS } from '@/lib/data/foods'
@@ -26,8 +24,7 @@ describe('REQUESTED_FOODS — набор по запросам', () => {
   test('в базе нет дубликатов с существующими продуктами', () => {
     const existing = new Set(FOODS.map((f) => f.id))
     const requested = REQUESTED_FOODS.map((f) => f.id)
-    // REQUESTED_FOODS уже входят в FOODS — дубликатом считается повторный id
-    // внутри самой базы
+
     expect(existing.size).toBe(FOODS.length)
     expect(new Set(requested).size).toBe(requested.length)
   })
@@ -104,7 +101,7 @@ describe('gramsPerServing — порции рецептов', () => {
   test('битые значения не ломают расчёт', () => {
     expect(gramsPerServing({ grams: 0, servings: 4 })).toBe(0)
     expect(gramsPerServing(null)).toBe(0)
-    // число порций зажимается в 1–24: 99 → 24, 100/24 ≈ 4 г
+
     expect(gramsPerServing({ grams: 100, servings: 99 })).toBe(4)
     expect(gramsPerServing({ grams: 100, servings: 0 })).toBe(100)
   })

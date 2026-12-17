@@ -1,13 +1,4 @@
-// Сворачиваемая карточка: свёрнута по умолчанию, тап по шапке раскрывает.
-// Если передан storageKey — состояние запоминается между запусками
-// (useUiPrefsStore, AsyncStorage). Шапка: иконка + заголовок + короткая
-// сводка + шеврон. Слот right — для тумблеров: он ВНЕ нажимаемой шапки,
-// чтобы переключатель не сворачивал карточку. Тело рендерится только
-// в раскрытом виде. Поверхность и шапка — в стиле вкладки «Тело»
-// (фиолетовая bear-bodyCard, иконка — в градиентном чипе BodyChip):
-// карточки вкладки «Ещё» выглядят как карточки «Тела» (единый стиль).
-// Режим embedded (редизайн «Ещё» в групповое меню): без оболочки и
-// шапки — только содержимое; строка меню и раскрытие живут в MenuRow.
+
 
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -16,7 +7,6 @@ import { ChevronDown } from 'lucide-react-native'
 import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import { BodyChip } from './BodyChip'
 import { useThemeColors, useThemePlain } from '@/lib/use-theme'
-
 
 export function CollapsibleCard({
   icon,
@@ -33,7 +23,6 @@ export function CollapsibleCard({
   const setExpanded = useUiPrefsStore((s) => s.setExpanded)
   const [localOpen, setLocalOpen] = useState(false)
 
-  // С ключом состояние живёт в сторе, без ключа — как раньше, локально
   const open = storageKey ? (stored ?? false) : localOpen
   const toggle = () => {
     const next = !open
@@ -41,20 +30,10 @@ export function CollapsibleCard({
     else setLocalOpen(next)
   }
 
-  // Встроено в строку меню: виден только слой содержимого (раскрытие
-  // и рамка секции — на стороне MenuGroup/MenuRow)
   if (embedded) {
     return <View accessibilityLabel={accessibilityLabel}>{children}</View>
   }
 
-  // ГРАДИЕНТНАЯ ПОВЕРХНОСТЬ (правка Кати 25.11, четвёртый круг: «сделать
-  // все белые блоки градиентными — сейчас они белые, касается всех тем»):
-  // плоская bodyCard читалась белым листом на «Кремовой» и чёрным
-  // пластом на неонах — теперь диагональный градиент card→deep (тот же
-  // язык, что у NeonCard), кайма — accentBorder темы (чужие серые рамки
-  // больше не участвуют). В plain-теме (сейчас это бесплатная
-  // «Классика», правка Кати 28.11: «однотонная без эффектов
-  // и свечения») — плоская карточка без градиента.
   const plain = useThemePlain()
   const surfaceStyle = plain
     ? {
@@ -90,9 +69,7 @@ export function CollapsibleCard({
           className="min-w-0 flex-1 flex-row items-center gap-2.5 px-4 py-3.5 active:opacity-70"
         >
           {icon ? <BodyChip icon={icon} /> : null}
-          {/* Заголовок и сводка — столбиком: в одну строку на 360dp
-              длинная сводка сжимала заголовок до одной буквы
-              («П экспорт · восстановление») */}
+          { }
           <View className="min-w-0 flex-1">
             <Text
               numberOfLines={1}

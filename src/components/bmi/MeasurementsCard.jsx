@@ -1,29 +1,4 @@
-// Карточка «Измерения тела» на вкладке «Тело» — оформление по макету
-// пользователя: шапка-секция (иконка + заголовок + подзаголовок + кнопка
-// «+ Добавить») — по отзыву Кати секция по умолчанию РАЗВЁРНУТА (сворачивание
-// мешало — данные не видны сразу), тап по шапке разворачивает/сворачивает.
-// Внутри — ТАБЛИЦА: колонки «Параметр / Сейчас / Изменение / Динамика»
-// (подписи короче и мельче — прежняя «Текущее значение» 11px наезжала
-// на соседние колонки на узком экране), строка на каждый замер
-// (неоновая иконка, значение, пилюля дельты ▲▼ и мини-линия тренда)
-// и футер «Последнее обновление: …». Строка «Вес» из таблицы убрана
-// по отзыву: вес живёт в «Динамике веса» выше, дубль не нужен. Тап по
-// строке открывает окно записи: значения подставлены последними,
-// отмечаем галочками, что измерили, меняем то, что нужно; в окне —
-// «+ Свой замер». Карточка «Общий прогресс» (датчик, звёзды) удалена
-// по решению Кати 23.11 («удали вкладка тело — общий прогресс»). Поверхность
-// карточек — фиолетовая, одинаковая с ИМТ-блоком выше.
-// История записей: журнал всегда лежал в хранилище (по нему «Сейчас»,
-// «Изменение» и линия), но смотреть его было негде (вопрос Кати:
-// «ввожу повторно данные — где хранится история?») — теперь в футере
-// таблицы кнопка «История»: все записи по дням, запись с опечаткой
-// можно удалить (MeasurementHistoryModal).
-// Крестик секции (отзыв Кати: «добавь возможность закрыть на крестик»):
-// в шапке отдельная круглая кнопка — развёрнута: крестик сворачивает
-// блок, свёрнута: шеврон вниз разворачивает обратно; тап по всей шапке
-// работал и раньше. Обрезанные шапки (подзаголовок секции): подзаголовок
-// секции переносится на 2 строки, у описания баллов лимит строк снят — текст
-// всегда виден целиком.
+
 
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -56,26 +31,17 @@ import { useThemeColors } from '@/lib/use-theme'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
 const MIN_CM = 20
 const MAX_CM = 300
 
-// Поверхность плиток — GradientTile (правка Кати 25.11, пятый круг:
-// «измерение тела… вообще не оформлена! Ни рамок ни свечения ни
-// градиента»): плоские подложки bodyCard заменены градиентной
-// поверхностью с каймой темы — как плитки «Главной»
-
-// Иконки плиток: весёлые «прозвища» замеров (шрифт-стайл мишки NutriBear)
 const MEAS_ICONS = {
-  chest: Shirt, // грудь
-  waist: Hourglass, // талия
-  belly: Donut, // живот
-  glutes: Heart, // попа
-  hips: Waves, // бёдра
+  chest: Shirt,
+  waist: Hourglass,
+  belly: Donut,
+  glutes: Heart,
+  hips: Waves,
 }
 
-// Полный список пунктов: встроенные + свои замеры (цвет своих —
-// good темы, приходит параметром — раньше был жёсткий зелёный #4ADE80)
 function allItems(customs, customColor) {
   return [
     ...BASE_MEASUREMENTS.map((m) => ({ ...m, custom: false })),
@@ -83,21 +49,11 @@ function allItems(customs, customColor) {
   ]
 }
 
-// Русская запятая — тоже десятичный разделитель
 const parseNum = (v) => Number(String(v).trim().replace(',', '.'))
 
-// «24.10» из ISO-даты
 const shortDay = (iso) =>
   new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
 
-// Тон дельты (просьба Кати 08.12: «цифры на минус горит половину серым,
-// если есть динамика в сторону пользователя — пусть горит вся одним
-// цветом»): минус — динамика в нужную сторону (good темы), плюс — bad;
-// вся пилюля (стрелка, знак и цифры) красится ОДНИМ цветом. Раньше
-// «похудательные» талия/живот красились, а грудь/бёдра/свои оставались
-// серыми — одинаковый минус выглядел наполовину серым
-// (правка Кати 25.11 «вкладка тело не соответствует темам» сохранена:
-// цвета — good/bad/dim темы, без жёсткой палитры)
 function deltaTone(d, themeColors) {
   if (d == null || d === 0) return themeColors.dim
   return d < 0 ? themeColors.good : themeColors.bad
@@ -107,31 +63,23 @@ export function MeasurementsCard() {
   const themeColors = useThemeColors()
   const measurements = useProfileStore((s) => s.measurements)
   const customs = useProfileStore((s) => s.customMeasurements)
-  // Скрытые замеры (снятые галочки в «Записать замеры») — не видны
-  // в плитках и таблице, но данные хранятся (отзыв Кати)
+
   const hiddenKeys = useProfileStore((s) => s.hiddenMeasurements)
   const [open, setOpen] = useState(false)
-  // Окно истории записей (кнопка в футере таблицы)
+
   const [histOpen, setHistOpen] = useState(false)
-  // Секция развёрнута по умолчанию (отзыв Кати) — не храним в сторe:
-  // состояние локальное, свернуть можно тапом по шапке или крестиком в ней
+
   const [secOpen, setSecOpen] = useState(true)
   const items = useMemo(
     () => allItems(customs, themeColors.good).filter((m) => !hiddenKeys.includes(m.key)),
     [customs, hiddenKeys, themeColors.good]
   )
-  // Есть ли хоть один замер: пока нет — вместо таблицы прочерков «—»
-  // показываем чистое пустое состояние: после регистрации «Измерение
-  // тела» пусто по умолчанию (отзыв Кати)
+
   const hasAny = useMemo(
     () => Object.values(measurements).some((l) => Array.isArray(l) && l.length > 0),
     [measurements]
   )
 
-  // Строки таблицы: замеры в сантиметрах. Дельта — к предыдущему
-  // измерению; тон — «минус хорошо» для талии/живота (см. deltaTone);
-  // тренд — последние точки по возрастанию даты. Строку «Вес» из
-  // таблицы убрали по отзыву — вес виден в «Динамике веса» выше
   const tableRows = useMemo(
     () =>
       items.map((m) => {
@@ -155,7 +103,6 @@ export function MeasurementsCard() {
     [items, measurements]
   )
 
-  // Последнее обновление: самая свежая дата среди замеров
   const lastUpdated = useMemo(() => {
     const times = []
     Object.values(measurements).forEach((list) => {
@@ -171,8 +118,6 @@ export function MeasurementsCard() {
     }).format(new Date(Math.max(...times)))
   }, [measurements])
 
-  // Для окна истории: ВСЕ замеры (включая скрытые галочкой) с иконками —
-  // записи скрытых тоже живые данные, в истории их видно с пометкой
   const histItems = useMemo(
     () =>
       allItems(customs).map((m) => ({
@@ -183,13 +128,10 @@ export function MeasurementsCard() {
   )
 
   return (
-    // Правка Кати 25.11 (четвёртый круг: «тело ИМТ — блоки по оформлению
-    // не такие, сделать одинаково как на главной»): секция на NeonCard —
-    // тот же градиентный язык, что у «Главной»
+
     <NeonCard accessibilityLabel="Замеры тела" className="p-4">
       <View className="gap-2.5">
-      {/* Шапка-секция: тап разворачивает/сворачивает блок; иконка +
-          заголовок с подзаголовком + «+ Добавить» */}
+      { }
       <Pressable
         onPress={() => setSecOpen((v) => !v)}
         accessibilityRole="button"
@@ -211,9 +153,7 @@ export function MeasurementsCard() {
             Следите за изменениями вашего тела
           </Text>
         </View>
-        {/* Кнопка «+ Добавить» — градиент темы (предложение 16.12: серая
-            рамка терялась среди прочих кнопок, главная кнопка секции
-            должна быть заметной — как фото-кнопка «Фото прогресса») */}
+        { }
         <Pressable
           onPress={() => setOpen(true)}
           accessibilityRole="button"
@@ -231,9 +171,7 @@ export function MeasurementsCard() {
             </Text>
           </LinearGradient>
         </Pressable>
-        {/* Крестик секции (просьба Кати: «добавь возможность закрыть
-            на крестик») — отдельная круглая кнопка: развёрнута — крестик
-            сворачивает блок, свёрнута — шеврон вниз разворачивает */}
+        { }
         <Pressable
           onPress={() => setSecOpen((v) => !v)}
           accessibilityRole="button"
@@ -253,13 +191,9 @@ export function MeasurementsCard() {
         <>
       {hasAny ? (
         <>
-      {/* Таблица: «Параметр / Сейчас / Изменение / Динамика». Строка на
-          каждый замер; тап по строке — окно записи. Пока замеров нет —
-          вместо таблицы прочерков «—» чистое пустое состояние (отзыв
-          Кати: после регистрации блок пуст по умолчанию) */}
+      { }
       <GradientTile radius={16} className="p-3">
-        {/* Шапка колонок: короткие подписи мелким шрифтом — длинная
-            «Текущее значение» наезжала на соседние колонки на 361dp */}
+        { }
         <View className="flex-row items-end border-b border-bear-line pb-2">
           <Text
             numberOfLines={1}
@@ -361,9 +295,7 @@ export function MeasurementsCard() {
                   height={24}
                 />
               ) : r.trend.length === 1 ? (
-                // Одна запись — линии ещё нет, но поле не пустое:
-                // точка в цвете замера; линия появится со второй записью
-                // (отзыв Кати: колонка «Динамика» не должна пустовать)
+
                 <View
                   accessibilityLabel="Одно измерение — динамика появится со второй записью"
                   style={{ width: 9, height: 9, borderRadius: 4.5, backgroundColor: r.color }}
@@ -375,9 +307,7 @@ export function MeasurementsCard() {
           </Pressable>
         ))}
 
-        {/* Футер: когда что-то измерялось последний раз + кнопка
-            «История» — журнал всех записей по дням (вопрос Кати:
-            «где хранится история?» — смотреть её было негде) */}
+        { }
         <View className="mt-1.5 flex-row items-center gap-1.5 border-t border-bear-line pt-2">
           <Info size={13} color={themeColors.dim} />
           <Text
@@ -430,24 +360,15 @@ export function MeasurementsCard() {
   )
 }
 
-// Окно записи замеров: поля предзаполнены последними значениями —
-// меняем то, что измерили. «Сохранить» пишет только поля, которые
-// вводили вручную (нетронутые предзаполненные не создают фейковых
-// записей), но ПОВТОР того же значения тоже записывается — это честное
-// измерение: без второй точки в колонке «Динамика» всегда пустовало
-// и линия не рисовалась (отзыв Кати).
-// Внизу — создание своего замера (появляется в списке сразу).
 function MeasurementsModal({ open, onClose }) {
   const themeColors = useThemeColors()
   const { toast } = useToast()
-  // Клавиатура (Android) + отступ от полосы навигации — «Сохранить»
-  // всегда доступна (скрин Кати 07.12: кнопка под системными кнопками)
+
   const kb = useKeyboardGuard()
   const sheetPad = useSheetPad(kb.padBottom)
   const measurements = useProfileStore((s) => s.measurements)
   const customs = useProfileStore((s) => s.customMeasurements)
-  // Скрытые замеры: снятая галочка сохраняется в стор и переживает
-  // повторное открытие окна (отзыв Кати: раньше сбрасывалось)
+
   const hiddenKeys = useProfileStore((s) => s.hiddenMeasurements)
   const setMeasurementHidden = useProfileStore((s) => s.setMeasurementHidden)
   const addMeasurement = useProfileStore((s) => s.addMeasurement)
@@ -455,14 +376,11 @@ function MeasurementsModal({ open, onClose }) {
   const removeCustomMeasurement = useProfileStore((s) => s.removeCustomMeasurement)
 
   const items = useMemo(() => allItems(customs, themeColors.good), [customs, themeColors.good])
-  // Значения полей { [key]: string }; собираем при каждом открытии
+
   const [vals, setVals] = useState({})
-  // Отметки «какие замеры делали» { [key]: bool }: нет в карте — включён
-  // по умолчанию; снятая галочка — значение поля не сохранится
+
   const [picked, setPicked] = useState({})
-  // Отметки «поле вводили вручную» { [key]: bool }: предзаполненные
-  // значения не записываются, а вписанное руками — записывается даже
-  // если совпадает с прошлым (нужно для линии «Динамики», отзыв Кати)
+
   const [touched, setTouched] = useState({})
   const [newName, setNewName] = useState('')
 
@@ -474,15 +392,13 @@ function MeasurementsModal({ open, onClose }) {
       init[m.key] = last ? String(last.cm) : ''
     })
     setVals(init)
-    // Снятые галочки — из стора: скрытые замеры приходят отключёнными
+
     setPicked(Object.fromEntries(hiddenKeys.map((k) => [k, false])))
     setTouched({})
     setNewName('')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [open])
 
-  // Ошибки проверяем только у отмеченных галочкой: снятая галочка —
-  // поле игнорируется целиком
   const hasBad = items.some((m) => {
     if (picked[m.key] === false) return false
     const txt = String(vals[m.key] ?? '').trim()
@@ -528,8 +444,7 @@ function MeasurementsModal({ open, onClose }) {
     const savedNames = []
     const offNames = []
     items.forEach((m) => {
-      // Галочка снята — замер ПРЯЧЕТСЯ из карточки (данные остаются;
-      // отзыв Кати: снятые галочки не сохранялись)
+
       if (picked[m.key] === false) {
         offNames.push(m.label)
         return
@@ -538,14 +453,11 @@ function MeasurementsModal({ open, onClose }) {
       if (txt === '') return
       const n = parseNum(txt)
       if (!Number.isFinite(n) || n < MIN_CM || n > MAX_CM) return
-      // Пишем только то, что вводили руками — нетронутые предзаполненные
-      // поля не создают записей. Повтор того же значения сохраняется:
-      // точек в истории становится больше — «Динамика» рисуется
+
       if (!touched[m.key]) return
       if (addMeasurement(m.key, n)) savedNames.push(m.label)
     })
 
-    // Видимость замеров — в стор: скрыты все с снятой галочкой
     setMeasurementHidden(items.filter((m) => picked[m.key] === false).map((m) => m.key))
 
     if (!savedNames.length && !offNames.length) {
@@ -581,8 +493,7 @@ function MeasurementsModal({ open, onClose }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Клавиатура не перекрывает поля и кнопку «Сохранить» (iOS);
-          Android: гвард клавиатуры + отступ от полосы навигации */}
+      { }
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         onLayout={kb.onLayout}
@@ -616,8 +527,7 @@ function MeasurementsModal({ open, onClose }) {
                 return (
                   <View key={m.key} className="mt-2.5">
                     <View className="flex-row items-center gap-2">
-                      {/* галочка «этот замер делали»: снята — поле
-                          игнорируется при сохранении */}
+                      { }
                       <Pressable
                         onPress={() =>
                           setPicked((s) => ({ ...s, [m.key]: s[m.key] === false }))
@@ -664,7 +574,7 @@ function MeasurementsModal({ open, onClose }) {
                       <TextInput
                         value={txt}
                         onChangeText={(v) => {
-                          // Ручной ввод — поле попадёт в сохранение
+
                           setTouched((s) => ({ ...s, [m.key]: true }))
                           setVals((s) => ({ ...s, [m.key]: v }))
                         }}
@@ -688,7 +598,7 @@ function MeasurementsModal({ open, onClose }) {
                 )
               })}
 
-              {/* Свой замер: имя → появляется в списке и в плитках карточки */}
+              { }
               <View
                 className="mt-4 rounded-2xl border border-dashed border-bear-line p-3"
                 accessibilityLabel="Добавить свой замер"

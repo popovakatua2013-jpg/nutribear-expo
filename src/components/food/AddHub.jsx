@@ -1,20 +1,4 @@
-// Хаб способов добавления еды: компактная строка поиска, кнопка «Свой
-// продукт» (отзыв Кати 20.11: «добавить вкладку “свой продукт” —
-// проглядела у конкурента» — раньше форма была спрятана в «Базе
-// продуктов»), карточки «Мои комбо», «Мои продукты» и «История» (журнал
-// по дням, «перенести историю» — как у конкурента) и «Недавние и частые»
-// со строками (название, калории, кнопка «Добавить», шеврон) — эмодзи-
-// иконки продуктов убраны (отзыв Кати 21.11: «не нужны иконки нигде») —
-// по умолчанию всегда свёрнуты (отзыв Кати), пунктирная кнопка «Сохранить
-// приём», внизу — один ряд из 5 узких цветных плиток (сканер, фото,
-// голос, галерея, этикетка).
-// Плитка «Рецепты» переехала в ОТДЕЛЬНОЕ окно (RecipesModal) из
-// раскрывающегося списка «Добавить еду» на Главной (отзыв Кати:
-// «перенести со вкладки добавить приём пищи, где блоки с ИИ-
-// распознаванием») — свои рецепты ищутся здесь же через поиск.
-// «Только калории» перенесено на главную (под секциями
-// дневника — запрос Кати), тут остались «Прошлый раз» и тонкая строка
-// «База продуктов» — отдельное окно со своими продуктами.
+
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -74,12 +58,6 @@ import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
-
-// 5 плиток — один компактный ряд (отзыв Кати: блоки 3×2 были крупными;
-// «Рецепты» переехали в отдельное окно — отзыв Кати).
-// Единый цвет всех плиток — акцент активной темы (отзыв Кати от 11.11:
-// все кнопки и выборы — одного цвета; раньше у каждой плитки был свой
-// цвет: #4D7CFE, #38BDF8, #A45BFF, #0EA5E9, #F59E0B)
 const TILES = [
   { id: 'barcode', label: 'Сканер', Icon: Barcode },
   { id: 'scan', label: 'Фото', Icon: Camera },
@@ -88,8 +66,6 @@ const TILES = [
   { id: 'label', label: 'Этикетка', Icon: ScanSearch },
 ]
 
-// Свой продукт в формате выбора блюда — тот же маппер, что в «Базе
-// продуктов»: тап открывает экран порции, где можно поправить вес
 function userFoodItem(f) {
   return {
     id: f.id,
@@ -119,32 +95,24 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
   const mealEntries = useFoodStore((s) => s.entries[mealId]) || []
   const customMeals = useFoodStore((s) => s.customMeals)
   const addEntry = useFoodStore((s) => s.addEntry)
-  // Premium: комбо без ограничений (задача Кати 23.11 «усилить Premium»),
-  // бесплатно — FREE_LIMITS.combos сохранённых комбо
+
   const pro = useProStore((s) => s.pro)
   const { toast } = useToast()
-  // Клавиатура не накрывает окна базы и комбо на Android: окно Modal само
-  // не ужмётся — отступ считает useKeyboardGuard (как в «Записать вес»;
-  // аудиат клавиатуры Кати 09.12 — «клавиатура закрывает поле ввода»)
+
   const kb = useKeyboardGuard()
-  // Отступ от полосы навигации — нижние кнопки шторки базы не под системными;
-  // при открытой клавиатуре — от клавиатуры
+
   const sheetPad = useSheetPad(kb.padBottom)
 
   const [query, setQuery] = useState('')
   const [baseOpen, setBaseOpen] = useState(false)
   const [comboOpen, setComboOpen] = useState(false)
   const [comboName, setComboName] = useState('')
-  // Сворачивание карточек «Мои комбо», «Мои продукты», «История» и
-  // «Недавние и частые» — по умолчанию всегда свёрнуты (отзыв Кати):
-  // окно каждый раз открывается компактным, разворачиваются только
-  // по тапу; состояние сбрасывается при закрытии
+
   const [combosOpen, setCombosOpen] = useState(false)
   const [mineOpen, setMineOpen] = useState(false)
   const [histOpen, setHistOpen] = useState(false)
   const [recentOpen, setRecentOpen] = useState(false)
-  // Форма «Свой продукт» (создание/правка) и полное окно «История
-  // приёмов» поверх хаба
+
   const [ufOpen, setUfOpen] = useState(false)
   const [ufEdit, setUfEdit] = useState(null)
   const [histModalOpen, setHistModalOpen] = useState(false)
@@ -152,26 +120,16 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
   const mealName = getMeal(mealId, customMeals).name
   const q = query.trim().toLowerCase()
 
-  // Пока в строке поиска есть текст — шапка окна сжимается в компактную
-  // строку (отзыв Кати 21.11: «строка поиска вообще ничего не ищет» —
-  // при открытой клавиатуре окно ужималось и списку результатов доставалась
-  // нулевая высота: не было видно ни результатов, ни заглушки).
-  // Сообщаем родителю (AddFoodModal), что поиск активен
   const searchActive = q.length > 0
   useEffect(() => {
     onSearchActiveChange?.(searchActive)
   }, [searchActive, onSearchActiveChange])
 
-  // Выбор блюда из поиска или базы — окно базы закрываем сами
   function pick(item) {
     setBaseOpen(false)
     onPick(item)
   }
 
-  // Быстрый поиск: свои рецепты + свои продукты + вся база (без фильтра по приёму).
-  // Понимает формы слов и ё/е (отзыв Кати 21.11: «не ищет йогуртов,
-  // творожков, батон, бургеры») — см. foodMatchesQuery.
-  // У рецепта — граммовка одной порции (выход, делённый на число порций)
   const results = useMemo(() => {
     if (!q) return null
     const rec = recipes
@@ -201,8 +159,6 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
     return [...rec, ...mine, ...foods]
   }, [q, recipes, userFoods])
 
-  // Недавние и частые: топ блюд из журнала — свои для этого приёма выше,
-  // дальше по числу повторений, при равенстве — более свежие
   const recent = useMemo(() => {
     if (!history.length) return []
     const acc = new Map()
@@ -211,7 +167,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
       if (!key) return
       const prev = acc.get(key)
       acc.set(key, {
-        row: h, // журнал «новые сверху» — остаётся последняя запись
+        row: h,
         count: (prev?.count || 0) + 1,
         fresh: h.mealId === mealId ? 1 : 0,
         idx: i,
@@ -222,7 +178,6 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
       .slice(0, 8)
   }, [history, mealId])
 
-  // Последний приём этого вида пищи (не сегодня) — для кнопки «Прошлый раз»
   const lastMeal = useMemo(() => {
     const today = dayKeyOf()
     const rows = history.filter((h) => h.mealId === mealId && h.day < today)
@@ -231,24 +186,15 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
     return { day: rows[0].day, list }
   }, [history, mealId])
 
-  // Свои продукты для карточки «Мои продукты» (сворачиваемой)
   const mineRows = useMemo(() => userFoods.map(userFoodItem), [userFoods])
 
-  // «История»: журнал по дням («Сегодня», «Вчера», дата) — тап по строке
-  // записывает блюдо снова; «Открыть всю историю» — полное окно журнала
   const histGroups = useMemo(() => historyGroups(history, 20), [history])
 
-  // Добавить запись из журнала с той же граммовкой (1 тап по чипу).
-  // dayOff — выбранный в шапке день (сегодня/вчера).
-  // Защита от двойного тапа: чипы не закрывают окно, и повторный тап
-  // успевал добавить дубль (урок из отзывов конкурента — отзыв Елены:
-  // «сохраняются сразу три дублирующиеся записи»); намеренный повтор
-  // возможен — окно пропуска в 1,2 с истекает
   const addOnce = useRef(tapGuard()).current
 
   function addFromRow(row, silent) {
     if (silent) {
-      // из repeatLast — он уже под защитой, дублировать её не надо
+
       readdRow(addEntry, mealId, row, dayOff)
       return
     }
@@ -275,8 +221,6 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
     })
   }
 
-  // Комбо: весь набор одним тапом; долгий тап по чипу — удалить.
-  // Тоже под защитой от двойного тапа — иначе комбо задваивалось
   function addCombo(combo) {
     addOnce(() => {
       combo.items.forEach((row) => readdRow(addEntry, mealId, row, dayOff))
@@ -301,8 +245,6 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
     ])
   }
 
-  // Удалить свой продукт из карточки «Мои продукты» (с подтверждением —
-  // удаление безвозвратное, в отличие от комбо тут нет дубля в «Базе»)
   function confirmDeleteUserFood(f) {
     Alert.alert('Удалить продукт?', f.name, [
       { text: 'Отмена', style: 'cancel' },
@@ -323,9 +265,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
       setComboOpen(false)
       return
     }
-    // Лимит бесплатного тарифа: уже сохранённые комбо НЕ удаляются —
-    // просто нельзя добавить новое, пока не освободится слот (удаление —
-    // долгий тап) или не включится Premium
+
     if (!pro && combos.length >= FREE_LIMITS.combos) {
       toast({
         title: `👑 Комбо — максимум ${FREE_LIMITS.combos} на бесплатном`,
@@ -343,11 +283,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
 
   return (
     <View style={{ flex: 1 }}>
-      {/* строка поиска — ЖЁСТКО та же высота, что у кнопки «Сохранить
-          приём» ниже: у обеих h-[42px]. Прежняя «одинаковость» через
-          py-2.5 не работала: нативная высота TextInput на Android
-          раздувала поле выше кнопки (отзыв Кати: «по прежнему
-          габаритная»). py-0 и textAlignVertical — текст по центру */}
+      { }
       <View className="h-[42px] flex-row items-center gap-2 rounded-2xl border border-bear-line bg-bear-overlay px-3.5">
         <Search size={16} color={themeColors.dim} />
         <TextInput
@@ -371,12 +307,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         )}
       </View>
 
-      {/* «Свой продукт» — заметная кнопка сразу под поиском (отзыв Кати
-          20.11: «добавить вкладку “свой продукт” — проглядела у
-          конкурента», раньше форма пряталась в «Базе продуктов»).
-          Видна и в режиме поиска: не нашлось — создай свой продукт.
-          Форма та же, что в базе: название, картинка, ккал/БЖУ на 100 г,
-          клетчатка/сахар, обычная порция */}
+      { }
       <Pressable
         onPress={() => setUfOpen(true)}
         accessibilityRole="button"
@@ -389,9 +320,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
 
       {results ? (
         <>
-          {/* результаты поиска: min-h — страховка, чтобы даже при
-              сжатом контейнере несколько строк были видны (отзыв Кати
-              21.11: список вообще не появлялся при открытой клавиатуре) */}
+          { }
           <View className="mt-3 min-h-[150px] flex-1">
             <FoodList
               items={results}
@@ -418,10 +347,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Мои комбо: сохранённые наборы блюд — вертикальная карточка
-              со строками (как на референс-скриншоте): эмодзи, название,
-              «ккал · N блюд», кнопка «Добавить»; тап — добавить набор,
-              долгий тап — удалить комбо. Карточку прячем, когда комбо нет */}
+          { }
           {combos.length > 0 && (
             <View className="overflow-hidden rounded-2xl border border-bear-line bg-bear-overlay">
               <Pressable
@@ -479,8 +405,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
                       </Pressable>
                     )
                   })}
-                  {/* Напоминание о лимите бесплатного тарифа (усиление
-                      Premium 23.11) — только у бесплатников */}
+                  { }
                   {!pro && (
                     <Text className="px-2 pb-1 pt-1 font-sans text-[12px] leading-snug text-bear-dim">
                       Комбо: {combos.length} из {FREE_LIMITS.combos} бесплатно · Premium — без лимита 👑
@@ -491,8 +416,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
             </View>
           )}
 
-          {/* Сохранить текущий приём как комбо — пунктирная кнопка на всю
-              ширину (как на референс-скриншоте) */}
+          { }
           {mealEntries.length > 0 && (
             <Pressable
               onPress={() => setComboOpen(true)}
@@ -509,11 +433,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
             </Pressable>
           )}
 
-          {/* Мои продукты (отзыв Кати 20.11: «добавить вкладку “свой
-              продукт”» — список своих продуктов, как у конкурента):
-              тап по строке — добавить в приём (экран порции), карандаш —
-              изменить, корзина — удалить. Создание — кнопкой «Свой
-              продукт» над списком или «+» в «Базе продуктов» */}
+          { }
           {mineRows.length > 0 && (
             <View
               className={`overflow-hidden rounded-2xl border border-bear-line bg-bear-overlay ${
@@ -596,8 +516,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
             </View>
           )}
 
-          {/* Недавние и частые: карточка со строками — блюдо в один тап,
-              как на референс-скриншоте */}
+          { }
           {recent.length > 0 && (
             <View
               className={`overflow-hidden rounded-2xl border border-bear-line bg-bear-overlay ${
@@ -658,12 +577,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
             </View>
           )}
 
-          {/* История (отзыв Кати 20.11: «нужно перенести историю» — у
-              конкурента ранее съеденное видно прямо из окна добавления):
-              журнал по дням — «Сегодня», «Вчера», «дд.мм.гггг». Тап по
-              строке записывает блюдо снова (с тем же комментарием и
-              граммовкой), внизу — переход к полному окну «История
-              приёмов» */}
+          { }
           {histGroups.length > 0 && (
             <View
               className={`overflow-hidden rounded-2xl border border-bear-line bg-bear-overlay ${
@@ -761,10 +675,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
             </View>
           )}
 
-          {/* плитки способов — один компактный ряд из 6 узких плиток
-              (отзыв Кати: прежние крупные блоки 3×2 занимали пол-окна):
-              иконка по центру, подпись под ней с подгонкой размера,
-              чтобы «Этикетка» и «Галерея» не переносились */}
+          { }
           <View className="mt-3 flex-row gap-1.5">
             {TILES.map(({ id, label, Icon }) => (
               <Pressable
@@ -792,7 +703,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
             ))}
           </View>
 
-          {/* повтор прошлого приёма: тап — весь приём с той же граммовкой */}
+          { }
           {lastMeal && (
             <Pressable
               onPress={repeatLast}
@@ -807,9 +718,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
             </Pressable>
           )}
 
-          {/* база продуктов — заметнее прежнего (отзыв Кати:
-              «крупнее и значок фиолетовый»): фиолетовая иконка и
-              покрупнее шрифт, чуть выше строка */}
+          { }
           <Pressable
             onPress={() => setBaseOpen(true)}
             accessibilityRole="button"
@@ -825,7 +734,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         </ScrollView>
       )}
 
-      {/* отдельное окно базы продуктов */}
+      { }
       <Modal
         visible={baseOpen}
         transparent
@@ -833,7 +742,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         statusBarTranslucent
         onRequestClose={() => setBaseOpen(false)}
       >
-        {/* Клавиатура не съедает список: панель поднимается над ней целиком */}
+        { }
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           onLayout={kb.onLayout}
@@ -842,7 +751,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         >
           <View className="h-[88%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
             <View className="flex-row items-center justify-between border-b border-bear-line px-5 pb-3 pt-4">
-              {/* flex-1: крестик не выталкивается за край */}
+              { }
               <View className="min-w-0 flex-1 flex-row items-center gap-2">
                 <View
                   className="h-9 w-9 items-center justify-center rounded-lg"
@@ -861,7 +770,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* сохранение текущего приёма как комбо */}
+      { }
       <Modal
         visible={comboOpen}
         transparent
@@ -917,8 +826,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Форма «Свой продукт» (создание по кнопке под поиском / правка
-          из карточки «Мои продукты») — та же, что в «Базе продуктов» */}
+      { }
       {(ufOpen || ufEdit) && (
         <UserFoodForm
           open
@@ -930,7 +838,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         />
       )}
 
-      {/* Полное окно «История приёмов» — из карточки «История» */}
+      { }
       <HistoryModal visible={histModalOpen} onClose={() => setHistModalOpen(false)} />
     </View>
   )

@@ -1,13 +1,4 @@
-// Празднование цели по весу в «Отчётах». Вес у цели — золотая карточка
-// с датой достижения и «стриком» удержания результата; закрытие крестиком
-// прячет её до смены цели (useUiPrefsStore, переживает перезапуск);
-// если вес давно не фиксировался — мягкое напоминание взвешиваться раз
-// в неделю; если после достижения вес снова ушёл — карточка «Возвращаемся
-// к результату». Без цели карточка не показывается вовсе.
-// Живой переход «не достиг → достиг» — поп-анимация и бurst эмодзи.
-// После достижения цель питания можно одним тапом перевести
-// на поддержку — норма без дефицита по Миффлину (supportSwitchPlan),
-// а кнопка «Поделиться» отправляет результат через системное меню.
+
 
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, Pressable, Share, Text, View } from 'react-native'
@@ -25,11 +16,6 @@ import { requestOpenWeightModal } from '@/lib/navEvents'
 import { withAlpha } from '@/lib/themes'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Карточка достижения — style-объект собирается ВНУТРИ компонента:
-// «золотая» рамка/подложка — цвет warn ТЕМЫ (правка Кати 25.11: «все
-// уведомления тоже подогнать по цвету тем» — раньше фиксированный
-// #fbbf24 выбивался в кремовой/неоновых палитрах)
 const makeGoldCard = (warn) => ({
   borderRadius: 16,
   borderWidth: 1,
@@ -38,7 +24,6 @@ const makeGoldCard = (warn) => ({
   padding: 16,
 })
 
-// Частицы праздничного бurst: эмодзи разлетаются из иконки и тают
 function makeParticles() {
   return ['🎉', '✨', '⭐️', '🎊', '✨', '🎉'].map((emoji, i) => ({
     emoji,
@@ -65,30 +50,24 @@ export function GoalCelebration() {
   const activityId = useProfileStore((s) => s.activityId)
   const goalId = useFoodStore((s) => s.goal)
   const { toast } = useToast()
-  // Золотая карточка закрывается крестиком: ключ «дата|цель» — после
-  // смены цели карточка покажется снова
+
   const celebrationDismissed = useUiPrefsStore((s) => s.weightGoalCelebrationDismissed)
   const dismissWeightGoalCelebration = useUiPrefsStore((s) => s.dismissWeightGoalCelebration)
 
   const reached = goalWeightKg != null && isAtGoal(weightKg, goalWeightKg)
 
-  // Кнопка перехода «на поддержку»: только когда вес у цели, а питание
-  // ещё на дефиците/профиците; null — цели питания уже поддержка
   const plan = reached
     ? supportSwitchPlan({ goalId, hasBio, sex, age, heightCm, weightKg, activityId })
     : null
 
-  // Открыть вкладку Тело сразу с окном записи веса
   function openWeightModal() {
     router.navigate('/bmi')
     requestOpenWeightModal()
   }
 
-  // Один тап: цель питания «Поддержка» + норма без дефицита
   function switchToMaintain() {
     if (!plan) return
-    // id цели и норма калорий меняются всегда вместе (единая точка);
-    // норма — личная, по Миффлину, а не сумма пресета
+
     applyGoalChoice('maintain', plan.kcal)
     toast({
       title: '🎯 Цель питания — поддержка',
@@ -98,7 +77,6 @@ export function GoalCelebration() {
     })
   }
 
-  // Системный шеринг результата — стандартное меню телефона
   async function shareResult() {
     const heldDays = goalReachedAt ? daysSince(goalReachedAt) : 0
     const text =
@@ -110,8 +88,6 @@ export function GoalCelebration() {
     } catch {}
   }
 
-  // Анимация — только при живом переходе «не достиг → достиг»;
-  // карточка, сразу открытая достигнутой, появляется без эффектов
   const pop = useRef(new Animated.Value(1)).current
   const wasReachedRef = useRef(reached)
   const [burst, setBurst] = useState(null)
@@ -131,7 +107,6 @@ export function GoalCelebration() {
     if (!reached) wasReachedRef.current = false
   }, [reached, pop])
 
-  // Прогоняем частицы и убираем, когда все долетели
   useEffect(() => {
     if (!burst) return
     Animated.parallel(
@@ -151,9 +126,8 @@ export function GoalCelebration() {
 
   if (goalWeightKg == null) return null
 
-  // Цель достигнута: дата награды, сколько дней держим и честность стрика
   if (reached) {
-    // Закрыли крестиком — прячем до смены цели/даты достижения
+
     const celebrationKey = `${goalReachedAt || 'x'}|${goalWeightKg ?? ''}`
     if (celebrationDismissed === celebrationKey) return null
     const heldDays = goalReachedAt ? daysSince(goalReachedAt) : 0
@@ -195,7 +169,7 @@ export function GoalCelebration() {
           </View>
         )}
 
-        {/* Крестик: спрятать карточку до смены цели */}
+        { }
         <Pressable
           onPress={() => dismissWeightGoalCelebration(celebrationKey)}
           accessibilityRole="button"
@@ -229,7 +203,7 @@ export function GoalCelebration() {
           Дальше — удержание: взвешивайся раз в неделю и держи норму калорий.
         </Text>
 
-        {/* Цель питания ещё на дефиците — один тап переводит её на поддержку */}
+        { }
         {plan && (
           <Pressable
             onPress={switchToMaintain}
@@ -245,7 +219,7 @@ export function GoalCelebration() {
           </Pressable>
         )}
 
-        {/* Похвастаться результатом — системное меню «Поделиться» */}
+        { }
         <Pressable
           onPress={shareResult}
           accessibilityRole="button"
@@ -277,8 +251,6 @@ export function GoalCelebration() {
     )
   }
 
-  // Цель когда-то была достигнута, но вес снова ушёл — зовём вернуться:
-  // тап открывает вкладку Тело сразу с окном записи веса
   if (goalReachedAt) {
     const diff = Math.round((weightKg - goalWeightKg) * 10) / 10
     return (
@@ -308,6 +280,5 @@ export function GoalCelebration() {
     )
   }
 
-  // Цель есть, но до неё ещё идти — прогресс виден на плашке во вкладке Тело
   return null
 }

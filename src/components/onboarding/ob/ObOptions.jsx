@@ -1,4 +1,4 @@
-// Общие элементы выбора онбординга: карточки-опции, пилюли и чипы.
+
 
 import { Pressable, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 const GRAD = ['#4D7CFE', '#8B5CF6', '#A45BFF']
 
 export function OptionGrid({ options, value, onChange, columns = 1 }) {
-  // Сетка 1 или 2 колонки без CSS grid: разбиваем на ряды вручную
+
   const rows = []
   for (let i = 0; i < options.length; i += columns) {
     rows.push(options.slice(i, i + columns))
@@ -60,7 +60,6 @@ export function OptionGrid({ options, value, onChange, columns = 1 }) {
   )
 }
 
-// options: [{ value, label }] или пары [value, label]
 export function PillRow({ options, value, onChange, label }) {
   return (
     <View>
@@ -91,7 +90,6 @@ export function PillRow({ options, value, onChange, label }) {
   )
 }
 
-// Мультивыбор чипами (options: [{ id, label, emoji? }])
 export function ChipMulti({ options, values, onToggle }) {
   return (
     <View className="flex-row flex-wrap gap-2">

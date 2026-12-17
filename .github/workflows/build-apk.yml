@@ -1,14 +1,5 @@
 name: Build APK
 
-# Два способа запустить сборку:
-#   1. workflow_dispatch — кнопка «Run workflow» в Actions;
-#   2. пуш изменения файла .github/build-trigger (в нём просто отметка
-#      времени запуска). Триггер-файл появился 15.11: у личного токена
-#      владельца есть право push, но нет права Actions:write, поэтому
-#      запускать сборку через API он не может — а пуш может.
-# Успешный прогон сам публикует предрелиз v{версия}-rc1 с двумя
-# подписанными APK (шаг «Publish release», встроенный GITHUB_TOKEN —
-# у него есть contents:write, артефакт по API личным токеном не скачать).
 on:
   workflow_dispatch:
   push:
@@ -28,18 +19,9 @@ jobs:
       EXPO_PUBLIC_AI_VOICE_MODEL: whisper-1
       EXPO_PUBLIC_AI_PROXY_URL: https://nutribear-ai.popovakatua2013.workers.dev/v1
       EXPO_PUBLIC_AI_PROXY_SECRET: ${{ secrets.NB_PROXY_SECRET }}
-      # Решение Кати 19.11: режимов оплаты demo/release больше нет —
-      # активация Premium всегда по коду, оплата на странице оплаты
-      # (PAY_PAGE_URL в src/lib/promo-codes.js)
     steps:
       - uses: actions/checkout@v4
 
-      # Диагностика отзыва Кати 16.11 («не работают ИИ-функции»): воркер
-      # закрыт общим секретом NB_SECRET, и если в репозитории не задан
-      # NB_PROXY_SECRET — приложение шлёт запросы без него и получает 401
-      # на ВСЕ ИИ-запросы (фото, голос, КБЖУ, чат). Значение секрета не
-      # выводим — только факт и длина. Красный шаг здесь не нужен:
-      # сборка ценна и без ИИ, но предупреждение должно быть заметным
       - name: Check AI proxy secret
         env:
           NB_PROXY_SECRET: ${{ secrets.NB_PROXY_SECRET }}
@@ -74,17 +56,6 @@ jobs:
       - name: Generate native Android project
         run: npx expo prebuild -p android --no-install
 
-      # Блокер RuStore 15.11: без релизного ключа каждая сборка выходила
-      # с новой debug-подписью — не ставилась поверх установленной версии
-      # и не принималась магазином. Если секреты KEYSTORE_* заданы —
-      # подписываем релизным ключом прямо здесь; если нет — выкладываем
-      # НЕПОДПИСАННЫЙ APK (его подписывает владелец ключа отдельно)
-      # Режим подписи передаём через ВЫХОД шага ($GITHUB_OUTPUT →
-      # steps.keystore.outputs.mode), а не через $GITHUB_ENV: переменные,
-      # записанные в GITHUB_ENV во время прогона, статический анализатор
-      # редактора не видит и ругался «Context access might be invalid:
-      # SIGN_MODE» (предупреждения в строках if-условий). Поведение то же:
-      # задан ключ — шаги проверки подписи и авто-релиза выполняются
       - name: Prepare release keystore
         id: keystore
         env:
@@ -102,12 +73,6 @@ jobs:
             echo "::warning::Секреты KEYSTORE_* не заданы — APK выйдет НЕПОДПИСАННЫМ (app-release-unsigned.apk)"
           fi
 
-      # Два APK (отзыв Кати 16.11: «установка почти 50 мин» — это скачивание
-      # 68 МБ универсального файла с GitHub из России, а не установка; в
-      # RuStore качается с серверов магазина быстро):
-      #   1) тонкий arm64-only — для быстрой установки тестов на современных
-      #      телефонах (Samsung S26 и т.п.), вдвое меньше;
-      #   2) универсальный arm64 + armeabi-v7a — для RuStore и старых устройств.
       - name: Build release APK (arm64 + универсальный)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -118,9 +83,6 @@ jobs:
           cd android
           OUT=app/build/outputs/apk/release
           ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -Pandroid.compileSdkVersion=37
-          # arm64 APK — сразу ВНЕ outputs (в apk-stage): второй прогон gradle
-          # вычищает из outputs всё, что не создано текущей сборкой
-          # (stale output cleaning AGP) — сборка №8 на этом упала
           if [ -f "$OUT/app-release.apk" ]; then
             cp "$OUT/app-release.apk" "$STAGE/NutriBear-arm64.apk"
           else
@@ -128,9 +90,6 @@ jobs:
           fi
           ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a -Pandroid.compileSdkVersion=37
 
-      # Контроль подписи: в логе виден сертификат. Красная сборка = APK
-      # ушёл с debug-ключом, выпускать его в магазин нельзя. Проверяем оба
-      # APK — тонкий arm64 и универсальный
       - name: Verify release signature
         if: steps.keystore.outputs.mode == 'secrets'
         run: |
@@ -154,13 +113,6 @@ jobs:
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-release-unsigned.apk
 
-      # Авто-релиз вместо ручной выкладки: предыдущие версии (rc1/rc2)
-      # выкладывались вручную, но у личного токена владельца нет права
-      # Actions:read — артефакт по API больше не скачать. Встроенный
-      # GITHUB_TOKEN с contents:write публикует предрелиз сам:
-      #   v{версия}-rc1 + два подписанных APK с именами вида
-      #   NutriBear-1.1.2-v15-arm64.apk / -universal.apk.
-      # Повторный прогон той же версии обновляет файлы (--clobber).
       - name: Publish release (два APK)
         if: steps.keystore.outputs.mode == 'secrets'
         env:
@@ -174,7 +126,6 @@ jobs:
           cp "$GITHUB_WORKSPACE/apk-stage/NutriBear-arm64.apk" "$DIR/NutriBear-${VERSION}-v${VCODE}-arm64.apk"
           cp android/app/build/outputs/apk/release/app-release.apk "$DIR/NutriBear-${VERSION}-v${VCODE}-universal.apk"
           cat > "$DIR/notes.md" << 'NOTES'
-          ## Как установить
           - **arm64** — для современных телефонов (Samsung и т.п.): файл вдвое меньше, качается быстрее
           - **universal** — универсальный, если arm64-версия не установилась
 

@@ -1,9 +1,5 @@
-// Тесты сборки mailto-ссылки окна «Написать нам» (lib/supportMailto).
-// Отзыв Кати 21.11: сообщение должно открывать почту пользователя с
-// готовым письмом («переводит открыть свою почту и уже оттуда создать
-// обращение»). Проверяем чистую логику URL: кириллица, переносы строк,
-// «&» и «?» без кодирования ломают параметры — всё должно ездить
-// через encodeURIComponent и читаться обратно без потерь.
+
+
 import { supportMailtoUrl } from '@/lib/supportMailto'
 
 const EMAIL = 'whitelinepay@yandex.ru'
@@ -19,7 +15,7 @@ describe('supportMailtoUrl', () => {
     const subject = '[NutriBear] Баг или ошибка №3 (100%)'
     const url = supportMailtoUrl({ email: EMAIL, subject, body: 'ok' })
     const params = new URL(url).searchParams
-    // searchParams возвращает уже раскодированное значение
+
     expect(params.get('subject')).toBe(subject)
   })
 
@@ -29,8 +25,7 @@ describe('supportMailtoUrl', () => {
     const params = new URL(url).searchParams
     expect(params.get('body')).toBe(body)
     expect(params.get('subject')).toBe('s')
-    // в самой ссылке не остаётся сырых переводов строки — она безопасна
-    // для Linking.openURL
+
     expect(url).not.toMatch(/\n/)
   })
 

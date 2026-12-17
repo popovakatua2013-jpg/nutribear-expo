@@ -1,7 +1,5 @@
-// Тесты своих норм нутриентов в целях: setGoals сохраняет macroNorms,
-// а при гидратации старого хранилища (без macroNorms) дефолт не теряется.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
@@ -25,7 +23,7 @@ describe('macroNorms: свои нормы нутриентов', () => {
   })
 
   test('гидратация старого хранилища без macroNorms подставляет дефолт', async () => {
-    // Хранилище «старого пользователя»: цели есть, macroNorms ещё нет
+
     await AsyncStorage.setItem(
       'nutribear-goals-v1',
       JSON.stringify({ state: { goals: { kcal: 1250 } }, version: 0 })

@@ -1,12 +1,4 @@
-// Финальный (5-й) шаг: разрешения — push, синхронизация здоровья,
-// шагомер, камера. Бывший 9-й шаг «Всё готово!» убран: кнопка
-// «Начать» сразу применяет план к целям/профилю и завершает онбординг.
-// Окно «Добавить приём пищи» после онбординга больше НЕ открывается:
-// после регистрации — сразу главная страница (отзыв Кати).
-// Источники шагов — ПО ПЛАТФОРМЕ (отзыв Кати 16.11: «считывалось какой
-// телефон и уже от этого показывать ему функцию которой он может
-// пользоваться»): Android — Health Connect, iOS — Apple Health,
-// никаких «Google Fit / Apple Health» одним списком.
+
 
 import { Platform, Pressable, Switch, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -19,7 +11,6 @@ import { useToast } from '../../ui/Toast'
 import { applyOnboarding } from '@/lib/data/onboarding-apply'
 import { openSettingsSoon } from '@/lib/appSettings'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 const SWITCH_COLORS = { true: '#4D7CFE', false: 'rgba(255,255,255,0.15)' }
 const row = 'flex-row items-center gap-3 rounded-2xl border border-bear-line bg-bear-card p-4'
@@ -40,9 +31,6 @@ export function PermissionsStep({ onBack }) {
   const setPedometerEnabled = useActivityStore((s) => s.setPedometerEnabled)
   const { toast } = useToast()
 
-  // Завершение онбординга: план применяется здесь же (шаг «Всё готово!»
-  // удалён); после завершения — сразу главная, без автозапуска окна
-  // «Добавить приём пищи» (отзыв Кати)
   function done() {
     if (plan) applyOnboarding(answers, plan)
     finish()
@@ -53,8 +41,6 @@ export function PermissionsStep({ onBack }) {
     setPermission('push', 'granted')
   }
 
-  // Тумблер шагомера настоящий: включаем только с разрешением
-  // на физическую активность (Android 10+)
   async function togglePedometer(v) {
     if (v) {
       try {
@@ -65,9 +51,7 @@ export function PermissionsStep({ onBack }) {
             title: '👟 Шагомер недоступен',
             description: 'На этом устройстве нет счётчика шагов или нет разрешения',
           })
-          // Если датчик есть, а разрешения нет — настройки телефона
-          // открываем сами (отзыв Кати: переход сразу, автоматически);
-          // нет датчика — в настройках делать нечего
+
           if (available) openSettingsSoon()
           return
         }
@@ -77,7 +61,7 @@ export function PermissionsStep({ onBack }) {
       }
     }
     setPedometerEnabled(v)
-    if (sync.pedometer !== v) toggleSync('pedometer') // зеркало в онбординге
+    if (sync.pedometer !== v) toggleSync('pedometer')
   }
 
   return (
@@ -114,8 +98,7 @@ export function PermissionsStep({ onBack }) {
           </Text>
         </View>
 
-        {/* Источник шагов — по платформе: Android → Health Connect,
-            iOS → Apple Health, web → только шагомер (датчика нет) */}
+        { }
         <View className={row}>
           {IS_IOS ? (
             <Watch size={22} color="#38bdf8" />
@@ -138,11 +121,7 @@ export function PermissionsStep({ onBack }) {
 
         {!IS_WEB && (
           <View className="gap-2.5 rounded-2xl border border-bear-line bg-bear-card/60 p-4">
-            {/* iOS — Apple Health (локальный тумблер); на Android Health
-                Connect подключается после запуска (окно разрешения и
-                импорт истории — в «Ещё → Шаги и здоровье»), Google Fit
-                устарел и в списке не показывается (отзыв Кати 16.11:
-                «показывать чисто connect, встроенный шагомер») */}
+            { }
             {IS_IOS && (
               <View className="flex-row items-center justify-between">
                 <Text className="font-sans text-[17.5px] text-bear-sub">Apple Health</Text>

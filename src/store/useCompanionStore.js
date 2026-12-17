@@ -1,32 +1,9 @@
-// ═══════════════════════════════════════════════════════════════
-//  Стор помощника NutriBear
-// ═══════════════════════════════════════════════════════════════
-//  Каталог из 5 помощников-медведей. Пользователь выбирает одного
-//  на онбординге (Кедр/Кира бесплатные, Фит доступен с триала).
-//  Помощник определяет тон пинков (pokeStyle: soft/bear/spicy),
-//  системный промпт ИИ-чата, пулы фраз для уведомлений и аватарку в UI.
-//
-//  Иерархия помощников:
-//   FREE:
-//    • Кедр    — мальчик, зелёный, повязка. Тон bear: тёплый, подкалывает
-//    • Кира    — девочка, розовая. Тон soft: мягкая, спокойные напоминания
-//   PREMIUM (с покупки):
-//    • Топаз   — мальчик, шорты/худи. Тон bear+: расширенные фразы
-//    • Бусинка — девочка, шорты/худи. Тон soft: мягко, с женским теплом
-//   PRO (с триала):
-//    • Фит     — мальчик, чёрный, шейкер. Тон spicy: прямой, с перцем
-//
-//  Три Pro-функции доступен с триала (3 дня) — пользователь может
-//  попробовать «Грозного» характер, прежде чем платить. После триала
-//  без оплаты возвращается к Кедру/Кире.
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-// Аватары: require с относительным путём (как для других картинок —
-// bear.webp в WelcomeStep/Greeting). Используем require, а не import,
-// чтобы не ломать imports.test.js, который проверяет default-экспорты
 const KEDR_IMG = require('../assets/companions/kedr.webp')
 const KIRA_IMG = require('../assets/companions/kira.webp')
 const TOPAZ_IMG = require('../assets/companions/topaz.webp')
@@ -101,10 +78,6 @@ export const COMPANIONS = [
   },
 ]
 
-// Доступность помощника по уровню Premium:
-//   Free  → kedr, kira
-//   Pro   → + topaz, businka, fit (после триала или покупки)
-//   Trial → всё (пользователь пробует любые в течение 3 дней)
 export function isCompanionAvailable(companion, pro, trialActive) {
   if (!companion) return false
   if (companion.tier === 'free') return true
@@ -115,41 +88,29 @@ export function isCompanionAvailable(companion, pro, trialActive) {
 export const useCompanionStore = create(
   persist(
     (set, get) => ({
-      companionId: 'kedr', // дефолт — Кедр, если на онбординге пропустили
+      companionId: 'kedr',
 
       select: (id) => {
         const c = COMPANIONS.find((x) => x.id === id)
         if (c) set({ companionId: id })
       },
 
-      // Возврат к бесплатному напарнику, если премиум-медведь недоступен:
-      // подписка истекла (useProStore.refresh) — иначе Фит/Топаз/Бусинка
-      // оставались бы активными с замком в списке (аудит 19.11)
       enforceTier: (pro, trialActive) => {
         const c = get().getCurrent()
         if (isCompanionAvailable(c, pro, trialActive)) return
         set({ companionId: 'kedr' })
       },
 
-      // Текущий помощник — метод (геттеры не переживают persist)
       getCurrent: () => {
         const id = get().companionId
         return COMPANIONS.find((c) => c.id === id) || COMPANIONS[0]
       },
 
-      // Стиль пинков для bearPhrases: 'soft' не используется (это выбор
-      // пользователя в «Ещё → Дневник питания»), а помощник добавляет
-      // поверх: Pro → spicy, остальные → bear
       getCurrentStyle: () => {
         const c = get().getCurrent()
         return c?.tier === 'pro' ? 'spicy' : 'bear'
       },
 
-      // Тон пинков УВЕДОМЛЕНИЙ — теперь у каждого медведя свой, отдельная
-      // настройка «Стиль пинков» убрана (отзыв Кати 16.11: «нужен ли блок
-      // стиль пинков? если это уже настраивается у медведей, либо объединить
-      // в медведи»). Мягко — Кира и Бусинка, с перцем — Фит, с характером —
-      // остальные. прежнее поле reminder.meals.style больше не читается
       getPokeStyle: () => {
         const c = get().getCurrent()
         return c?.pokeStyle || 'bear'
@@ -165,12 +126,10 @@ export const useCompanionStore = create(
   )
 )
 
-// Хелпер для использования в компонентах без хука (например, в либах)
 export function getCurrentCompanion() {
   return useCompanionStore.getState().getCurrent()
 }
 
-// Хелпер: вернуть системный промпт ИИ по помощнику
 export function companionSystemPrompt(companionId) {
   const c = COMPANIONS.find((x) => x.id === companionId)
   if (!c) return null

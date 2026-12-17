@@ -1,15 +1,10 @@
-// Тесты записи еды «за вчера» (приём после полуночи): addEntry с dayOff
-// пишет только в журнал со вчерашним днём, досчитывает вчерашние калории
-// в дневную историю (календарь/сводка дня/отчёты) и не трогает дневник
-// «сегодня»; readdRow пробрасывает выбор дня в стор.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
 const DAY = 86400000
 
-// Ключ дня со сдвигом: keyAt(0) = сегодня, keyAt(-1) = вчера
 function keyAt(offsetDays) {
   const d = new Date()
   d.setDate(d.getDate() + offsetDays)
@@ -39,7 +34,7 @@ describe('addEntry: запись «за вчера»', () => {
     expect(s.entries.dinner).toHaveLength(1)
     expect(s.history).toHaveLength(1)
     expect(s.history[0].day).toBe(dayKeyOf())
-    // дневную историю не трогаем — её пишет архивация в полночь
+
     expect(useHistoryStore.getState().days[dayKeyOf()]).toBeUndefined()
   })
 
@@ -62,7 +57,7 @@ describe('addEntry: запись «за вчера»', () => {
   test('уже архивированное большее значение не уронится', () => {
     useHistoryStore.setState({ days: { [keyAt(-1)]: { steps: 0, kcal: 1000, waterMl: 0, burned: 0, xp: 0 } } })
     useFoodStore.getState().addEntry('snack', { food: FOOD, grams: 100, kcal: 250, desc: '' }, 1)
-    // журнал за день суммарно даёт 250, но архив помнит 1000 — не затираем
+
     expect(useHistoryStore.getState().days[keyAt(-1)].kcal).toBe(1000)
   })
 

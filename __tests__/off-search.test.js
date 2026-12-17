@@ -1,7 +1,4 @@
-// Тесты Open Food Facts: парсер продукта (parseOFFProduct), эвристики
-// defaultGrams и tags, поиск по имени и штрих-коду с замоканным fetch.
-// Реальная сеть в тестах не используется — mock global.fetch возвращает
-// фиксированные ответы OFF (взяты из реального API OFF, формат тот же).
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -18,7 +15,6 @@ const {
   getBarcodeCached,
 } = require('@/store/useOffCacheStore')
 
-// Реальный продукт OFF (хачапури из российской базы) — формат 1:1
 const OFF_KHACHAPURI = {
   code: '4607034712345',
   product_name: 'Хачапури по-имеретински',
@@ -75,20 +71,20 @@ describe('parseOFFProduct: парсинг продукта OFF в наш фор�
     const f = parseOFFProduct({
       product_name: 'Масло сливочное',
       nutriments: {
-        energy_100g: 3700, // кДж = ~884 ккал
+        energy_100g: 3700,
         proteins_100g: 0.5,
         fat_100g: 82,
         carbohydrates_100g: 0.5,
       },
     })
     expect(f).not.toBeNull()
-    expect(f.kcal).toBe(884) // 3700/4.184 ≈ 884.4 → Math.round = 884
+    expect(f.kcal).toBe(884)
   })
 
   test('без product_name → null', () => {
     expect(parseOFFProduct({ code: '1', nutriments: {} })).toBeNull()
     expect(parseOFFProduct({ product_name: '', nutriments: {} })).toBeNull()
-    expect(parseOFFProduct({ product_name: 'A', nutriments: {} })).toBeNull() // <2 символа
+    expect(parseOFFProduct({ product_name: 'A', nutriments: {} })).toBeNull()
   })
 
   test('без kcal → null', () => {
@@ -152,7 +148,7 @@ describe('parseOFFProduct: эвристика tags', () => {
     expect(f.tags).toContain('snack')
   })
   test('непонятное имя → все теги', () => {
-    // «Квазимодо» — не совпадает ни с одной эвристикой → все теги
+
     const f = parseOFFProduct({
       product_name: 'Квазимодо',
       nutriments: { 'energy-kcal_100g': 100 },
@@ -251,14 +247,14 @@ describe('searchOpenFoodFacts: поиск по имени (mock fetch)', () => {
           Promise.resolve({
             products: [
               OFF_KHACHAPURI,
-              { product_name: 'Бесполезный', nutriments: {} }, // нет kcal
+              { product_name: 'Бесполезный', nutriments: {} },
               OFF_TOFU,
             ],
           }),
       })
     )
     const out = await searchOpenFoodFacts('test')
-    expect(out).toHaveLength(2) // только валидные
+    expect(out).toHaveLength(2)
   })
 })
 
@@ -318,12 +314,6 @@ describe('getFoodByBarcode: поиск по штрих-коду (mock fetch)', (
   })
 })
 
-// Отзыв Кати 23.11 (скрин 17:30): сканировала молоко, приложение
-// показало «Продукт 46902…» и «1 ккал». Причина: у OFF-сканера был
-// свой сырой запрос с подстановкой имени «Продукт {код}» и калорийности
-// «не меньше 1 ккал» — безымянные записи-заглушки базы превращались в
-// выдуманный продукт. Сканер идёт через getBarcodeCached: запись без
-// настоящего названия и калорийности = не найдена
 describe('штрихкод: безымянная заглушка OFF — не выдуманный «Продукт 46902…»', () => {
   const realFetch = global.fetch
   afterEach(() => {
@@ -331,7 +321,6 @@ describe('штрихкод: безымянная заглушка OFF — не �
     useOffCacheStore.setState({ cache: {} })
   })
 
-  // Реальная ситуация из скрина: запись есть, названия и КБЖУ нет
   const OFF_STUB_RESPONSE = () => ({
     ok: true,
     json: () =>
@@ -351,9 +340,7 @@ describe('штрихкод: безымянная заглушка OFF — не �
     global.fetch = jest.fn(OFF_STUB_RESPONSE)
     await getBarcodeCached('4690217001234')
     await getBarcodeCached('4690217001234')
-    // Правка 26.11: сканер после промаха v0 пробует поиск v2 по коду
-    // (резерв для российской молочки) — один проход сканирования это
-    // ДВА запроса (v0 + v2), два прохода — четыре
+
     expect(global.fetch).toHaveBeenCalledTimes(4)
   })
 
@@ -386,10 +373,6 @@ describe('штрихкод: безымянная заглушка OFF — не �
     expect(f.p).toBe(2.8)
   })
 
-  // Правка Кати 26.11 («штрихкоды российской молочки»): у записей,
-  // введённых добровольцами по фото, энергия часто только в кДж —
-  // раньше «0 ккал» проходил как валид, продукт показывался с нулевой
-  // калорийностью; теперь кДж переводятся в ккал
   test('молочница: энергия только в кДж → ккал пересчитываются (1 ккал = 4,184 кДж)', async () => {
     global.fetch = jest.fn(() =>
       Promise.resolve({
@@ -402,7 +385,7 @@ describe('штрихкод: безымянная заглушка OFF — не �
               product_name: 'Кефир 1%',
               nutriments: {
                 'energy-kcal_100g': 0,
-                energy_100g: 167, // ≈ 40 ккал
+                energy_100g: 167,
                 proteins_100g: 3,
                 fat_100g: 1,
                 carbohydrates_100g: 4,
@@ -438,7 +421,7 @@ describe('штрихкод: безымянная заглушка OFF — не �
     expect(f.name).toBe('Молоко «Простоквашино» 3,2%')
     expect(f.kcal).toBe(58)
     expect(f.brand).toBe('Простоквашино')
-    // v0 был спрошен первым, v2 — резервом
+
     expect(global.fetch).toHaveBeenCalledTimes(2)
   })
 
@@ -481,13 +464,13 @@ describe('useOffCacheStore: кеш', () => {
   })
 
   test('LRU — вытесняет самые старые при переполнении', () => {
-    // Добавляем 105 записей — должны остаться 100 (самые новые)
+
     for (let i = 0; i < 105; i++) {
       useOffCacheStore.getState().set(`q:item${i}`, [{ id: i }])
     }
     const keys = Object.keys(useOffCacheStore.getState().cache)
     expect(keys.length).toBeLessThanOrEqual(100)
-    // Самые старые (item0..item4) должны быть вытеснены
+
     expect(useOffCacheStore.getState().get('q:item0')).toBeNull()
     expect(useOffCacheStore.getState().get('q:item104')).not.toBeNull()
   })
@@ -510,7 +493,7 @@ describe('searchOFFCached: поиск с кешем', () => {
     const out = await searchOFFCached('тофу')
     expect(out).toHaveLength(1)
     expect(global.fetch).toHaveBeenCalledTimes(1)
-    // В кеше есть
+
     expect(useOffCacheStore.getState().get('q:тофу')).toHaveLength(1)
   })
 

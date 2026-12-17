@@ -1,11 +1,8 @@
-// Тесты трекера цикла (useCycleStore): фазы дня, прогноз следующего
-// начала, отметка и перенос даты, гигиена истории, восстановление
-// из бэкапа (normLength/normBleed). Без медицинских допущений —
-// только арифметика дней.
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
-// Фото пишутся в файловую систему — в тестах не нужны
+
 jest.mock('@/lib/photos', () => ({
   restorePhotos: jest.fn(async () => true),
   collectPhotosForBackup: jest.fn(async (items) => []),
@@ -15,7 +12,6 @@ const DAY = 86400000
 const { useCycleStore, phaseOf, phaseHint, nextStartKey, daysToNext, bleedDayKeys, normLength, normBleed } =
   require('@/store/useCycleStore')
 
-// Ключ дня со сдвигом от «опорного сегодня»: anchorKey(0) = сегодня
 function keyAt(offsetDays, base) {
   const d = new Date(`${base}T00:00:00`)
   d.setDate(d.getDate() + offsetDays)
@@ -47,7 +43,7 @@ describe('чистые функции фаз', () => {
   })
 
   test('для короткого цикла овуляция ближе (цикл 24 → день 10±1)', () => {
-    // start 01.11, длина 24 → овуляция = 24-14 = 10-й день = 10.11
+
     expect(phaseOf('2026-11-01', 24, 4, '2026-11-10').phase).toBe('ovulation')
     expect(phaseOf('2026-11-01', 24, 4, '2026-11-14').phase).toBe('luteal')
   })
@@ -63,7 +59,7 @@ describe('чистые функции фаз', () => {
   test('прогноз следующего начала и дней до него', () => {
     expect(nextStartKey('2026-11-01', 28)).toBe('2026-11-29')
     expect(daysToNext('2026-11-01', 28, '2026-11-06')).toBe(23)
-    // Задержка: сегодня позже прогноза — отрицательное число
+
     expect(daysToNext('2026-11-01', 28, '2026-12-05')).toBe(-6)
   })
 
@@ -77,7 +73,7 @@ describe('чистые функции фаз', () => {
   test('bleedDayKeys выбирает только дни месячных в диапазоне', () => {
     const history = [{ start: '2026-11-01' }, { start: '2026-10-04' }]
     const keys = bleedDayKeys(history, 28, 5, '2026-10-06', '2026-11-06')
-    // Октябрьский цикл: 04–08.10 → в диапазон попадают 06,07,08; ноябрьский 01–05
+
     expect(keys).toEqual(['2026-10-06', '2026-10-07', '2026-10-08', '2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'])
   })
 })
@@ -95,9 +91,9 @@ describe('useCycleStore', () => {
     expect(store.getState().logStart(todayKey)).toBe(true)
     expect(store.getState().lastStart).toBe(todayKey)
     expect(store.getState().history[0].start).toBe(todayKey)
-    // Дубль того же дня
+
     expect(store.getState().logStart(todayKey)).toBe(false)
-    // Будущее — нельзя
+
     const future = keyAt(5, todayKey)
     expect(store.getState().logStart(future)).toBe(false)
     expect(store.getState().lastStart).toBe(todayKey)
@@ -108,7 +104,7 @@ describe('useCycleStore', () => {
     const today = new Date()
     const p = (n) => String(n).padStart(2, '0')
     const todayKey = `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}`
-    // 14 старых записей
+
     const history = Array.from({ length: 14 }, (_, i) => ({ start: keyAt(-(i + 2) * 28, todayKey) }))
     useCycleStore.setState({ lastStart: keyAt(-28, todayKey), history })
     store.getState().logStart(todayKey)
@@ -124,17 +120,16 @@ describe('useCycleStore', () => {
     const p = (n) => String(n).padStart(2, '0')
     const todayKey = `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())}`
     useCycleStore.setState({ lastStart: todayKey })
-    // −1 день: ок
+
     store.getState().shiftLastStart(-1)
     expect(store.getState().lastStart).toBe(keyAt(-1, todayKey))
-    // +1 день вернёт на вчера→сегодня? Нет: вчера+1 = сегодня — ок (не будущее)
+
     store.getState().shiftLastStart(1)
     expect(store.getState().lastStart).toBe(todayKey)
-    // Ещё +1 — будущее, отказ
+
     store.getState().shiftLastStart(1)
     expect(store.getState().lastStart).toBe(todayKey)
-    // Уводим глубоко в прошлое: 5 раз по −20 → −80 ок, −100 отказ (>90),
-    // поэтому последний успешный сдвиг = −80 дней
+
     useCycleStore.setState({ lastStart: todayKey })
     for (let i = 0; i < 5; i++) store.getState().shiftLastStart(-20)
     expect(store.getState().lastStart).toBe(keyAt(-80, todayKey))
@@ -157,7 +152,7 @@ describe('useCycleStore', () => {
   })
 
   test('восстановление из бэкапа: битые записи отфильтровываются', () => {
-    // Применяем applyBackup из lib/backup — он должен валидировать cycle
+
     const { applyBackup } = require('@/lib/backup')
     return applyBackup({
       app: 'NutriBear',

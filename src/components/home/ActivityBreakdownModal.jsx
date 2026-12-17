@@ -1,11 +1,4 @@
-// Окно «Активность за сегодня» — открывается тапом по плитке
-// «Активность» на главной (отзыв Кати от 10.11: «блок не открывается —
-// там должно быть видно, что именно посчитано в активность»).
-// В плитке «Активность» сидят две вещи: тренировки за сегодня
-// (записи из блока «Тренировки»: вид, минуты, ккал) и шаги
-// (≈0,04 ккал за шаг — KCAL_PER_STEP, стандартная оценка шагомера).
-// Окно честно показывает обе части и итог; долгий тап по плитке
-// по-прежнему правит цель сжигания.
+
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { Flame, Footprints } from 'lucide-react-native'
@@ -14,13 +7,12 @@ import { formatNum } from '@/lib/format'
 import { KCAL_PER_STEP } from '@/lib/data/activity'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function ActivityBreakdownModal({
   open,
   onClose,
-  logs = [], // тренировки за сегодня [{ id, name, emoji, minutes, kcal }]
+  logs = [],
   steps = 0,
-  burned = 0, // итог: тренировки + шаги (totalBurned)
+  burned = 0,
   burnGoal = 0,
 }) {
   const themeColors = useThemeColors()
@@ -39,7 +31,7 @@ export function ActivityBreakdownModal({
           className="max-h-[80%] w-full overflow-hidden rounded-3xl border border-bear-line bg-bear-pop p-5"
           accessibilityLabel="Активность за сегодня"
         >
-          {/* Шапка */}
+          { }
           <View className="flex-row items-center justify-between">
             <View className="min-w-0 flex-1 flex-row items-center gap-2">
               <View
@@ -55,13 +47,13 @@ export function ActivityBreakdownModal({
             <ModalClose onPress={onClose} />
           </View>
 
-          {/* Итог: сколько сожжено и из чего складывается */}
+          { }
           <Text className="mt-3 font-sans text-[15px] text-bear-sub">
             В «Активность» входит всё, что сожгло калории за день:
           </Text>
 
           <ScrollView showsVerticalScrollIndicator={false} className="mt-2.5">
-            {/* Тренировки */}
+            { }
             <Text className="font-semibold text-[15px] text-bear-text">
               🏋️ Тренировки{logs.length > 0 ? ` · ${logs.length}` : ''}
               {logs.length > 0 && exMin > 0 ? ` · ${exMin} мин` : ''}
@@ -90,7 +82,7 @@ export function ActivityBreakdownModal({
               </View>
             )}
 
-            {/* Шаги */}
+            { }
             <Text className="mt-3 font-semibold text-[15px] text-bear-text">🚶 Шаги</Text>
             <View className="mt-1.5 flex-row items-center gap-2 rounded-2xl border border-bear-line bg-bear-overlay px-3 py-2">
               <Footprints size={18} color={themeColors.accentBright} />
@@ -104,7 +96,7 @@ export function ActivityBreakdownModal({
             </Text>
           </ScrollView>
 
-          {/* Итоговая строка */}
+          { }
           <View className="mt-3 flex-row items-center justify-between rounded-2xl bg-bear-overlay px-3.5 py-2.5">
             <Text className="font-bold text-[15.5px] text-bear-text">Итого сожжено</Text>
             <Text className="font-extrabold text-[17px] text-bear-text">

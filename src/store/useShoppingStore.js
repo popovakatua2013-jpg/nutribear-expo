@@ -1,17 +1,10 @@
-// Список покупок — экран «Покупки» (с карточки на «Плане», без вкладки).
-// Строка: продукт + количество (шт) + категория + отметка «в корзине».
-// Категории группируют список как отделы магазина (овощи, молочное…);
-// для новых строк категория подбирается автоматически по названию
-// (guessCategory). addMany добавляет пачкой из плана меню, пропуская
-// дубликаты. Отсортировано так, что некупленное сверху, купленное
-// оседает вниз. Сохраняется в AsyncStorage, как остальные сторы.
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { makeId } from '@/lib/format'
 
-/** Категории покупок — «отделы магазина» в фиксированном порядке */
 export const SHOP_CATEGORIES = [
   { id: 'produce', emoji: '🥦', label: 'Овощи и фрукты' },
   { id: 'meat', emoji: '🍗', label: 'Мясо и рыба' },
@@ -26,8 +19,7 @@ export const SHOP_CATEGORIES = [
 const CAT_IDS = new Set(SHOP_CATEGORIES.map((c) => c.id))
 
 const CAT_KEYWORDS = [
-  // Порядок важен: «овсяное печенье» → снеки (не крупа),
-  // «мороженое» → снеки (не заморозка), «печень трески» → мясо.
+
   ['dairy', ['молок', 'кефир', 'ряжен', 'йогурт', 'творог', 'сметан', 'сыр', 'сливк', 'варенец', 'айран', 'снежок', 'брынз', 'моцарел', 'пармез', 'маскарпон', 'фета', 'яйц', 'масло сливочн']],
   ['snacks', ['шоколад', 'конфет', 'печенье', 'зефир', 'пастила', 'халва', 'чипс', 'сухарик', 'снек', 'батончик', 'мармелад', 'варенье', 'джем', 'морожен', 'сгущенк', 'попкорн', 'глазиров']],
   ['produce', ['овощ', 'фрукт', 'ягод', 'огурц', 'помидор', 'томат', 'салат', 'капуст', 'морков', 'лук', 'картоф', 'свекл', 'яблок', 'банан', 'груш', 'апельсин', 'мандарин', 'лимон', 'лайм', 'клубник', 'малин', 'черник', 'смородин', 'виноград', 'киви', 'авокадо', 'перец', 'броккол', 'цветн', 'кабачк', 'баклаж', 'тыкв', 'зелень', 'укроп', 'петруш', 'шпинат', 'рукол', 'чеснок', 'редис', 'сельдер', 'ананас', 'гранат', 'персик', 'дыня', 'арбуз', 'слива', 'абрикос', 'вишн', 'черешн', 'инжир', 'манго', 'хурм', 'кукуруз', 'горошек', 'оливк', 'маслин', 'гриб', 'шампиньон', 'сок']],
@@ -37,11 +29,9 @@ const CAT_KEYWORDS = [
   ['frozen', ['заморож', 'пельмен', 'вареник', 'наггетс', 'овощн смес', 'лед']],
 ]
 
-/** Нормализация названия: нижний регистр, ё → е, схлопнуть пробелы */
 export const normName = (s) =>
   String(s || '').toLowerCase().trim().replace(/ё/g, 'е').replace(/\s+/g, ' ')
 
-/** Категория по названию: первое совпадение по ключевым словам */
 export function guessCategory(name) {
   const n = normName(name)
   if (n) {
@@ -54,7 +44,6 @@ export function guessCategory(name) {
 
 const clampQty = (v) => Math.max(1, Math.min(99, Math.round(Number(v)) || 1))
 
-/** Порядок списка: некупленные сверху (ранние раньше), купленные вниз */
 export function sortItems(items) {
   return [...items].sort((a, b) => {
     if (a.done !== b.done) return a.done ? 1 : -1
@@ -62,8 +51,6 @@ export function sortItems(items) {
   })
 }
 
-/** Разбить список на категории в порядке SHOP_CATEGORIES (пустые
- * отделы не выводятся); внутри категории — sortItems */
 export function groupByCategory(items) {
   const buckets = new Map()
   for (const it of items) {
@@ -91,8 +78,6 @@ export const useShoppingStore = create(
     (set) => ({
       items: [],
 
-      /** Добавить продукт; false — пустая строка. Категорию можно
-       * задать явно, иначе подбирается по названию */
       add(name, opts = {}) {
         const clean = String(name || '').trim()
         if (!clean) return false
@@ -102,9 +87,6 @@ export const useShoppingStore = create(
         return true
       },
 
-      /** Добавить пачкой (например, «Из плана»): дубликаты по названию
-       * (регистр и ё/е не важны) пропускаются. Возвращает, сколько
-       * реально добавлено */
       addMany(list) {
         let added = []
         set((state) => {
@@ -131,7 +113,6 @@ export const useShoppingStore = create(
         }))
       },
 
-      /** Количество (шт), границы 1…99 */
       setQty(id, qty) {
         const q = clampQty(qty)
         set((state) => ({
@@ -139,7 +120,6 @@ export const useShoppingStore = create(
         }))
       },
 
-      /** Перенести в другой отдел */
       setCategory(id, categoryId) {
         if (!CAT_IDS.has(categoryId)) return
         set((state) => ({
@@ -153,7 +133,6 @@ export const useShoppingStore = create(
         set((state) => ({ items: state.items.filter((it) => it.id !== id) }))
       },
 
-      /** Убрать все купленные */
       clearDone() {
         set((state) => ({ items: state.items.filter((it) => !it.done) }))
       },

@@ -1,8 +1,5 @@
-// Каждый именованный импорт в src/ и app/ должен существовать в
-// модуле-источнике. Ловит падения вида «Cannot convert undefined value
-// to object» из-за переименованных/удалённых экспортов (как было с
-// REPORT_METRICS и daysLabel): компоненты в обычных тестах логики не
-// рендерятся, поэтому такие обрывы там не видны.
+
+
 const fs = require('fs')
 const path = require('path')
 
@@ -18,7 +15,6 @@ function walk(dir, out = []) {
   return out
 }
 
-// '@/x/y' → src/x/y, относительный путь → от файла; пакеты не проверяем
 function resolveTarget(spec, fromFile) {
   let base
   if (spec.startsWith('@/')) base = path.join(ROOT, 'src', spec.slice(2))
@@ -55,7 +51,7 @@ describe('целостность импортов', () => {
       for (const m of src.matchAll(/import\s+(?:([A-Za-z0-9_$]+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g)) {
         const [, def, named, spec] = m
         const target = resolveTarget(spec, f)
-        if (target === null) continue // node_modules
+        if (target === null) continue
         const rel = path.relative(ROOT, f)
         if (target === 'MISSING') {
           problems.push(`${rel}: модуль '${spec}' не найден`)

@@ -1,39 +1,24 @@
-// Колёсный выбор (wheel picker) — «барабан», как в приложениях-эталонах:
-// центральная строка крупная и яркая на фиолетовой плашке, соседние
-// приглушены, докручивается до значения (snapToInterval). Без новых
-// зависимостей: обычный ScrollView. Просьба Кати 10.11: «такой же счётчик
-// выбора интенсивности и времени, как в DietAI».
-//
-// Правка 10.11 по скрину Кати («много пустого места, не видно подписи»):
-// 1) окно сжато с пяти строк до трёх — барабан стал компактным;
-// 2) первый скролл к выбранному значению стал надёжным: на Android
-//    scrollTo сразу после монтирования терялся (контент ещё не измерен),
-//    плашка оставалась на верхней строке, а выбранное значение уезжало
-//    вниз без рамки. Теперь скролл повторяется, когда контент измерился;
-// 3) медленный драг без инерции тоже докручивается до строки — раньше
-//    барабан мог застрять между строками без подсветки.
+
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useThemeColors } from '@/lib/use-theme'
 
-const ITEM_H = 40 // высота одной строки барабана
-const VISIBLE = 3 // сколько строк видно в окне
-const SIDE = (VISIBLE - 1) / 2 // строк над/под центральной
+const ITEM_H = 40
+const VISIBLE = 3
+const SIDE = (VISIBLE - 1) / 2
 export const WHEEL_H = ITEM_H * VISIBLE
 
 export function WheelPicker({ data, value, onChange, width = 128, accessibilityLabel }) {
   const themeColors = useThemeColors()
-  // Стили барабана — из активной темы (Premium 23.11)
+
   const styles = makeStyles(themeColors)
   const listRef = useRef(null)
-  // Скролл, который ещё нужно применить: на Android первый scrollTo
-  // после монтирования теряется (контент ещё не измерен), повторяем
-  // его в onContentSizeChange
+
   const pendingY = useRef(null)
-  // Последнее значение, выставленное самим барабаном (тап/докрутка):
-  // чтобы не прыгать, когда событие onChange вернуло его же в пропс
+
   const lastSet = useRef(undefined)
-  // Таймер докрутки после медленного драга без инерции
+
   const settleTimer = useRef(null)
   const indexOf = useCallback(
     (v) => {
@@ -42,7 +27,7 @@ export function WheelPicker({ data, value, onChange, width = 128, accessibilityL
     },
     [data],
   )
-  // индекс центральной строки — для подсветки активного значения
+
   const [active, setActive] = useState(() => indexOf(value))
 
   const goTo = useCallback(
@@ -56,15 +41,11 @@ export function WheelPicker({ data, value, onChange, width = 128, accessibilityL
     [data],
   )
 
-  // Значение изменилось извне (открытие окна) — мгновенно ставим нужную
-  // строку в центр; изменение от самого барабана пропускаем
   useEffect(() => {
     if (value === lastSet.current) return
     goTo(indexOf(value), false)
   }, [value, indexOf, goTo])
 
-  // Контент измерился (в т.ч. на первом монтировании) — применяем
-  // отложенный скролл, если обычный scrollTo уже не сработал
   const onContentSize = () => {
     if (pendingY.current == null) return
     listRef.current?.scrollTo({ y: pendingY.current, animated: false })
@@ -78,8 +59,6 @@ export function WheelPicker({ data, value, onChange, width = 128, accessibilityL
     [],
   )
 
-  // Барабан остановился — берём строку у центра и докручиваем до неё,
-  // если остановились между строками
   const settle = (y) => {
     const i = Math.max(0, Math.min(data.length - 1, Math.round(y / ITEM_H)))
     setActive(i)
@@ -91,8 +70,7 @@ export function WheelPicker({ data, value, onChange, width = 128, accessibilityL
   }
 
   const onEndDrag = (e) => {
-    // Медленный драг без инерции: momentum-события не будет — докручиваем
-    // сами короткой паузой; если инерция пойдёт, обработчик ниже отменит
+
     const y = e.nativeEvent.contentOffset.y
     if (settleTimer.current) clearTimeout(settleTimer.current)
     settleTimer.current = setTimeout(() => {
@@ -109,7 +87,6 @@ export function WheelPicker({ data, value, onChange, width = 128, accessibilityL
     settle(e.nativeEvent.contentOffset.y)
   }
 
-  // Тап по строке — докрутить до неё
   const tap = (i) => {
     goTo(i, true)
     const v = data[i]?.value
@@ -162,19 +139,15 @@ export function WheelPicker({ data, value, onChange, width = 128, accessibilityL
           )
         })}
       </ScrollView>
-      {/* Фиолетовая плашка по центру — «выбранная строка» (поверх текста,
-          тапы проходят сквозь неё к строкам) */}
+      { }
       <View style={styles.halo} pointerEvents="none" />
     </View>
   )
 }
 
-// Стили от цветов активной темы (темы оформления — Premium 23.11):
-// плашка выбранной строки и подписи перекрашиваются вместе с темой
 const makeStyles = (C) => StyleSheet.create({
   wrap: { overflow: 'hidden' },
-  // flex:1 — занять всю высоту обёртки (у обёртки фиксированная высота),
-  // иначе ScrollView растёт по контенту и вылезает за окно барабана
+
   scroll: { flex: 1, flexGrow: 1 },
   content: { paddingVertical: ITEM_H * SIDE },
   item: { height: ITEM_H, alignItems: 'center', justifyContent: 'center' },

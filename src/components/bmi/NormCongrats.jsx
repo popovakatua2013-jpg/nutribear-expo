@@ -1,9 +1,4 @@
-// Поздравление медвежонка: окно появляется один раз — при живом
-// переходе ИМТ в категорию «Норма» (записал вес / поправил рост —
-// и попал в здоровый диапазон). Последняя известная категория хранится
-// в профиле (lastBmiCat), поэтому после перезапуска приложения окно
-// само не выскакивает — только на реальном переходе. Поп-анимация и
-// разлёт эмодзи — на нативном Animated (в разметке нет SVG).
+
 
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Easing, Image, Modal, Pressable, Share, Text, View } from 'react-native'
@@ -14,11 +9,8 @@ import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import { fmtDecimal } from '@/lib/data/bmi'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const BEAR = require('../../../assets/images/bear.webp')
 
-// Праздничный burst: эмодзи разлетаются из-за медвежонка и тают —
-// те же частицы, что в поздравлении цели по весу (GoalCelebration)
 function makeParticles() {
   return ['🎉', '✨', '⭐️', '🎊', '✨', '🎉'].map((emoji, i) => ({
     emoji,
@@ -37,8 +29,6 @@ export function NormCongrats({ open, onClose, bmi }) {
   const pop = useRef(new Animated.Value(0)).current
   const [burst, setBurst] = useState(null)
 
-  // Открытие: успех-вибрация (если включена в «Ещё»), поп карточки,
-  // разлёт праздничных эмодзи
   useEffect(() => {
     if (!open) return
     if (haptics) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
@@ -52,7 +42,6 @@ export function NormCongrats({ open, onClose, bmi }) {
     setBurst(makeParticles().map((p) => ({ ...p, anim: new Animated.Value(0) })))
   }, [open, pop])
 
-  // Прогоняем частицы и убираем, когда все долетели
   useEffect(() => {
     if (!burst) return
     Animated.parallel(
@@ -70,7 +59,6 @@ export function NormCongrats({ open, onClose, bmi }) {
     })
   }, [burst])
 
-  // Похвастаться результатом — системное меню «Поделиться»
   async function shareResult() {
     try {
       await Share.share({
@@ -92,7 +80,7 @@ export function NormCongrats({ open, onClose, bmi }) {
             ],
           }}
         >
-          {/* Эмодзи-бурст из-за медвежонка */}
+          { }
           {burst && (
             <View pointerEvents="none" style={{ position: 'absolute', left: '50%', top: 96 }}>
               {burst.map((p, i) => (

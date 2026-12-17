@@ -1,16 +1,4 @@
-// Тесты прямой отправки обращений из окна «Написать нам» (без почты).
-// Отзыв Кати 21.11: «сейчас тап поддержка - написать нам - отправить -
-// переходит на электронную почту и уже оттуда создает обращение. А я
-// хочу чтобы прямо из приложения пользователь отправлял обращение».
-//
-// Проверяем три слоя:
-//  • воркер (server/cloudflare-worker.js): sanitizeSupportFields —
-//    обрезка длин, пустое сообщение → null (400), дефолт темы;
-//    buildSupportMessage — все поля попадают в текст для Telegram,
-//    контакт и версия не теряются;
-//  • лимиты (src/lib/supportLimits.js — чистый модуль без expo);
-//  • СИНХРОНИЗАЦИЯ лимитов приложения и воркера: если числа разъедутся,
-//    приложение молча потеряет вложения на 413 — это нужно ловить.
+
 
 const {
   sanitizeSupportFields,
@@ -134,12 +122,11 @@ describe('лимиты поддержки: приложение и воркер 
     expect(SUPPORT_LIMITS.MAX_SUPPORT_FILES).toBe(5)
     expect(SUPPORT_LIMITS.MAX_SUPPORT_FILE_BYTES).toBe(10 * 1024 * 1024)
     expect(SUPPORT_LIMITS.MAX_SUPPORT_TOTAL_BYTES).toBe(16 * 1024 * 1024)
-    // суммарный лимит не меньше лимита одного файла
+
     expect(SUPPORT_LIMITS.MAX_SUPPORT_TOTAL_BYTES).toBeGreaterThanOrEqual(
       SUPPORT_LIMITS.MAX_SUPPORT_FILE_BYTES
     )
-    // таймаут с запасом на медленную сеть: вложения до 16 МБ грузятся
-    // дольше текста — 30 с не хватало (отзыв Кати 21.11)
+
     expect(APP_LIMITS.TIMEOUT_MS).toBe(60000)
   })
 })
@@ -156,15 +143,13 @@ describe('guessMimeFromName: MIME по расширению', () => {
     expect(guessMimeFromName('файл.xyz123')).toBe('application/octet-stream')
     expect(guessMimeFromName('')).toBe('application/octet-stream')
     expect(guessMimeFromName(null)).toBe('application/octet-stream')
-    // без расширения — тоже нейтральный
+
     expect(guessMimeFromName('без-расширения')).toBe('application/octet-stream')
   })
 })
 
 describe('asciiFilename: ASCII-имя для заголовка multipart-части', () => {
-  // Парсер multipart у Cloudflare может декодировать UTF-8 в
-  // Content-Disposition filename строже, чем undici в тестах выше —
-  // поэтому в заголовок части едет только ASCII (см. шапку multipart.js)
+
   test('кириллица транслитерируется, пробелы и скобки — в подчёркивания', () => {
     expect(asciiFilename('Скриншот 2026-11-21.jpg')).toBe('Skrinshot_2026-11-21.jpg')
     expect(asciiFilename('фото (1).png')).toBe('foto_1.png')
@@ -200,7 +185,7 @@ describe('asciiFilename: ASCII-имя для заголовка multipart-час
         bytes: new Uint8Array([1, 2, 3]),
       },
     ])
-    // файловая часть в теле вторая — ищем её заголовок по всему телу
+
     const text = new TextDecoder('utf-8', { fatal: false }).decode(body)
     const fileHeader = text.split('\r\n').find((l) => l.includes('filename='))
     expect(fileHeader).toContain('filename="Skrinshot_test.jpg"')

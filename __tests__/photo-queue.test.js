@@ -1,12 +1,4 @@
-// Офлайн-очередь фото (отзыв Кирилла из RuStore, 4 звезды, скриншот
-// Кати от 11.11: «опять прошу программу поддерживала офлайн съёмку,
-// после подключение к сети чтобы фото автоматически отправлялись
-// на анализ»). Тестируем стор usePhotoQueueStore и хелпер
-// isOfflineError (food-ai.js) — сам PhotoMode в Jest не рендерится
-// (стабы компонентов), проверяется логика.
-// expo-file-system / expo-image-manipulator подменяются заглушками —
-// food-ai.js при импорте создаёт файл кэша ИИ, которого в Node не должно
-// быть (как в food-ai-parse.test.js).
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -79,8 +71,7 @@ describe('очередь офлайн-фото: стор usePhotoQueueStore', ()
   })
 
   test('MAX_ATTEMPTS: транзиентный сбой переживётся, вечный цикл исключён', () => {
-    // попыток должно быть больше одной (сервер мог моргнуть), но конечное
-    // число — иначе автопрогонка будет молотить по битому фото вечно
+
     expect(MAX_ATTEMPTS).toBeGreaterThanOrEqual(2)
     const a = usePhotoQueueStore.getState().add('file:///a.jpg')
     for (let i = 0; i < MAX_ATTEMPTS; i++) usePhotoQueueStore.getState().markFailed(a.id)
@@ -91,7 +82,7 @@ describe('очередь офлайн-фото: стор usePhotoQueueStore', ()
   test('очередь переживает перезапуск: значения пишутся в AsyncStorage', async () => {
     const AsyncStorage = require('./helpers/async-storage-stub').default
     usePhotoQueueStore.getState().add('file:///keeper.jpg')
-    // persist zustand пишет состояние под ключом nutribear-photo-queue-v1
+
     const raw = await AsyncStorage.getItem('nutribear-photo-queue-v1')
     expect(raw).toBeTruthy()
     const saved = JSON.parse(raw)

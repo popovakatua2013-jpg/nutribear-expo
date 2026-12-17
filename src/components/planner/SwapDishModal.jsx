@@ -1,11 +1,4 @@
-// Окно «Заменить блюдо» в плане меню (просьба Кати 10.11: «тап по блюду
-// в меню: „заменить на похожее по ккал", приложение предлагает 2–3
-// варианта из базы»). Открывается тапом по названию блюда в строке
-// приёма. Предлагает 2–3 похожих продукта из базы по калорийности
-// на 100 г; граммовка каждой замены подогнана под те же ккал порции,
-// что у текущего блюда — сумма ккал приёма не уезжает. Правка граммовки
-// после замены — как раньше, тапом по пилюле (GramsModal).
-// Стиль — как у GramsModal: тёмная карточка по центру, палитра planPalette.
+
 
 import { useMemo } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
@@ -13,14 +6,14 @@ import ModalClose from '../ui/ModalClose'
 
 import { formatNum } from '@/lib/format'
 import { swapCandidates, gramsForSameKcal } from '@/lib/data/swap'
-// Палитра — planPalette (цвета приложения), как у остальных окон вкладки
+
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 import { usePlanPalette } from './planPalette'
 
 export function SwapDishModal({ item, onClose, onReplace }) {
   const colors = usePlanPalette().C
   const styles = makeStyles(colors)
-  // Похожие по ккал из базы — считаем, пока окно открыто
+
   const list = useMemo(() => swapCandidates(item), [item])
 
   const open = !!item
@@ -30,7 +23,7 @@ export function SwapDishModal({ item, onClose, onReplace }) {
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
-          {/* Шапка: текущее блюдо */}
+          { }
           <View style={styles.head}>
             <View style={styles.headTexts}>
               <Text style={styles.name} numberOfLines={1}>{item?.name || ''}</Text>
@@ -41,7 +34,7 @@ export function SwapDishModal({ item, onClose, onReplace }) {
             <ModalClose onPress={onClose} label="Закрыть окно замены" />
           </View>
 
-          {/* 2–3 варианта замены: тап — заменить блюдо на это */}
+          { }
           {list.length === 0 ? (
             <Text style={styles.empty}>
               Похожего в базе нет — можно убрать блюдо крестиком и добавить другое
@@ -89,7 +82,6 @@ export function SwapDishModal({ item, onClose, onReplace }) {
   )
 }
 
-// Стили зависят от темы (colors) — собираем функцией (см. ShoppingListScreen)
 const makeStyles = (colors) => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   sheet: {

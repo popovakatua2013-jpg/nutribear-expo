@@ -1,4 +1,4 @@
-// Юнит-тесты расчёта ИМТ: категории, кольцо, формулы плана, журнал веса.
+
 import {
   BMI_CATEGORIES,
   calcBmi,
@@ -25,7 +25,7 @@ import {
 
 describe('calcBmi', () => {
   test('ИМТ = вес / рост², одна десятичная', () => {
-    expect(calcBmi(70, 175)).toBe(22.9) // 70 / 3.0625 = 22.857
+    expect(calcBmi(70, 175)).toBe(22.9)
     expect(calcBmi(50, 175)).toBe(16.3)
     expect(calcBmi(95, 175)).toBe(31.0)
   })
@@ -59,7 +59,7 @@ describe('категории ИМТ', () => {
 describe('здоровый диапазон и кольцо', () => {
   test('диапазон веса для роста (ИМТ 18.5…24.9)', () => {
     expect(healthyRange(175)).toEqual({ min: 57, max: 76 })
-    expect(healthyRange(160)).toEqual({ min: 47, max: 64 }) // 47.36 / 63.74
+    expect(healthyRange(160)).toEqual({ min: 47, max: 64 })
   })
 
   test('заполнение кольца: шкала 0–40, пол 8%, потолок 100%', () => {
@@ -72,8 +72,8 @@ describe('здоровый диапазон и кольцо', () => {
 
 describe('формулы плана', () => {
   test('БМР Миффлина — Сан Жеора', () => {
-    expect(bmrMifflin('female', 30, 175, 75)).toBe(1533) // 750+1093.75−150−161
-    expect(bmrMifflin('male', 30, 175, 75)).toBe(1699) // 750+1093.75−150+5
+    expect(bmrMifflin('female', 30, 175, 75)).toBe(1533)
+    expect(bmrMifflin('male', 30, 175, 75)).toBe(1699)
   })
 
   test('TDEE = БМР × коэффициент', () => {
@@ -88,7 +88,7 @@ describe('формулы плана', () => {
   test('процент жира по Дёренбергу с зажимом 5…60', () => {
     expect(bodyFatPercent(22.9, 30, 'female')).toBe(29)
     expect(bodyFatPercent(22.9, 30, 'male')).toBe(18.2)
-    expect(bodyFatPercent(50, 80, 'male')).toBe(60) // 62.2 → потолок
+    expect(bodyFatPercent(50, 80, 'male')).toBe(60)
   })
 
   test('формат «22,4» — запятая как десятичный разделитель (отзыв Кати: единый формат с «2,3 л»)', () => {
@@ -107,12 +107,12 @@ describe('bodyFatLevel — цвет строки «Жир в организме�
   })
 
   test('границы по полу: норма / предожирение / ожирение', () => {
-    // Женщины: норма < 32, ожирение ≥ 35
+
     expect(bodyFatLevel(31.9, 'female').id).toBe('norm')
     expect(bodyFatLevel(32, 'female').id).toBe('pred')
     expect(bodyFatLevel(34.9, 'female').id).toBe('pred')
     expect(bodyFatLevel(35, 'female').id).toBe('obese')
-    // Мужчины: норма < 25, ожирение ≥ 30
+
     expect(bodyFatLevel(24.9, 'male').id).toBe('norm')
     expect(bodyFatLevel(25, 'male').id).toBe('pred')
     expect(bodyFatLevel(29.9, 'male').id).toBe('pred')
@@ -153,13 +153,13 @@ describe('kgToNextCategory', () => {
   })
 
   test('ожирение I — сколько до лишнего веса', () => {
-    const r = kgToNextCategory(95, 175) // ИМТ 31.0 → до 29.9
+    const r = kgToNextCategory(95, 175)
     expect(r.tone).toBe('info')
     expect(r.text).toBe('До «Лишнего веса» осталось −3,4 кг')
   })
 
   test('недостаток веса — сколько набрать до нормы', () => {
-    const r = kgToNextCategory(50, 175) // ИМТ 16.3 → до 18.5
+    const r = kgToNextCategory(50, 175)
     expect(r.tone).toBe('info')
     expect(r.text).toBe('До «Нормы» осталось +6,7 кг')
   })
@@ -179,15 +179,14 @@ describe('weightStrip — подпись-поддержка под график�
   })
 
   test('стабильный вес при недостигнутой цели — без похвалы (отзыв Кати)', () => {
-    // Недобор веса, цель «набрать»: стабильность — не «отличная работа»,
-    // а честное «вес стоит на месте» с остатком пути и советом
+
     const s = weightStrip({ delta: 0, goalPendingKg: 40, gaining: true })
     expect(s.tone).toBe('push')
     expect(s.title).toBe('Вес стоит на месте')
     expect(s.text).toContain('40')
     expect(s.text).toContain('Добавьте калорий')
     expect(s.text).not.toContain('Отличная работа')
-    // Цель «похудеть», вес стоит — совет про калорийность, не похвала
+
     const losing = weightStrip({ delta: 0, goalPendingKg: 12.5, gaining: false })
     expect(losing.tone).toBe('push')
     expect(losing.text).toContain('12,5')
@@ -240,7 +239,7 @@ describe('bodyProgressScore — общий прогресс 0–100', () => {
   }
 
   test('без цели, ИМТ в норме: вес 60, замеров нет — «Хороший результат!»', () => {
-    // 60 (норма) + 8 (нет замеров: 4+4) + 0 (нет записей веса) = 68
+
     const r = bodyProgressScore({ weightKg: 70, heightCm: 175, measurements: {}, weights: [] })
     expect(r.score).toBe(68)
     expect(r.caption).toBe('Хороший результат!')
@@ -248,8 +247,7 @@ describe('bodyProgressScore — общий прогресс 0–100', () => {
   })
 
   test('половина пути к цели + талия −4 см + свежий вес', () => {
-    // вес: (90−85)/(90−80)·60 = 30; замеры: талия −4 → 12.5, живота нет → 4;
-    // регулярность: 1 замер с данными → 4, свежий вес → +3 → 53.5 → 54
+
     const r = bodyProgressScore({
       weightKg: 85,
       heightCm: 175,
@@ -270,8 +268,7 @@ describe('bodyProgressScore — общий прогресс 0–100', () => {
   })
 
   test('цель достигнута, талия ушла — «Отличный прогресс!» 4.5★', () => {
-    // вес: 60 (у цели); замеры: талия −2 см → 12.5, живот на месте → 6;
-    // регулярность: 2 замера → 8, свежий вес → +3 → 89.5 → 90
+
     const r = bodyProgressScore({
       weightKg: 80,
       heightCm: 175,
@@ -307,7 +304,7 @@ describe('bodyProgressScore — общий прогресс 0–100', () => {
       ],
       measurements: {},
     })
-    // 30 + 8 (замеров нет) + 0 (замеров с данными нет) + 3 = 41
+
     expect(r.score).toBe(41)
   })
 
@@ -319,12 +316,12 @@ describe('bodyProgressScore — общий прогресс 0–100', () => {
       weights: [{ date: daysAgo(0), kg: 90 }],
       measurements: {},
     })
-    // 24 + 8 + 0 + 3 = 35
+
     expect(r.score).toBe(35)
   })
 
   test('без цели ИМТ-позиция: ожирение I — 20 за вес', () => {
-    // ИМТ 32.7 → obese1 → 20; + 8 + 0 = 28
+
     const r = bodyProgressScore({ weightKg: 100, heightCm: 175, measurements: {}, weights: [] })
     expect(r.score).toBe(28)
   })
@@ -336,7 +333,7 @@ describe('bodyProgressScore — общий прогресс 0–100', () => {
       weights: [{ date: daysAgo(8), kg: 70 }],
       measurements: {},
     })
-    expect(r.score).toBe(68) // 60 + 8, без +3
+    expect(r.score).toBe(68)
   })
 })
 
@@ -354,7 +351,7 @@ describe('scoreCaption / scoreStars', () => {
     expect(scoreStars(50)).toBe(2.5)
     expect(scoreStars(0)).toBe(0)
     expect(scoreStars(100)).toBe(5)
-    expect(scoreStars(120)).toBe(5) // потолок
+    expect(scoreStars(120)).toBe(5)
   })
 })
 
@@ -362,7 +359,7 @@ describe('tipOfDay — совет дня', () => {
   test('совет один на весь день и циклится по списку', () => {
     const jan1 = new Date(2026, 0, 1)
     expect(tipOfDay(jan1)).toBe(TIPS_OF_DAY[1])
-    // +8 дней → тот же индекс (список из 8 советов)
+
     const jan9 = new Date(2026, 0, 9)
     expect(tipOfDay(jan9)).toBe(TIPS_OF_DAY[1])
   })
@@ -391,7 +388,7 @@ describe('normStreakWeeks', () => {
   test('все записи в норме — стрик с первой записи', () => {
     const records = [{ date: daysAgo(10), kg: 70 }]
     const weeks = normStreakWeeks(70, records, 175)
-    expect([1, 2]).toContain(weeks) // 9…11 дней → 1 полная неделя
+    expect([1, 2]).toContain(weeks)
   })
 
   test('вне нормы сейчас — стрика нет', () => {
@@ -422,8 +419,7 @@ describe('tdeeExplainer — пояснение нормы от активнос�
   test('связь с целью: дефицит/профицит по темпу, пол заземляет минимум', () => {
     const f = tdeeExplainer('female', 1375, 1.375, 1891)
     expect(f).toContain('«Моей цели»')
-    // аудит 03.12: дефицит считается от ТЕМПА (0,5 кг/нед = ±550 ккал),
-    // а не фиксированными ~500 — текст объясняет это живой цифрой
+
     expect(f).toContain('±550 ккал')
     expect(f).toContain('0,5 кг/нед')
     expect(f).toContain('не ниже 1200 ккал')

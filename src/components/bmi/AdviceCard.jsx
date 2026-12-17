@@ -1,12 +1,4 @@
-// Модалка «Рекомендации»: текст и советы по категории ИМТ.
-// Открывается с вкладки «Тело» — кнопкой «Подробнее», стрелкой
-// на трофейном баннере, тапом по кольцу и тапом по строке легенды.
-// catId — необязательная категория: для строки легенды показываем
-// пояснение именно той категории (мини-кольцо всегда показывает
-// реальный ИМТ пользователя). В шапке — мини-копия кольца
-// (та же шкала 15→40, статичный снимок).
-// Кнопка «К рекомендациям» закрывает модалку и скроллит к блоку
-// советов на вкладке (если передан onRecommendations).
+
 
 import { Modal, ScrollView, Text, View, Pressable } from 'react-native'
 import Svg, {
@@ -22,14 +14,11 @@ import { BMI_CATEGORIES, bmiCategory, fmtDecimal, kgToNextCategory, RECOMMENDATI
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
-// Та же шкала, что у большого кольца на вкладке (BmiDonut)
 const MR_BMI_MIN = 15
 const MR_BMI_MAX = 40
 const MR_START_DEG = 262
 const MR_SWEEP_DEG = 270
 
-// Короткое название категории — чтобы умещалось в отверстии мини-кольца
 const MINI_SHORT = {
   low: 'Дефицит',
   norm: 'Норма',
@@ -38,9 +27,6 @@ const MINI_SHORT = {
   obese2: 'Ожирение',
 }
 
-// Мини-копия кольца ИМТ: тот же градиент темы и углы, без анимаций —
-// статичный снимок текущего значения (id градиента свой — nbsRingMini,
-// чтобы не пересекаться с большим кольцом на вкладке)
 function MiniRing({ bmi, catColor, shortLabel }) {
   const themeColors = useThemeColors()
   const SIZE = 66
@@ -49,7 +35,7 @@ function MiniRing({ bmi, catColor, shortLabel }) {
   const STROKE = 8
 
   const target = Math.min(MR_BMI_MAX, Math.max(MR_BMI_MIN, bmi || MR_BMI_MIN))
-  // Минимальный сдвиг 4° — чтобы при ИМТ ровно 15 дуга не вырождалась в точку
+
   const deg = Math.max(
     MR_START_DEG + 4,
     MR_START_DEG + ((target - MR_BMI_MIN) / (MR_BMI_MAX - MR_BMI_MIN)) * MR_SWEEP_DEG
@@ -66,8 +52,7 @@ function MiniRing({ bmi, catColor, shortLabel }) {
       <Svg width={SIZE} height={SIZE} style={{ position: 'absolute' }}>
         <Defs>
           <SvgGradient id="nbsRingMini" x1="0" y1="0" x2="1" y2="1">
-            {/* Оттенки активной темы — как у большого кольца (было всегда
-                сине-фиолетовым #53E3F2→…→#EA5CF5) */}
+            { }
             <Stop offset="0" stopColor={themeColors.accentBright} />
             <Stop offset="0.5" stopColor={themeColors.accent} />
             <Stop offset="1" stopColor={themeColors.accentSoft} />
@@ -112,15 +97,14 @@ function MiniRing({ bmi, catColor, shortLabel }) {
 
 export function AdviceModal({ bmi, open, onClose, onRecommendations, catId = null, weightKg, heightCm }) {
   const themeColors = useThemeColors()
-  // Отступ от полосы навигации — нижняя кнопка окна всегда доступна
+
   const sheetPad = useSheetPad()
-  // Своя категория — по реальному ИМТ; catId (тап по строке легенды)
-  // подменяет только текст пояснения, мини-кольцо остаётся «твоим»
+
   const own = bmiCategory(bmi)
   const cat = (catId && BMI_CATEGORIES.find((c) => c.id === catId)) || own
   const rec = RECOMMENDATIONS[cat.id] || RECOMMENDATIONS[own.id]
   const isOwn = cat.id === own.id
-  // Сколько кг до следующей (лучшей) категории — только для своей категории
+
   const nextKg = isOwn ? kgToNextCategory(weightKg, heightCm) : null
 
   return (
@@ -136,7 +120,7 @@ export function AdviceModal({ bmi, open, onClose, onRecommendations, catId = nul
                 {rec.main}
               </Text>
             </View>
-            {/* Мини-копия кольца: твой ИМТ и категория — как на большой вкладке */}
+            { }
             <View className="ml-2 items-center">
               <MiniRing
                 bmi={bmi}
@@ -158,7 +142,7 @@ export function AdviceModal({ bmi, open, onClose, onRecommendations, catId = nul
               {isOwn ? 'Ваша категория' : 'Категория'}: {cat.label} ({cat.range})
             </Text>
 
-            {/* Сколько кг до следующей (лучшей) категории — по реальным весу и росту */}
+            { }
             {nextKg && (
               <View
                 className="mt-2 flex-row items-center gap-1.5 self-start rounded-full px-3 py-1.5"
@@ -193,8 +177,7 @@ export function AdviceModal({ bmi, open, onClose, onRecommendations, catId = nul
               ))}
             </View>
 
-            {/* Кнопка «К рекомендациям»: закрыть модалку и показать блок
-                советов на вкладке (рисуется, только если передан обработчик) */}
+            { }
             {onRecommendations && (
               <Pressable
                 onPress={onRecommendations}

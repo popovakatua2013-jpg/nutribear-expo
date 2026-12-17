@@ -1,7 +1,4 @@
-// Свои рецепты пользователя: название + общий выход (г) + число порций +
-// калорийность + БЖУ (по желанию) + фото блюда. Из рецепта можно добавлять
-// блюдо в любой приём пищи — порция по умолчанию равна выходу, делённому
-// на число порций. AsyncStorage.
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
@@ -10,19 +7,16 @@ import { makeId } from '@/lib/format'
 
 const per100 = (total, grams) => {
   const g = Number(grams)
-  // grams <= 0 или мусор: делить нельзя — иначе получится Infinity,
-  // который JSON.stringify превращает в null и ломает КБЖУ рецепта
+
   if (!(g > 0)) return 0
   return Math.round(((Number(total) || 0) / g) * 1000) / 10
 }
 
-// Число порций: целое 1–24, иначе 1
 const servingsOf = (v) => {
   const n = Math.round(Number(v) || 1)
   return Math.max(1, Math.min(24, n))
 }
 
-// Граммовка одной порции: выход, делённый на порции (0, если вес битый)
 export function gramsPerServing(r) {
   const servings = servingsOf(r && r.servings)
   if (!r || !r.grams) return 0
@@ -32,13 +26,9 @@ export function gramsPerServing(r) {
 export const useRecipesStore = create(
   persist(
     (set) => ({
-      // [{id, name, grams, servings?, photo?, kcal100, p100?, f100?, c100?, createdAt}]
+
       items: [],
 
-      // grams — общий выход блюда (г), totalKcal — калорийность всего веса,
-      // totalP/totalF/totalC — белки/жиры/углеводы всего веса (необязательно),
-      // servings — на сколько порций приготовлено (по умолчанию 1),
-      // photo — uri снимка блюда (необязательно)
       add: ({ name, grams, totalKcal, totalP, totalF, totalC, servings, photo }) =>
         set((state) => ({
           items: [
@@ -61,9 +51,6 @@ export const useRecipesStore = create(
       remove: (id) =>
         set((state) => ({ items: state.items.filter((r) => r.id !== id) })),
 
-      // Изменить рецепт (данные — на весь выход, как при создании).
-      // КБЖУ на 100 г пересчитывается заново; photo: undefined — не трогаем,
-      // null — снять фото.
       update: (id, data) =>
         set((state) => ({
           items: state.items.map((r) =>
@@ -86,7 +73,7 @@ export const useRecipesStore = create(
     {
       name: 'nutribear-recipes-v1',
       version: 1,
-      migrate: (state) => state, // схема меняется — здесь появится миграция
+      migrate: (state) => state,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ items: s.items }),
     }

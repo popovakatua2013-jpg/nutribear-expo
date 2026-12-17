@@ -1,7 +1,4 @@
-// Тесты ИИ-меню на неделю (Premium, этап 2 монетизации): парсинг ответа
-// модели, эвристика эмодзи, офлайн-сборка из встроенной базы и действие
-// setWeek в плане меню. Нативные модули food-ai.js подменяются заглушками,
-// сеть не используется — тестируется чистая логика.
+
 
 jest.mock('expo-file-system', () => ({
   File: class File {
@@ -22,8 +19,6 @@ import {
   parseMenuReply,
 } from '@/lib/menu-ai'
 import { useMealPlanStore } from '@/store/useMealPlanStore'
-
-// ── buildMenuMessages ────────────────────────────────────────────────
 
 describe('buildMenuMessages — промпт генерации', () => {
   test('содержит цель калорий, приёмы и формат ответа', () => {
@@ -48,8 +43,6 @@ describe('buildMenuMessages — промпт генерации', () => {
   })
 })
 
-// ── guessEmoji ───────────────────────────────────────────────────────
-
 describe('guessEmoji — эмодзи блюда по названию', () => {
   test('типовые блюда распознаются', () => {
     expect(guessEmoji('Борщ украинский')).toBe('🍲')
@@ -66,8 +59,6 @@ describe('guessEmoji — эмодзи блюда по названию', () => {
     expect(guessEmoji('Кужух-мужух')).toBe('🍽️')
   })
 })
-
-// ── parseMenuReply ───────────────────────────────────────────────────
 
 const AI_WEEK = [
   [['Овсянка на молоке|250|255'], ['Борщ|300|147', 'Куриная грудка отварная|150|206'], ['Гречка отварная|180|198', 'Салат овощной|150|45'], ['Яблоко|150|71']],
@@ -97,7 +88,7 @@ describe('parseMenuReply — разбор ответа модели', () => {
     expect(oat.name).toBe('Овсянка на молоке')
     expect(oat.grams).toBe(250)
     expect(oat.kcal).toBe(255)
-    expect(oat.kcal100).toBe(102) // 255 / 250 × 100
+    expect(oat.kcal100).toBe(102)
     expect(oat.source).toBe('ai')
     expect(oat.emoji).toBeTruthy()
   })
@@ -105,8 +96,8 @@ describe('parseMenuReply — разбор ответа модели', () => {
   test('нереалистичные граммовки/ккал обрезаются границами', () => {
     const week = AI_WEEK.map((day, i) => (i === 0 ? [['Овсянка|5|2'], day[1], day[2], day[3]] : day))
     const days = parseMenuReply(JSON.stringify({ w: week }))
-    expect(days[0].breakfast[0].grams).toBe(20) // минимум
-    expect(days[0].breakfast[0].kcal).toBe(5) // минимум по ккал
+    expect(days[0].breakfast[0].grams).toBe(20)
+    expect(days[0].breakfast[0].kcal).toBe(5)
   })
 
   test('длинное название обрезается до 60 символов', () => {
@@ -127,8 +118,6 @@ describe('parseMenuReply — разбор ответа модели', () => {
     expect(() => parseMenuReply(raw)).toThrow()
   })
 })
-
-// ── fallbackWeekMenu — офлайн-сборка ─────────────────────────────────
 
 describe('fallbackWeekMenu — меню без сети из встроенной базы', () => {
   test('7 дней × 4 приёма, все блюда с ккал и реалистичными порциями', () => {
@@ -155,7 +144,7 @@ describe('fallbackWeekMenu — меню без сети из встроенно�
         const total = ['breakfast', 'lunch', 'dinner', 'snack']
           .flatMap((m) => day[m])
           .reduce((n, it) => n + it.kcal, 0)
-        // Допуск широкий: clamp граммовок (20–700 г) уводит сумму от цели
+
         expect(total).toBeGreaterThan(target * 0.45)
         expect(total).toBeLessThan(target * 1.7)
       }
@@ -175,8 +164,6 @@ describe('fallbackWeekMenu — меню без сети из встроенно�
   })
 })
 
-// ── generateWeekMenu — фолбэк без сети ───────────────────────────────
-
 describe('generateWeekMenu — офлайн-фолбэк', () => {
   test('без конфига/сети возвращается честное офлайн-меню (не бросает)', async () => {
     const res = await generateWeekMenu({ kcal: 1800 })
@@ -185,12 +172,10 @@ describe('generateWeekMenu — офлайн-фолбэк', () => {
   })
 })
 
-// ── setWeek в плане меню ─────────────────────────────────────────────
-
 describe('useMealPlanStore.setWeek — замена недели целиком', () => {
   test('заполняет 7 дней с уникальными id, округляя порции', () => {
     const days = fallbackWeekMenu(1800)
-    const wk = '2030-01-07' // понедельник
+    const wk = '2030-01-07'
     useMealPlanStore.setState({ plans: {}, templates: [] })
     useMealPlanStore.getState().setWeek(wk, days)
     const week = useMealPlanStore.getState().plans[wk]
@@ -207,7 +192,7 @@ describe('useMealPlanStore.setWeek — замена недели целиком'
       }
     }
     expect(new Set(ids).size).toBe(ids.length)
-    // Повторный вызов полностью заменяет неделю (без удвоения блюд)
+
     useMealPlanStore.getState().setWeek(wk, days)
     const again = useMealPlanStore.getState().plans[wk]
     const count = (w) => [0, 1, 2, 3, 4, 5, 6].flatMap((i) => ['breakfast', 'lunch', 'dinner', 'snack'].flatMap((m) => w[i][m])).length

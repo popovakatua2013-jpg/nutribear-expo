@@ -1,23 +1,4 @@
-// Карточка «Калькулятор ИМТ» в стиле макета: фиолетовый чип-иконка,
-// подзаголовок, пилюли пола с символами ♀/♂, три поля (возраст, рост,
-// вес), градиентная кнопка «Рассчитать» и неоновый силуэт справа.
-// По умолчанию карточка СВЁРНУТА (запрос пользователя): видна только
-// шапка с шевроном — тап по шапке раскрывает поля; состояние живёт до
-// перезагрузки экрана. Результаты («Рассчитать») живут внутри развёрнутой
-// карточки: сворачивание шапкой прячет и их — калькулятор можно закрыть
-// после ввода данных (решение пользователя). Строка «Жир в организме»
-// красится по уровню жира: норма — зелёным, предожирение — оранжевым,
-// ожирение — красным (строка и цифры, bodyFatLevel).
-// Уровень активности — ВЫПАДАЮЩИЙ СПИСОК (запрос Кати): вместо чипов —
-// поле с текущим уровнем, тап открывает шторку со всеми уровнями
-// (полная подпись + подсказка + коэффициент, галочка у выбранного).
-// Подсказка «как считается норма» — СВЁРНУТА ПО УМОЛЧАНИЮ (запрос Кати):
-// строка со значком-лампочкой и шевроном, тап раскрывает живые цифры
-// (это НЕ возвращение подсказки-перечисления формул — её убрали в
-// 4d225ae: имена формул не называем).
-//
-// Формулы: ИМТ — ВОЗ; базовый обмен — Миффлин — Сан Жеор;
-// идеальный вес — Девайн; % жира — оценка Дёренберга; TDEE = BMR × коэффициент.
+
 
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Pressable, Text, TextInput, View } from 'react-native'
@@ -47,8 +28,6 @@ import {
 } from '@/lib/data/bmi'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// «72,5» → 72.5 (русская запятая — тоже десятичный разделитель)
 const parseNum = (v) => Number(String(v).trim().replace(',', '.'))
 
 export function BmiCalculator() {
@@ -68,28 +47,23 @@ export function BmiCalculator() {
   const [weight, setWeight] = useState(String(profileWeight))
   const [activityId, setActivityId] = useState(profileActivity)
   const [showResult, setShowResult] = useState(false)
-  // Свёрнут по умолчанию: тап по шапке раскрывает поля калькулятора
+
   const [open, setOpen] = useState(false)
-  // Шторка выпадающего списка уровней активности (запрос Кати)
+
   const [actOpen, setActOpen] = useState(false)
-  // Подсказка про норму — свёрнута по умолчанию (запрос Кати):
-  // видна строка-шапка с лампочкой, цифры раскрываются тапом
+
   const [hintOpen, setHintOpen] = useState(false)
   const haptics = useUiPrefsStore((s) => s.haptics)
   const insets = useSafeAreaInsets()
 
-  // Выбранный уровень — для поля выпадающего списка
   const currentLevel = TDEE_LEVELS.find((l) => l.id === activityId) || null
 
-  // Тап по уровню в шторке: выбираем, закрываем, лёгкая вибрация
   function pickActivity(id) {
     setActivityId(id)
     setActOpen(false)
     if (haptics) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
   }
 
-  // Один раз подтягиваем биоданные из завершённого онбординга, если профиль
-  // их ещё не получал (старые пользователи без sex/age в хранилище)
   const synced = useRef(false)
   useEffect(() => {
     if (synced.current) return
@@ -118,7 +92,6 @@ export function BmiCalculator() {
     return () => unsubs.forEach((u) => u())
   }, [])
 
-  // Профиль обновился (сохранение, онбординг, запись веса) — зеркалим в поля
   useEffect(() => {
     setSex(profileSex)
     setAge(String(profileAge))
@@ -135,7 +108,6 @@ export function BmiCalculator() {
     Number.isFinite(hNum) && hNum >= 80 && hNum <= 250 &&
     Number.isFinite(wNum) && wNum >= 25 && wNum <= 300
 
-  // Живой расчёт по введённым данным (не по сохранённому профилю)
   const bmi = valid ? calcBmi(wNum, hNum) : 0
   const cat = bmiCategory(bmi || 0)
   const hr = healthyRange(hNum)
@@ -143,8 +115,7 @@ export function BmiCalculator() {
   const bmr = bmrMifflin(sex, ageNum, hNum, wNum)
   const tdee = tdeeKcal(bmr, tdeeMult(activityId))
   const fatPct = bodyFatPercent(bmi, ageNum, sex)
-  // Цвет строки «Жир в организме»: норма — зелёный, предожирение —
-  // оранжевый, ожирение — красный (пороги по полу)
+
   const fatLevel = bodyFatLevel(fatPct, sex)
 
   function handleCalc() {
@@ -170,13 +141,9 @@ export function BmiCalculator() {
   }
 
   return (
-    // Правка Кати 25.11 (четвёртый круг: «тело ИМТ — блоки по оформлению
-    // не такие, сделать одинаково как на главной»): NeonCard вместо
-    // плоской bodyCard — градиентная кайма и градиентная поверхность,
-    // как у блоков «Главной»
+
     <NeonCard accessibilityLabel="Калькулятор ИМТ" className="p-4">
-      {/* Шапка: чип-иконка + заголовок + подзаголовок + шеврон.
-          По умолчанию свёрнут — тап по шапке раскрывает/скрывает поля */}
+      { }
       <Pressable
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
@@ -207,11 +174,10 @@ export function BmiCalculator() {
         </View>
       </Pressable>
 
-      {/* Пол, данные, кнопка — на всю ширину (силуэт теперь в блоке выше);
-          показываются только в развёрнутом состоянии */}
+      { }
       {open && (
       <View className="mt-3">
-        {/* Пол */}
+        { }
           <View className="flex-row gap-2">
             {[['female', '♀', 'Женский'], ['male', '♂', 'Мужской']].map(([id, glyph, label]) => {
               const active = sex === id
@@ -243,14 +209,14 @@ export function BmiCalculator() {
             })}
           </View>
 
-          {/* Возраст / Рост / Вес */}
+          { }
           <View className="mt-2.5 flex-row gap-2">
             <NumField label="Возраст, лет" value={age} onChange={setAge} />
             <NumField label="Рост, см" value={height} onChange={setHeight} />
             <NumField label="Вес, кг" value={weight} onChange={setWeight} decimal />
           </View>
 
-          {/* Кнопка «Рассчитать» */}
+          { }
           <Pressable
             onPress={handleCalc}
             accessibilityLabel="Рассчитать и сохранить индекс массы тела"
@@ -266,14 +232,7 @@ export function BmiCalculator() {
       </View>
       )}
 
-      {/* Подробные результаты — раскрываются кнопкой «Рассчитать»;
-          живут внутри развёрнутой карточки: шапка сворачивает и их,
-          иначе после ввода данных калькулятор нельзя закрыть.
-          Аудит — на ВСЮ ширину карточки (отзыв Кати: блоки разной
-          ширины): раньше панель результатов была внутренней карточкой
-          в карточке и была уже, чем карточки «Динамики веса», на два
-          паддинга. Теперь секция отделена линией и по ширине совпадает
-          с остальными блоками вкладки */}
+      { }
       {open && showResult && valid && (
         <View className="-mx-4 mt-3 border-t border-bear-line px-4 pt-3">
           <View className="flex-row items-center justify-between gap-2">
@@ -297,8 +256,7 @@ export function BmiCalculator() {
             </View>
           </View>
 
-          {/* Жир в организме: строка и цифры в цвете уровня жира —
-              норма зелёным, предожирение оранжевым, ожирение красным */}
+          { }
           <View className="mt-2 flex-row items-center justify-between rounded-xl px-3 py-2.5" style={{ backgroundColor: themeColors.accentFaint }}>
             <Text className="font-medium text-[16.5px]" style={{ color: fatLevel.color }}>
               Жир в организме (оценка)
@@ -308,9 +266,7 @@ export function BmiCalculator() {
             </Text>
           </View>
 
-          {/* Уровень активности — выпадающий список (запрос Кати):
-              поле с текущим уровнем, тап открывает шторку со всеми
-              уровнями; выбор применяется кнопкой «Рассчитать» */}
+          { }
           <Text className="mt-3 font-medium text-[16px] text-bear-sub">Уровень активности</Text>
           <Pressable
             onPress={() => setActOpen(true)}
@@ -334,12 +290,7 @@ export function BmiCalculator() {
             <ChevronDown size={18} color={themeColors.accentSoft} />
           </Pressable>
 
-          {/* Подсказка «как считается норма» — СВЁРНУТА по умолчанию
-              (запрос Кати): значок-лампочка перед подсказкой, шеврон
-              справа; тап раскрывает живые цифры калькулятора — базовый
-              обмен × коэффициент ≈ суточная норма и связь с целью в
-              «Моей цели». Без имён формул — ту подсказку убирали в
-              4d225ae, сюда вернули только суть про активность */}
+          { }
           <Pressable
             onPress={() => setHintOpen((v) => !v)}
             accessibilityRole="button"
@@ -378,11 +329,7 @@ export function BmiCalculator() {
         </View>
       )}
 
-      {/* Шторка выпадающего списка уровней активности: тёмная панель
-          снизу в стиле окон приложения (#150F2D, фиолетовая кромка),
-          у каждого уровня — полная подпись, подсказка и коэффициент,
-          галочка у выбранного. Выбор закрывает шторку и живо обновляет
-          подсказку и «Суточную норму» (профиль сохранит «Рассчитать») */}
+      { }
       <Modal visible={actOpen} transparent animationType="fade" onRequestClose={() => setActOpen(false)}>
         <Pressable
           accessibilityLabel="Закрыть список уровней активности"
@@ -394,7 +341,7 @@ export function BmiCalculator() {
             style={{ backgroundColor: themeColors.deep, borderColor: themeColors.bodyLine }}
             onPress={(e) => e.stopPropagation()}
           >
-            {/* Ручка-полоска */}
+            { }
             <View className="items-center pt-2.5">
               <View className="h-1 w-10 rounded-full" style={{ backgroundColor: themeColors.accentBorder }} />
             </View>
@@ -447,7 +394,7 @@ export function BmiCalculator() {
                 </Pressable>
               )
             })}
-            {/* Отступ под системную жестовую полосу */}
+            { }
             <View style={{ height: Math.max(12, insets.bottom) }} />
           </Pressable>
         </Pressable>

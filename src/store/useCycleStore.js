@@ -1,22 +1,13 @@
-// Трекер цикла (по отзыву из Google Play: «хочу отслеживать цикл —
-// в разные фазы разный аппетит»). Принцип как у особых состояний
-// онбординга: БЕЗ медицинских рекомендаций — только констатация фазы,
-// прогноз следующего цикла и мягкие подсказки про аппетит и вес.
-// Все данные — только на устройстве (zustand persist), причём хранятся
-// в защищённом хранилище платформы (Android Keystore / iOS Keychain):
-// даты месячных — специальная категория персональных данных (ст. 10
-// 152-ФЗ), открытому AsyncStorage им не место (аудит 12.11, блокер 2).
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import { secureStorage } from '@/lib/secure-storage'
 
-// Ключ дня 'ГГГГ-ММ-ДД' из Date
 function keyOf(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// Разница в днях между ключами (b - a), ключи — валидные даты
 function diffDays(a, b) {
   const da = new Date(`${a}T00:00:00`)
   const db = new Date(`${b}T00:00:00`)
@@ -28,12 +19,11 @@ export function dayKeyOf(date = new Date()) {
   return keyOf(date)
 }
 
-// Ограничения настроек: реалистичные границы, без диагностики
 export const CYCLE_MIN = 21
 export const CYCLE_MAX = 38
 export const BLEED_MIN = 2
 export const BLEED_MAX = 10
-export const HISTORY_MAX = 12 // хранить максимум 12 последних циклов
+export const HISTORY_MAX = 12
 
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
 
@@ -50,9 +40,6 @@ export function normBleed(v) {
   return clamp(n, BLEED_MIN, BLEED_MAX)
 }
 
-// ── Чистые функции фаз (тестируются напрямую) ──────────────────────────
-
-// Дата следующего цикла: start + длина. Возвращает ключ или null
 export function nextStartKey(lastStart, length) {
   if (!lastStart) return null
   const d = new Date(`${lastStart}T00:00:00`)
@@ -61,16 +48,12 @@ export function nextStartKey(lastStart, length) {
   return keyOf(d)
 }
 
-// Сколько дней до следующего цикла (может быть отрицательным — задержка)
 export function daysToNext(lastStart, length, todayKey = dayKeyOf()) {
   const next = nextStartKey(lastStart, length)
   if (!next) return null
   return diffDays(todayKey, next)
 }
 
-// Фаза дня цикла. Возвращает null, если данных нет или start в будущем.
-// Овуляция ≈ length − 14, окно ±1 день. Менструация — первые bleed дней.
-// phase: 'menstrual' | 'follicular' | 'ovulation' | 'luteal'
 export function phaseOf(lastStart, length, bleed, todayKey = dayKeyOf()) {
   if (!lastStart) return null
   const d = diffDays(lastStart, todayKey)
@@ -86,8 +69,6 @@ export function phaseOf(lastStart, length, bleed, todayKey = dayKeyOf()) {
   return { phase, dayInCycle, cycleLength: len, ovDay, nextStart: nextStartKey(lastStart, len) }
 }
 
-// Мягкая подсказка по фазе — без медицины, поддержка и объяснение,
-// почему аппетит и вес могут отличаться. Для рейтинга «не льстим».
 export function phaseHint(phase) {
   switch (phase) {
     case 'menstrual':
@@ -119,7 +100,6 @@ export function phaseHint(phase) {
   }
 }
 
-// Ключи дней месячных (для точек в календаре) в диапазоне [fromKey..toKey]
 export function bleedDayKeys(history, length, bleed, fromKey, toKey) {
   const keys = []
   const bld = normBleed(bleed)
@@ -132,20 +112,18 @@ export function bleedDayKeys(history, length, bleed, fromKey, toKey) {
       if (k >= fromKey && k <= toKey) keys.push(k)
     }
   }
-  // Хронологический порядок — потребители рисуют маркеры по датам
+
   return keys.sort()
 }
-
-// ── Стор ────────────────────────────────────────────────────────────────
 
 export const useCycleStore = create(
   persist(
     (set, get) => ({
       enabled: false,
-      lastStart: null, // 'ГГГГ-ММ-ДД' — начало последних месячных
-      length: 28, // средняя длина цикла, дни
-      bleed: 5, // длительность месячных, дни
-      history: [], // [{start}] — прошлые циклы, новые сверху
+      lastStart: null,
+      length: 28,
+      bleed: 5,
+      history: [],
 
       setEnabled: (v) => set({ enabled: Boolean(v) }),
 
@@ -155,7 +133,6 @@ export const useCycleStore = create(
           bleed: normBleed(bleed != null ? bleed : s.bleed),
         })),
 
-      // Двигать дату начала на n дней (n может быть отрицательным)
       shiftLastStart: (days) =>
         set((s) => {
           if (!s.lastStart) return {}
@@ -164,23 +141,19 @@ export const useCycleStore = create(
           d.setDate(d.getDate() + Math.round(Number(days) || 0))
           const key = keyOf(d)
           const today = dayKeyOf()
-          // Начало не может быть в будущем и не старше 90 дней
+
           if (key > today || diffDays(key, today) > 90) return {}
           return { lastStart: key }
         }),
 
-      // Отметить начало месячных в день dayKey (по умолчанию сегодня).
-      // Прежний start уходит в историю (без дублей); счётчик length не
-      // перезаписываем — пользователь настраивает его сам
       logStart: (dayKey) => {
         const today = dayKeyOf()
         const start = dayKey || today
         const s = get()
-        // Один и тот же день не записываем дважды
+
         if (s.lastStart === start) return false
-        if (diffDays(start, today) < 0) return false // будущее — нельзя
-        // Прежний lastStart сохраняем в историю (он мог быть отмечен,
-        // но в history не попадать), дублей быть не должно
+        if (diffDays(start, today) < 0) return false
+
         const merged = [
           { start },
           ...(s.lastStart && s.lastStart !== start ? [{ start: s.lastStart }] : []),
@@ -194,7 +167,6 @@ export const useCycleStore = create(
         return true
       },
 
-      // Сброс всей истории цикла (кнопка «Удалить данные»)
       resetAll: () =>
         set({ enabled: false, lastStart: null, length: 28, bleed: 5, history: [] }),
     }),

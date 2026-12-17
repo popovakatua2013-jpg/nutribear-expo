@@ -1,10 +1,4 @@
-// Компактная приветственная шапка главной: круглый аватар с мишкой,
-// приветствие по времени суток («Доброе утро»), чип с сегодняшней
-// датой и чип ТЕКУЩЕГО ВЕСА (правка Кати 27.11: «шапку не видно
-// текущий вес» — вес теперь виден в шапке главной, цифра — акцентом
-// активной темы). Строку статуса под приветствием («До нормы осталось
-// N ккал») убрали по отзыву Кати — она дублировала блок «Осталось
-// N ккал» в сводке «Съедено за сегодня».
+
 
 import { Image, Pressable, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -34,15 +28,11 @@ export function Greeting() {
   const now = new Date()
   const online = useIsOnline()
   const dateLabel = `${WEEKDAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`
-  // Текущий вес в шапке (правка Кати 27.11: «шапку не видно текущий вес»):
-  // тап по чипу — вкладка «Тело» (динамика веса). Цифра — АКЦЕНТом темы
-  // («цифра веса не соответствует темам» — больше никаких фикс-цветов)
+
   const weightKg = useProfileStore((s) => s.weightKg)
   const haptics = useUiPrefsStore((s) => s.haptics)
   const router = useRouter()
 
-  // Тап по чипу веса — на вкладку «Тело» и скролл к «Динамике веса»
-  // (тот же механизм, что у карточки «Вес» в отчётах)
   const openBody = () => {
     hapticFeedback('selection')
     router.navigate('/bmi')
@@ -73,11 +63,10 @@ export function Greeting() {
         </Text>
       </View>
 
-      {/* Чипы справа: «Офлайн» (когда нет сети) над чипом с датой */}
+      { }
       <View className="shrink-0 items-end gap-1">
         {!online && (
-          // Чип «Офлайн» — «предупреждение» активной темы (четвёртый круг:
-          // «все значки — согласно темам»), вместо чужого янтаря #F59E0B
+
           <View
             accessibilityLabel="Нет подключения к интернету"
             className="flex-row items-center gap-1 rounded-full border px-2 py-1.5"
@@ -99,8 +88,7 @@ export function Greeting() {
             {dateLabel}
           </Text>
         </View>
-        {/* Чип текущего веса: цифра акцентом темы, тап — к динамике веса
-            (правка Кати 27.11: «шапку не видно текущий вес») */}
+        { }
         <Pressable
           onPress={openBody}
           accessibilityRole="button"

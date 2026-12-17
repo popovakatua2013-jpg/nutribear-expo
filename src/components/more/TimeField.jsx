@@ -1,8 +1,4 @@
-// Поле времени «ЧЧ:ММ» — общий компонент настроек напоминаний:
-// цифры вводятся подряд, двоеточие ставится само. Время уходит в стор
-// только когда введены все 4 цифры и оно корректно.
-// (Переехало из MealRemindersCard — раньше карточки напоминаний были
-// большими, теперь время стоит прямо в строках компактного списка.)
+
 
 import { useState } from 'react'
 import { TextInput } from 'react-native'
@@ -11,7 +7,6 @@ export function TimeField({ value, onChange }) {
   const [text, setText] = useState(value)
   const [focused, setFocused] = useState(false)
 
-  // Пока поле в фокусе показываем локальный ввод, иначе — значение стора
   const shown = focused ? text : value
 
   function handle(t) {

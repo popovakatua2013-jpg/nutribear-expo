@@ -1,11 +1,5 @@
-// Окно-«счётчик» для записи тренировки — как в приложении-эталоне
-// (скриншот Кати от 10.11, экран «Бег»): два барабана — интенсивность
-// (Лёгкая/Средняя/Высокая/Максимум) и минуты, под ними живой расчёт
-// ккал по формуле MET. «Готово» переносит минуты в форму, а ккал —
-// от выбранной интенсивности. С 11.11 (просьба Кати «править ккал
-// вручную») цифру можно вписать прямо здесь — чип «править» открывает
-// поле с текущим значением, «авто» возвращает расчёт. Вписанное
-// применяется как есть, расчёт остаётся подсказкой. Без медпретензий.
+
+
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
@@ -17,31 +11,22 @@ import { formatNum } from '@/lib/format'
 import { WheelPicker } from './WheelPicker'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-const MIN_MAX = 180 // максимум минут в барабане
+const MIN_MAX = 180
 
 export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinutes = 0, onApply }) {
   const themeColors = useThemeColors()
   const [level, setLevel] = useState('mid')
   const [minutes, setMinutes] = useState(30)
-  // Ручные ккал: null — автоподсчёт, строка — вписанное в поле.
-  // Сырая строка хранится, пока открыто окно правки (можно стереть
-  // и набрать заново), вне правки она всегда валидна или null.
+
   const [manualKcal, setManualKcal] = useState(null)
   const [editingKcal, setEditingKcal] = useState(false)
-  // Системный отступ снизу: на Samsung с 3-кнопочной навигацией панель
-  // ~48dp в edge-to-edge перекрывала нижнюю часть шторки (скрин Кати
-  // 19.11: «строка телефона частично закрывает кнопку Готово»)
+
   const insets = useSafeAreaInsets()
-  // Поле «своя цифра» в шторке: на Android окно Modal само не ужмётся под
-  // клавиатуру — отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+
   const kb = useKeyboardGuard()
-  // Стили шторки — из активной темы (Premium 23.11)
+
   const styles = makeStyles(themeColors)
 
-  // Каждое открытие — старт от текущего выбора: минуты из поля формы
-  // (или типовая длительность тренировки typ), интенсивность —
-  // ближайший уровень к калорийности самой тренировки («Бег» → Высокая)
   useEffect(() => {
     if (!open) return
     setMinutes(
@@ -57,8 +42,7 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
     } else {
       setLevel('mid')
     }
-    // Каждое открытие начинается с автоподсчёта: ручная цифра прошлого
-    // раза осталась в поле формы, здесь — заново от барабанов
+
     setManualKcal(null)
     setEditingKcal(false)
   }, [open, exercise, initialMinutes])
@@ -72,29 +56,22 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
     [],
   )
 
-  // ккал считаются от интенсивности барабана (а не от мета тренировки)
   const w = Number(weightKg) || 0
   const kcalAuto = w > 0 ? kcalBurned(intensityMet(level), w, minutes) : 0
-  // Вписанное вручную применяется как есть, расчёт остаётся подсказкой.
-  // Невалидное (пусто, 0, мусор) тихо считается авто — форма внизу
-  // перепроверит при записи, сюрпризов не будет.
+
   const manualNum = manualKcal === null ? null : parseManualKcal(manualKcal)
   const isManual = manualNum !== null
 
-  // Войти в правку ккал: в поле сразу подставляем текущую цифру —
-  // удобно подправить одну цифру, а не набирать всё заново
   function startEditKcal() {
     setManualKcal(isManual ? String(manualNum) : kcalAuto > 0 ? String(kcalAuto) : '')
     setEditingKcal(true)
   }
 
-  // «ОК»: валидное число остаётся ручным, пусто/мусор — назад к авто
   function confirmKcal() {
     if (parseManualKcal(manualKcal) === null) setManualKcal(null)
     setEditingKcal(false)
   }
 
-  // «авто»: вернуть расчёт по формуле MET
   function resetKcal() {
     setManualKcal(null)
     setEditingKcal(false)
@@ -143,8 +120,7 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
             </View>
           </View>
 
-          {/* Ккал: живой расчёт, рядом чип «править» — вписать свою цифру
-              (например, с тренажёра); чип «авто» возвращает расчёт */}
+          { }
           {editingKcal ? (
             <View style={styles.kcalRow}>
               <TextInput
@@ -231,7 +207,6 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
   )
 }
 
-// Стили от цветов активной темы (темы оформления — Premium 23.11)
 const makeStyles = (C) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
@@ -240,9 +215,7 @@ const makeStyles = (C) => StyleSheet.create({
     borderTopRightRadius: 24,
     paddingTop: 16,
     paddingHorizontal: 20,
-    // Нижний отступ теперь динамический: Math.max(34, insets.bottom + 12)
-    // в шапке Pressable — при 3-кнопочной навигации панель выше,
-    // чем жестовая, фиксированных 34 не хватало
+
     gap: 10,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -269,7 +242,7 @@ const makeStyles = (C) => StyleSheet.create({
   },
   wheels: { flexDirection: 'row', justifyContent: 'center', gap: 20 },
   wheelCol: { alignItems: 'center' },
-  // Подписи крупнее и светлее — по отзыву Кати 10.11 «не видно подписи»
+
   wheelLabel: {
     fontSize: 13,
     fontWeight: '600',
@@ -337,7 +310,7 @@ const makeStyles = (C) => StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     fontFamily: 'Inter_800ExtraBold',
-    // Цвет текста на акцентной кнопке — свой у каждой темы
+
     color: C.accentOn,
   },
 })

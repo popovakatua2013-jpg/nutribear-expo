@@ -1,6 +1,4 @@
-// Плитка ёмкости «Быстро добавить» (горизонтальная, по 2 в ряд):
-// иконка слева, название и объём справа. Тап — записать воду,
-// карандашик — правка названия и объёма прямо в карточке (инлайн-редактор)
+
 
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
@@ -8,7 +6,6 @@ import { Check, Pencil } from 'lucide-react-native'
 import { useActivityStore } from '@/store/useActivityStore'
 import { vesselIcon } from './vesselIcons'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 export function VesselCard({ vessel, onDrink }) {
   const themeColors = useThemeColors()

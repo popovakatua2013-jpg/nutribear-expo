@@ -1,8 +1,4 @@
-// Тесты «Особых дней» (lib/data/dayContext + useDayTypesStore) и витрины
-// «Тренировок» (lib/data/exerciseStats). Отзыв Кати: корректировка
-// калорий в особые дни «нигде не фиксировалась» — проверяем, что метка
-// дня (ручная или авто из цикла) пересчитывает норму, а чистые функции
-// витрины считают неделю/стрик/популярное правильно.
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -26,7 +22,6 @@ const {
   WHO_DAY_MIN,
 } = require('@/lib/data/exerciseStats')
 
-// Ключ дня со сдвигом от базовой даты
 function keyAt(offsetDays, base = '2026-11-08') {
   const d = new Date(`${base}T00:00:00`)
   d.setDate(d.getDate() + offsetDays)
@@ -57,10 +52,10 @@ describe('dayMark: ручная метка и авто-цикл', () => {
   })
 
   test('дни менструации подставляются из трекера автоматически', () => {
-    // start 06.11 + bleed 5 → 06..10.11 — особые дни
+
     expect(dayMark('2026-11-06', ctx(), cycle).type).toBe('cycle')
     expect(dayMark('2026-11-10', ctx(), cycle).type).toBe('cycle')
-    expect(dayMark('2026-11-11', ctx(), cycle)).toBeNull() // уже после
+    expect(dayMark('2026-11-11', ctx(), cycle)).toBeNull()
   })
 
   test('ручная метка сильнее авто-цикла (командировка поверх месячных)', () => {
@@ -135,11 +130,11 @@ describe('useDayTypesStore: метки и прибавки', () => {
 
 describe('exerciseStats: витрина тренировок', () => {
   const logs = {
-    // Сегодня — бег 30 мин / 300 ккал
+
     [keyAt(0)]: [{ id: 'a', exId: 'run', name: 'Бег', emoji: '🏃', minutes: 30, kcal: 300 }],
-    // Вчера — силовая 60 мин / 200 ккал
+
     [keyAt(-1)]: [{ id: 'b', exId: 'strength', name: 'Силовая', emoji: '🏋️', minutes: 60, kcal: 200 }],
-    // 8 дней назад — йога 60 мин (прошлая неделя)
+
     [keyAt(-8)]: [{ id: 'c', exId: 'yoga', name: 'Йога', emoji: '🧘', minutes: 60, kcal: 100 }],
   }
   const now = new Date('2026-11-08T12:00:00')
@@ -151,35 +146,31 @@ describe('exerciseStats: витрина тренировок', () => {
 
   test('weekStats: минуты недели, % от 150 мин ВОЗ, дельта к прошлой неделе', () => {
     const w = weekStats(logs, now)
-    expect(w.minutes).toBe(90) // 30 + 60
-    // Прошлая неделя: только йога 8 дней назад = 60 мин = 40% от 150
+    expect(w.minutes).toBe(90)
+
     expect(w.prevPct).toBe(40)
     expect(w.pct).toBe(Math.round((90 / WHO_WEEK_MIN) * 100))
     expect(w.delta).toBe(w.pct - 40)
   })
 
-  // Кольцо шапки «Тренировок» — СЕГОДНЯ к дневной доле нормы (отзыв
-  // Кати 02.12: кольцо недели 80% читалось как «за сегодня» при пустом
-  // дне). Компонент считает Math.min(100, round(min/WHO_DAY_MIN*100))
   test('WHO_DAY_MIN: дневная доля нормы ВОЗ = 150/7 ≈ 21 мин; пустой день = 0%', () => {
     expect(WHO_DAY_MIN).toBe(Math.round(WHO_WEEK_MIN / 7))
     expect(WHO_DAY_MIN).toBe(21)
     const ringPctOf = (min) => Math.min(100, Math.round((min / WHO_DAY_MIN) * 100))
-    expect(ringPctOf(0)).toBe(0) // ничего не записано — честный 0%
-    expect(ringPctOf(30)).toBe(100) // бег 30 мин — дневная доля закрыта
-    expect(ringPctOf(10)).toBe(48) // частичная тренировка
-    expect(ringPctOf(120)).toBe(100) // капится, недельная норма — не здесь
+    expect(ringPctOf(0)).toBe(0)
+    expect(ringPctOf(30)).toBe(100)
+    expect(ringPctOf(10)).toBe(48)
+    expect(ringPctOf(120)).toBe(100)
   })
 
   test('workoutStreak: сегодня без записи серию не рвёт', () => {
-    // Сегодня (i=0) пусто, вчера и позавчера... в logs только вчера →
-    // стрик должен посчитать вчера и остановиться на пустом 2 дня назад
+
     const streakLogs = {
       [keyAt(-1)]: [{ id: 'x', minutes: 10, kcal: 20 }],
       [keyAt(-2)]: [{ id: 'y', minutes: 10, kcal: 20 }],
     }
     expect(workoutStreak(streakLogs, now)).toBe(2)
-    // Пустые вчера и сегодня — стрик 0
+
     expect(workoutStreak({}, now)).toBe(0)
   })
 
@@ -187,7 +178,7 @@ describe('exerciseStats: витрина тренировок', () => {
     const top = popularTypes(logs, 30, now)
     expect(top[0].name).toBe('Силовая')
     expect(top[0].minutes).toBe(60)
-    expect(top.length).toBe(3) // Бег, Силовая, Йога
+    expect(top.length).toBe(3)
   })
 
   test('recentWorkouts: свежие дни раньше, daysAgo проставлен', () => {
@@ -214,9 +205,9 @@ describe('exerciseStats: витрина тренировок', () => {
   test('dynamicsSeries: 7 точек старые раньше, подписи — дни недели', () => {
     const row = dynamicsSeries(logs, 7, now)
     expect(row.length).toBe(7)
-    expect(row[6].value).toBe(300) // сегодня — последний элемент
-    expect(row[5].value).toBe(200) // вчера
-    // 8 дней назад в 7-дневный ряд не входит
+    expect(row[6].value).toBe(300)
+    expect(row[5].value).toBe(200)
+
     expect(row.reduce((s, p) => s + p.value, 0)).toBe(500)
     const row30 = dynamicsSeries(logs, 30, now)
     expect(row30.length).toBe(30)

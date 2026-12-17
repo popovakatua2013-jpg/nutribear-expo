@@ -1,13 +1,9 @@
-// Тесты второй волны планового хаба: правка граммовки в меню
-// (updateGrams — пересчёт ккал от kcal100), категории/количество в
-// списке покупок (guessCategory, setQty, setCategory, addMany с
-// дедупликацией, groupByCategory) и сбор покупок из плана недели
-// (planToShopping — объединение повторов, категории по названию).
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
-const MON = '2026-11-09' // понедельник
+const MON = '2026-11-09'
 
 describe('useMealPlanStore.updateGrams: правка граммовки', () => {
   let store
@@ -28,7 +24,7 @@ describe('useMealPlanStore.updateGrams: правка граммовки', () => 
     store.getState().updateGrams(MON, 0, 'breakfast', id, 100)
     const it = store.getState().plans[MON][0].breakfast[0]
     expect(it.grams).toBe(100)
-    expect(it.kcal).toBe(88) // 88 ккал/100 г × 100 г
+    expect(it.kcal).toBe(88)
     store.getState().updateGrams(MON, 0, 'breakfast', id, 300)
     expect(store.getState().plans[MON][0].breakfast[0].kcal).toBe(264)
   })
@@ -75,8 +71,8 @@ describe('useShoppingStore: категории и количество', () => {
     expect(guessCategory('Печень трески')).toBe('meat')
     expect(guessCategory('яблоки голден')).toBe('produce')
     expect(guessCategory('Хлеб бородинский')).toBe('bakery')
-    expect(guessCategory('овсяное печенье')).toBe('snacks') // не крупа
-    expect(guessCategory('мороженое')).toBe('snacks') // не заморозка
+    expect(guessCategory('овсяное печенье')).toBe('snacks')
+    expect(guessCategory('мороженое')).toBe('snacks')
     expect(guessCategory('пельмени сибирские')).toBe('frozen')
     expect(guessCategory('гречка')).toBe('grains')
     expect(guessCategory('оливки')).toBe('produce')
@@ -91,7 +87,7 @@ describe('useShoppingStore: категории и количество', () => {
     expect(items[0].category).toBe('dairy')
     expect(items[0].qty).toBe(1)
     expect(items[1].qty).toBe(2)
-    expect(items[1].category).toBe('produce') // явная категория сильнее авто
+    expect(items[1].category).toBe('produce')
     store.getState().add('   ')
     expect(store.getState().items).toHaveLength(2)
   })
@@ -115,7 +111,7 @@ describe('useShoppingStore: категории и количество', () => {
       { name: 'сыр' },
       { name: 'Молоко' },
       { name: 'молоко' },
-      { name: 'Ёжик' }, // ё → е, добавится
+      { name: 'Ёжик' },
       { name: '   ' },
     ])
     expect(n).toBe(2)
@@ -126,14 +122,14 @@ describe('useShoppingStore: категории и количество', () => {
   })
 
   test('groupByCategory: порядок отделов как в SHOP_CATEGORIES, купленные внизу отдела', () => {
-    store.getState().add('Молоко') // dairy
-    store.getState().add('Яблоки') // produce
-    store.getState().add('Гречка') // grains
+    store.getState().add('Молоко')
+    store.getState().add('Яблоки')
+    store.getState().add('Гречка')
     const bread = store.getState().items.find((it) => it.name === 'Гречка')
     store.getState().toggle(bread.id)
     const groups = groupByCategory(store.getState().items)
     expect(groups.map((g) => g.id)).toEqual(['produce', 'dairy', 'grains'])
-    expect(groups[2].items[0].done).toBe(true) // купленное — внизу отдела
+    expect(groups[2].items[0].done).toBe(true)
     expect(groups[2].items).toHaveLength(1)
   })
 

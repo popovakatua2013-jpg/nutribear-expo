@@ -1,14 +1,10 @@
-// Тонкая полоска «Нет сети» поверх ВСЕХ экранов (а не только в чате):
-// пользователь сразу видит, почему ИИ отвечает встроенными подсказками.
-// Дневник, отчёты и вода работают офлайн — об этом полоска и говорит.
-// pointerEvents="none" — полоска не перекрывает кнопки под собой.
+
 
 import { Text, View } from 'react-native'
 import { WifiOff } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useOffline } from '@/lib/useOffline'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 export function OfflineBar() {
   const themeColors = useThemeColors()

@@ -1,7 +1,4 @@
-// src/features/workouts/theme.js — токены дизайн-системы вкладки «Тренировки»
-// Палитра и сетка — из референса вкладки (ТЗ, раздел 4). Шрифты — Inter
-// приложения (400/600/800 загружены в корневом layout), чтобы вкладка
-// не выбивалась из типографики NutriBear.
+
 
 export const colors = {
   bg: '#0A0C10',
@@ -22,7 +19,6 @@ export const colors = {
   orangeSoft: 'rgba(255,122,69,0.15)',
 }
 
-/** Шаг сетки — 4pt, боковые поля экрана — 20pt */
 export const spacing = {
   xs: 4,
   s: 8,
@@ -39,8 +35,6 @@ export const radius = {
   screen: 20,
 }
 
-/** Типографическая шкала. В приложении загружены три начертания Inter
- *  (400/600/800): «700» даём как Inter_600SemiBold, как в tailwind-конфиге */
 export const F = {
   400: 'Inter_400Regular',
   600: 'Inter_600SemiBold',
@@ -57,17 +51,14 @@ export const type = {
   tab: { fontSize: 10.5, fontWeight: '700', fontFamily: F[700] },
 }
 
-/** Цвета бейджей уровней */
 export const levelStyles = {
   beginner: { bg: 'rgba(61,220,242,0.14)', color: colors.cyan },
   intermediate: { bg: 'rgba(200,255,61,0.13)', color: colors.accent },
   advanced: { bg: 'rgba(255,122,69,0.15)', color: colors.orange },
 }
 
-/** Пороги интенсивности календаря, минуты */
 export const CALENDAR_THRESHOLDS = { l1: 15, l2: 30 }
 
-/** Длительность анимаций, мс */
 export const motion = {
   press: 150,
   chip: 180,

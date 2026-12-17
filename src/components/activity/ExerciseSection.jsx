@@ -1,27 +1,4 @@
-// Секция «Тренировки» — КОМПАКТНАЯ ВЕРСИЯ (отзыв Кати: «блок тренировки
-// мне не нравится — перепиши полностью и сделай компактно»).
-// Вместо прежней витрины (4 плитки-статистики, hero-карточка с фото
-// кроссовок, большое кольцо недели, «Популярные виды», карусель
-// «повторить за день») — один лёгкий блок:
-//   шапка:    🏋 Тренировки ······ мини-кольцо недели (44px, % нормы ВОЗ);
-//             под заголовком — строка «2ч 30м за неделю · 5 трен»
-//   записи:   компактные строки (сегодня — сверху, тап по сегодняшней
-//             записи — изменить; справа день для прошлых записей);
-//             если за сегодня пусто — кнопка «Повторить вчера …»
-//   добавить: форма ВСЕГДА видна и занимает две строки —
-//             [🚶 Выбрать ▾][мин — счётчик][ккал] + [Сегодня|Вчера] [Записать];
-//             тап по «мин» — окно с барабанами «интенсивность + время»
-//             (как в DietAI, просьба Кати 10.11), ккал считаются сами,
-//             и с 11.11 их можно вписать вручную прямо в окне;
-//             список тренировок и форма своей — раскрываются под ней;
-//             тап по сегодняшней записи превращает эту же форму в режим
-//             изменения («Сохранить», корзина, перенос за вчера)
-//   динамика: мини-график (высота 88) с пилюлями 7/30/90 — по-прежнему
-//             только когда есть 2+ дня с данными
-// Схема добавления Кати сохранена: список → время и ккал вручную →
-// «Записать»; пустые калории считаются по формуле MET. Режим flat —
-// без собственной карточки: секция встраивается в свёрнутый блок
-// «Тренировок» на главной.
+
 
 import { useCallback, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -68,8 +45,6 @@ import { GradientTile } from '../ui/GradientTile'
 import { formatNum, makeId } from '@/lib/format'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Периоды «Динамики» — пилюли
 const DYN_RANGES = [
   { id: '7', label: '7д' },
   { id: '30', label: '30д' },
@@ -78,21 +53,16 @@ const DYN_RANGES = [
 
 const KCAL_MAX = 10000
 
-// Режимы задания интенсивности своей тренировки: уровни (для большинства)
-// или калории за 30 минут (для тех, кому проще цифрой с тренажёра)
 const FORM_MODES = [
   { id: 'level', label: 'По уровню' },
   { id: 'kcal', label: 'Ккал за 30 мин' },
 ]
 
-// MET из калорий за 30 минут: kcal = MET × 3.5 × вес / 200 × 30
-// → MET = kcal / (0.525 × вес). Ограничиваем реалистичным диапазоном 1–23
 function metFromKcal30(kcal, weightKg) {
   if (!kcal || !weightKg) return null
   return Math.min(23, Math.max(1, kcal / (0.525 * weightKg)))
 }
 
-// Ближайшее упражнение каталога — чтобы показать «как плавание»
 function closestExercise(met) {
   return EXERCISES.reduce(
     (best, e) => (Math.abs(e.met - met) < Math.abs(best.met - met) ? e : best),
@@ -100,14 +70,10 @@ function closestExercise(met) {
   )
 }
 
-// Дефолт дня для новой тренировки: после полуночи (пока не 5 утра)
-// тренировка почти всегда относится к предыдущему дню — вечерней
-// прогулке/залу, о которых вспомнили после 00:00. Днём — «Сегодня».
 function defaultDayOff() {
   return new Date().getHours() < 5 ? 1 : 0
 }
 
-// «1 запись / 2 записи / 5 записей» — для кнопки «Повторить»
 function exNoun(n) {
   return n % 10 === 1 && n % 100 !== 11
     ? 'запись'
@@ -122,32 +88,21 @@ export function ExerciseSection({ flat = false }) {
   const addLog = useExerciseStore((s) => s.addLog)
   const { toast } = useToast()
 
-  // Изменение записи: id записи из «сегодняшних» — форма (она всегда
-  // видна) переключается в режим изменения; повторный тап по строке — отмена
   const [editId, setEditId] = useState(null)
 
-  // Ключ дня — в состоянии и обновляется при каждом возврате на вкладку:
-  // если приложение оставалось открытым через полночь, список «Сегодня»
-  // без этого показывал бы вчерашние записи до первого ререндера
   const [key, setKey] = useState(todayKey)
   useFocusEffect(useCallback(() => { setKey(todayKey()) }, []))
   const items = logs[key] || []
 
-  // ── Данные шапки и списков (чистые функции lib/data/exerciseStats) ──
   const week = useMemo(() => weekStats(logs), [logs])
   const exStreak = useMemo(() => workoutStreak(logs), [logs])
-  // СЕГОДНЯ для кольца шапки (отзыв Кати 02.12: «Тренировки за сегодня
-  // показывают 80% хотя ещё ничего не делала» — кольцо считало неделю
-  // (120 из 150 мин ВОЗ = 80%), а читалось как «за сегодня». Теперь
-  // кольцо — дневная доля нормы ВОЗ (~21 мин): пустой день = честный
-  // 0%, тренировка на 60 минут = 100%. Недельная статистика не пропала:
-  // она в подписи под заголовком и в тапе по кольцу
+
   const todayMinutes = useMemo(
     () => items.reduce((s, e) => s + (Number(e.minutes) || 0), 0),
     [items]
   )
   const todayPct = Math.min(100, Math.round((todayMinutes / WHO_DAY_MIN) * 100))
-  // Число тренировок за 7 дней — для строки под заголовком
+
   const weekCount = useMemo(() => {
     let n = 0
     for (let i = 0; i < 7; i++) {
@@ -157,24 +112,17 @@ export function ExerciseSection({ flat = false }) {
     }
     return n
   }, [logs])
-  // Последние записи: сегодня сверху, дальше прошлые дни (до 6 штук)
+
   const recent = useMemo(() => recentWorkouts(logs, 14, 6), [logs])
-  // История прошлых дней: ВСЕГДА свёрнута при открытии экрана (просьба
-  // Кати 08.12: «история тренировок всегда свёрнута по умолчанию» —
-  // прежнее запоминание раскрытости в useUiPrefsStore держало историю
-  // развёрнутой навсегда после первого раскрытия). Состояние локальное:
-  // свернул/развернул — живёт до ухода с вкладки
+
   const [histOpen, setHistOpen] = useState(false)
   const todayRows = useMemo(() => recent.filter((e) => e.daysAgo === 0), [recent])
   const pastRows = useMemo(() => recent.filter((e) => e.daysAgo > 0), [recent])
   const [dynRange, setDynRange] = useState('7')
   const dynData = useMemo(() => dynamicsSeries(logs, Number(dynRange)), [logs, dynRange])
-  // График имеет смысл только когда есть ЧТО сравнивать: одна запись
-  // даёт кривую из одной точки — она дублирует список (отзыв Кати)
+
   const hasDyn = useMemo(() => dynData.filter((p) => p.value > 0).length >= 2, [dynData])
 
-  // Ближайший прошлый день с тренировками — для кнопки «Повторить»
-  // (показывается только пока за сегодня ничего не записано)
   const repDay = useMemo(() => {
     for (let i = 1; i <= 7; i++) {
       const d = new Date(Date.now() - i * 86400000)
@@ -187,11 +135,6 @@ export function ExerciseSection({ flat = false }) {
     return null
   }, [logs])
 
-  // Повторить ОДНУ запись (просьба Кати 08.12: «есть возможность
-  // повторить только последнюю тренировку? Сделай значок повторить
-  // напротив каждой тренировки») — копия записи в сегодняшний день:
-  // та же активность, минуты и ккал, новый id; «сожжено» дня
-  // пересчитывается сразу
   function repeatOne(e) {
     addLog(key, { exId: e.exId, name: e.name, emoji: e.emoji, minutes: e.minutes, kcal: e.kcal, manual: e.manual })
     syncHistoryBurned(key)
@@ -201,7 +144,6 @@ export function ExerciseSection({ flat = false }) {
     })
   }
 
-  // Повторить ближайший прошлый день: копируем все его записи в сегодня
   function repeatDay() {
     if (!repDay) return
     repDay.list.forEach((e) =>
@@ -216,7 +158,6 @@ export function ExerciseSection({ flat = false }) {
     })
   }
 
-  // Тап по кольцу: сегодня + неделя + серия
   function ringToast() {
     toast({
       title: `💪 Сегодня: ${todayMinutes} из ${WHO_DAY_MIN} мин`,
@@ -224,18 +165,13 @@ export function ExerciseSection({ flat = false }) {
     })
   }
 
-  // Оформление блока (правка Кати 25.11, пятый круг: «блок тренировки
-  // … вообще не оформлен! Ни рамок ни свечения ни градиента»): обычный
-  // режим — NeonCard, как у всех блоков «Главной» (тонкая градиентная
-  // кайма + градиентная поверхность + мягкое свечение темы); режим
-  // flat — без оболочки (встраивание внутрь другой карточки).
   const Shell = flat ? View : NeonCard
   return (
     <Shell
       accessibilityLabel="Тренировки"
       className={flat ? '' : 'p-5'}
     >
-      {/* ── Шапка: чип + заголовок + строка недели + мини-кольцо ───────── */}
+      { }
       <View className="flex-row items-center gap-2.5">
         <BodyChip icon={<Dumbbell size={17} />} />
         <View className="min-w-0 flex-1">
@@ -260,7 +196,7 @@ export function ExerciseSection({ flat = false }) {
         </Pressable>
       </View>
 
-      {/* ── Записи: сегодня + ИСТОРИЯ ПРОШЛЫХ ДНЕЙ (свёрнута по умолчанию) ── */}
+      { }
       {todayRows.length > 0 && (
         <View className="mt-1.5 gap-0.5">
           {todayRows.map((e) => {
@@ -305,8 +241,7 @@ export function ExerciseSection({ flat = false }) {
                     {dayLabel(e.daysAgo)}
                   </Text>
                 )}
-                {/* Значок «повторить» у КАЖДОЙ записи (просьба Кати 08.12):
-                    тап — копия записи в сегодняшний день */}
+                { }
                 <Pressable
                   onPress={() => repeatOne(e)}
                   hitSlop={6}
@@ -325,7 +260,7 @@ export function ExerciseSection({ flat = false }) {
         </View>
       )}
 
-      {/* История прошлых дней: свёрнута по умолчанию (просьба Кати 08.12) */}
+      { }
       {pastRows.length > 0 && (
         <Pressable
           onPress={() => setHistOpen(!histOpen)}
@@ -377,9 +312,7 @@ export function ExerciseSection({ flat = false }) {
               >
                 {dayLabel(e.daysAgo)}
               </Text>
-              {/* Значок «повторить» у записи истории (просьба Кати 08.12):
-                  раньше повторить можно было только весь прошлый день,
-                  пока за сегодня пусто */}
+              { }
               <Pressable
                 onPress={() => repeatOne(e)}
                 hitSlop={6}
@@ -394,7 +327,7 @@ export function ExerciseSection({ flat = false }) {
         </View>
       )}
 
-      {/* Пусто сегодня: строка-подсказка + кнопка «Повторить …» */}
+      { }
       {items.length === 0 && (
         <Text className="mt-2 px-1 font-sans text-[13px] text-bear-dim">
           {recent.length > 0 ? 'Сегодня тренировок ещё нет' : 'Пока пусто — добавьте первую ниже'}
@@ -418,9 +351,8 @@ export function ExerciseSection({ flat = false }) {
         </Pressable>
       )}
 
-      {/* ── Форма добавления — всегда видна, две строки ────────────────── */}
-      {/* Изменение: та же форма переключается в режим записи (remount
-          по ключу), тап по строке ещё раз или «Отмена» — обратно к добавлению */}
+      { }
+      { }
       {editId ? (
         <WorkoutForm
           key={`edit-${editId}`}
@@ -432,7 +364,7 @@ export function ExerciseSection({ flat = false }) {
         <WorkoutForm key="add" className="mt-2.5" />
       )}
 
-      {/* ── Динамика: сожжённые ккал по дням, периоды 7/30/90 ─────────── */}
+      { }
       {hasDyn && (
         <GradientTile radius={16} className="p-3" style={{ marginTop: 10 }}>
           <View className="flex-row items-center justify-between gap-2">
@@ -464,15 +396,6 @@ export function ExerciseSection({ flat = false }) {
   )
 }
 
-// ── Форма «добавить/изменить тренировку» — компактная, всегда видна ─────
-// Строка 1: [выбор тренировки ▾][время, мин][калории];
-// строка 2: [Сегодня | Вчера] ····· [Записать].
-// Схема Кати: список → время и ккал вручную → записать. Калории можно
-// оставить пустыми — тогда считает формула MET; вписанная цифра
-// (тренажёр, часы) точнее — запишется она. Изменение: та же форма
-// с данными записи, «Сохранить» и корзиной; «Вчера» переносит запись.
-// Свои тренировки: «＋ Своя тренировка» в списке — название, иконка,
-// интенсивность; запоминается между сессиями.
 function WorkoutForm({ editing = null, onDone, className = '' }) {
   const themeColors = useThemeColors()
   const weightKg = useProfileStore((s) => s.weightKg)
@@ -485,34 +408,27 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
   const removeCustom = useExerciseStore((s) => s.removeCustom)
   const { toast } = useToast()
 
-  // День записи: 0 — сегодня, 1 — вчера. Для новой тренировки после
-  // полуночи по умолчанию «Вчера» (см. defaultDayOff), при изменении
-  // 0 — запись остаётся в своём дне, «Вчера» — перенести её туда
   const [dayOff, setDayOff] = useState(editing ? 0 : defaultDayOff)
   const [exId, setExId] = useState(editing ? editing.exId : null)
-  // Время — строка поля (вручную, схема Кати)
+
   const [minutesStr, setMinutesStr] = useState(editing ? String(editing.minutes) : '')
-  // Калории — строка поля: пусто → расчёт по формуле, число → вручную
+
   const [kcalStr, setKcalStr] = useState(editing && editing.manual ? String(editing.kcal) : '')
-  // Выпадающий список тренировок: раскрыт/свёрнут
+
   const [listOpen, setListOpen] = useState(false)
-  // Счётчик «время + интенсивность» — барабаны как в приложении-эталоне
-  // (скриншот Кати 10.11): тап по полю времени открывает окно
+
   const [wheelOpen, setWheelOpen] = useState(false)
 
-  // Форма своей тренировки (внутри списка)
   const [creating, setCreating] = useState(false)
   const [editingCustomId, setEditingCustomId] = useState(null)
   const [newName, setNewName] = useState('')
   const [newEmoji, setNewEmoji] = useState('🔥')
   const [newLevel, setNewLevel] = useState('mid')
-  const [newMode, setNewMode] = useState('level') // level | kcal
+  const [newMode, setNewMode] = useState('level')
   const [newKcal30, setNewKcal30] = useState('')
-  // Свёрнутый блок формы: иконка — одна строка с текущим выбором,
-  // сетка раскрывается только по тапу
+
   const [emojiOpen, setEmojiOpen] = useState(false)
 
-  // Каталог + запомненные свои тренировки
   const allExercises = useMemo(() => [...EXERCISES, ...custom], [custom])
   const ex = allExercises.find((e) => e.id === exId)
   const minutesNum = Math.round(Number(minutesStr) || 0)
@@ -520,8 +436,6 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
   const kcalNum = Math.round(Number(String(kcalStr).replace(',', '.')) || 0)
   const kcalEmpty = !String(kcalStr).trim()
 
-  // Превью формы своей тренировки: MET из калорий за 30 минут (если режим
-  // «ккал» и введено число) или из выбранного уровня — для живого примера
   const kcal30Num = Number(String(newKcal30).replace(',', '.')) || 0
   const kcalMet = metFromKcal30(kcal30Num, weightKg)
   const previewMet = newMode === 'kcal' ? kcalMet : intensityMet(newLevel)
@@ -537,8 +451,6 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     setEmojiOpen(false)
   }
 
-  // После успешной записи форма остаётся на месте (добавить ещё одну),
-  // но с чистыми полями
   function resetFields() {
     setExId(null)
     setMinutesStr('')
@@ -548,16 +460,11 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     resetCreate()
   }
 
-  // Создать свою тренировку с чистого листа (список прячем — вместо
-  // него раскрывается форма)
   function startCreate() {
     resetCreate()
     setCreating(true)
   }
 
-  // Изменить запомненную тренировку: подставляем её данные в форму.
-  // Хранится только MET, поэтому режим интенсивности подбираем обратным
-  // пересчётом: точное совпадение с уровнем — «По уровню», иначе — ккал за 30 мин
   function startEditCustom() {
     if (!ex || !ex.id.startsWith('custom-')) return
     setCreating(true)
@@ -576,8 +483,6 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     setEmojiOpen(false)
   }
 
-  // Создать/сохранить свою тренировку — хранится навсегда, в каталоге.
-  // При правке id не меняется — записи дневника остаются привязаны к ней
   function saveCustom() {
     const name = newName.trim()
     if (!name) {
@@ -586,7 +491,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     }
     let met
     if (newMode === 'kcal') {
-      // Интенсивность из калорий за 30 минут (цифрой с тренажёра)
+
       const k = Math.round(Number(String(newKcal30).replace(',', '.')) || 0)
       if (!k || k < 20 || k > 2000) {
         toast({
@@ -616,7 +521,6 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     resetCreate()
   }
 
-  // Удалить свою тренировку из списка (записи дневника не пропадают)
   function forgetCustom() {
     if (!ex) return
     removeCustom(ex.id)
@@ -624,21 +528,12 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     toast({ title: '🗑 Удалено', description: `«${ex.name}» больше не в списке` })
   }
 
-  // Счётчик «время + интенсивность» (просьба Кати 10.11): «Готово»
-  // пишет минуты в поле времени, ккал — от выбранной интенсивности;
-  // если в окне вписали свою цифру — попадает сюда как есть
-  // (и дальше её можно править в поле, как и раньше)
   function applyWheel({ minutes, kcal }) {
     setMinutesStr(String(minutes))
     if (kcal) setKcalStr(String(kcal))
     setWheelOpen(false)
   }
 
-  // Калибровка «Моих тренировок» по ручной цифре (просьба Кати 11.11:
-  // «чтобы ручная цифра запоминалась»): после успешной записи с вписанными
-  // вручную калориями своя тренировка запоминает новую интенсивность —
-  // следующий расчёт и редактор тренировки покажут её. Возвращает добавку
-  // к описанию тоста или пустую строку, если калибровать не было причин.
   function maybeCalibrate(isManual, kcalValue) {
     if (!isManual || !ex.id.startsWith('custom-')) return ''
     const newMet = calibrateCustomFromKcal(ex.id, kcalValue, minutesNum, weightKg)
@@ -647,7 +542,6 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     return ` · запомнено: ≈ ${formatNum(kcal30)} ккал за 30 мин`
   }
 
-  // Записать: проверяем поля и добавляем/сохраняем запись
   function save() {
     if (!ex) {
       toast({
@@ -683,9 +577,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     if (manual) payload.manual = true
     if (editing) {
       if (dayOff) {
-        // Перенос записи за вчера: убираем из сегодняшних, пишем
-        // во вчерашний день — «сожжено» обоих дней сразу пересчитывается
-        // в дневной истории (календарь, сводка, отчёты)
+
         removeLog(todayKey(), editing.id)
         const d = new Date()
         d.setDate(d.getDate() - dayOff)
@@ -709,9 +601,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
       }
       onDone?.()
     } else {
-      // Ключ дня по выбору «Сегодня / Вчера» — не по времени сохранения:
-      // тренировка, записанная после полуночи, уходит во вчерашний день
-      // (после полуночи «Вчера» выбрано по умолчанию)
+
       const d = new Date()
       if (dayOff) d.setDate(d.getDate() - dayOff)
       const dayKey = todayKey(d)
@@ -727,7 +617,6 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     }
   }
 
-  // Удалить запись (корзина в режиме изменения)
   function deleteEntry() {
     if (!editing) return
     removeLog(todayKey(), editing.id)
@@ -740,7 +629,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
     <View
       className={`rounded-2xl border border-bear-accentFaint3 bg-bear-card2 p-2.5 ${className}`}
     >
-      {/* Строка 1: выбор тренировки + время + калории */}
+      { }
       <View className="flex-row items-center gap-2">
         <Pressable
           onPress={() => setListOpen((v) => !v)}
@@ -771,8 +660,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
             <ChevronDown size={16} color={themeColors.sub} />
           )}
         </Pressable>
-        {/* Время — открывает счётчик-барабаны (интенсивность + минуты,
-            ккал считаются сами — как в DietAI, скриншот Кати 10.11) */}
+        { }
         <Pressable
           onPress={() => setWheelOpen(true)}
           accessibilityRole="button"
@@ -802,7 +690,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         />
       </View>
 
-      {/* Выбрана своя тренировка — её можно изменить или удалить */}
+      { }
       {ex && ex.id.startsWith('custom-') && !creating && (
         <View className="mt-1.5 flex-row items-center gap-4 pl-1">
           <Pressable
@@ -826,8 +714,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         </View>
       )}
 
-      {/* Раскрытый список тренировок: каталог + свои, внизу —
-          «Своя тренировка» с формой запоминания */}
+      { }
       {listOpen && !creating && (
         <View className="mt-2 overflow-hidden rounded-xl border border-bear-accentFaint3 bg-bear-card">
           <ScrollView
@@ -876,7 +763,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
                 </Pressable>
               )
             })}
-            {/* Своя тренировка: создаётся один раз, запоминается */}
+            { }
             <Pressable
               onPress={startCreate}
               accessibilityRole="button"
@@ -890,7 +777,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         </View>
       )}
 
-      {/* Форма своей тренировки — вместо списка, прямо в панели */}
+      { }
       {listOpen && creating && (
         <View className="mt-2 gap-2.5 rounded-xl border border-bear-accentFaint3 bg-bear-card2 p-2.5">
           <View>
@@ -906,8 +793,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
             />
           </View>
 
-          {/* Иконка — свёрнута: одна строка с текущим выбором,
-              сетка раскрывается только по тапу */}
+          { }
           <View>
             <Text className="mb-1 font-sans text-[13.5px] text-bear-sub2">Иконка</Text>
             <Pressable
@@ -951,7 +837,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
             <Text className="mb-1 font-sans text-[13.5px] text-bear-sub2">
               Интенсивность
             </Text>
-            {/* Способ: уровни (проще) или калории за 30 минут (точнее) */}
+            { }
             <Pills
               items={FORM_MODES}
               value={newMode}
@@ -1029,9 +915,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         </View>
       )}
 
-      {/* Строка 2: день записи + Записать. Для новой — куда записать
-          (после полуночи по умолчанию «Вчера»), при изменении выбор
-          «Вчера» переносит запись в предыдущий день */}
+      { }
       <View className="mt-2 flex-row items-center gap-2">
         <Pills
           items={[
@@ -1050,9 +934,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
           accessibilityLabel={editing ? 'Сохранить изменения' : 'Записать тренировку'}
           className="shrink-0 overflow-hidden rounded-xl active:opacity-80"
         >
-          {/* Градиент кнопки — цвета ТЕМЫ (правка Кати 25.11: кнопка была
-              сине-фиолетовой во всех темах и рядом с «Сегодня/Вчера»
-              выбивалась) */}
+          { }
           <LinearGradient
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
@@ -1068,7 +950,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         </Pressable>
       </View>
 
-      {/* Подсказки — по одной короткой строке, только когда нужны */}
+      { }
       {editing && dayOff ? (
         <Text className="mt-1 px-1 font-sans text-[12px] text-bear-dim">
           Сохраните — запись перенесётся за вчера
@@ -1080,7 +962,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         </Text>
       ) : null}
 
-      {/* Режим изменения: удалить запись или вернуться к добавлению */}
+      { }
       {editing && (
         <View className="mt-1.5 flex-row items-center justify-between px-1">
           <Pressable
@@ -1106,9 +988,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         </View>
       )}
 
-      {/* Счётчик «время + интенсивность»: два барабана, живой расчёт ккал
-          от интенсивности, ручной ввод ккал (просьба Кати 11.11);
-          «Готово» переносит выбор в форму */}
+      { }
       <WheelTimeModal
         open={wheelOpen}
         onClose={() => setWheelOpen(false)}
@@ -1121,10 +1001,6 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
   )
 }
 
-// Мини-кольцо шапки «Тренировок»: % ДНЕВНОЙ доли нормы ВОЗ (~21 мин).
-// Статичное (без анимации) кольцо шапки «Тренировок»: прогресс СЕГОДНЯ
-// к дневной доле нормы ВОЗ (отзыв Кати 02.12 — кольцо недели читалось
-// как «за сегодня»); тап показывает сегодня + неделю + серию
 function MiniDayRing({ pct, size = 44 }) {
   const themeColors = useThemeColors()
   const sw = 5

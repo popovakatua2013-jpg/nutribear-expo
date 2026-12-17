@@ -1,13 +1,7 @@
-// Первый большой набор продуктов (мясо/птица, рыба, супы, гарниры, овощи, фрукты): типовые справочные значения на 100 г / 100 мл (таблицы химсостава,
-// USDA/Скурихин). p/f/c — белки, жиры, углеводы в граммах, fib/sug — клетчатка
-// и сахара (для рейтинга питания), defaultGrams — реалистичная порция
-// (конфета ~20–50 г, масло ~10–15 г), tags — breakfast | lunch | dinner | snack.
-// Файл сгенерирован scripts/foods-xl-build.py — правки значений вносить там
-// или здесь аккуратно: ккал считается по правилу 4/9/4 от БЖУ (у алкоголя
-// калорийность табличная — из этанола).
+
 
 export const XL_FOODS = [
-  // ---------- Мясо и птица ----------
+
   { id: 'xl-lamb-boiled', emoji: '🥩', name: 'Баранина отварная', kcal: 224, p: 21, f: 15.5, c: 0, fib: 0, sug: 0, defaultGrams: 150, tags: ['lunch', 'dinner'] },
   { id: 'xl-veal-boiled', emoji: '🥩', name: 'Телятина отварная', kcal: 131, p: 30.5, f: 1, c: 0, fib: 0, sug: 0, defaultGrams: 150, tags: ['lunch', 'dinner'] },
   { id: 'xl-chicken-boiled', emoji: '🍗', name: 'Курица отварная', kcal: 168, p: 25, f: 7.5, c: 0, fib: 0, sug: 0, defaultGrams: 150, tags: ['lunch', 'dinner'] },
@@ -34,7 +28,7 @@ export const XL_FOODS = [
   { id: 'xl-beef-tongue', emoji: '🍖', name: 'Язык говяжий отварной', kcal: 190, p: 20, f: 12, c: 0.5, fib: 0, sug: 0, defaultGrams: 100, tags: ['lunch', 'dinner', 'snack'] },
   { id: 'xl-shashlik-chicken', emoji: '🍢', name: 'Шашлык куриный', kcal: 182, p: 22, f: 10, c: 1, fib: 0.1, sug: 0.5, defaultGrams: 180, tags: ['lunch', 'dinner'] },
   { id: 'xl-kotlet-kiev', emoji: '🍗', name: 'Котлета по-киевски', kcal: 268, p: 14, f: 20, c: 8, fib: 0.6, sug: 1.5, defaultGrams: 140, tags: ['lunch', 'dinner'] },
-  // ---------- Рыба и морепродукты ----------
+
   { id: 'xl-pink-salmon', emoji: '🐟', name: 'Горбуша запечённая', kcal: 165, p: 22, f: 8.5, c: 0, fib: 0, sug: 0, defaultGrams: 150, tags: ['lunch', 'dinner'] },
   { id: 'xl-trout-baked', emoji: '🐟', name: 'Форель запечённая', kcal: 174, p: 21, f: 10, c: 0, fib: 0, sug: 0, defaultGrams: 150, tags: ['lunch', 'dinner'], al: ['форель в духовке'] },
   { id: 'xl-tuna-baked', emoji: '🐟', name: 'Тунец запечённый', kcal: 141, p: 25, f: 4.5, c: 0, fib: 0, sug: 0, defaultGrams: 150, tags: ['lunch', 'dinner'] },
@@ -51,7 +45,7 @@ export const XL_FOODS = [
   { id: 'xl-fish-cutlets', emoji: '🍖', name: 'Рыбные котлеты из минтая', kcal: 203, p: 14, f: 11, c: 12, fib: 0.5, sug: 1.5, defaultGrams: 140, tags: ['lunch', 'dinner'] },
   { id: 'xl-kilka-tomato', emoji: '🥫', name: 'Килька в томатном соусе', kcal: 123, p: 12.5, f: 4.5, c: 8, fib: 0.6, sug: 5, defaultGrams: 100, tags: ['lunch', 'snack'] },
   { id: 'xl-sardines-oil', emoji: '🥫', name: 'Сардины в масле', kcal: 248, p: 21.5, f: 18, c: 0, fib: 0, sug: 0, defaultGrams: 100, tags: ['lunch', 'snack'] },
-  // ---------- Супы ----------
+
   { id: 'xl-shchi', emoji: '🍲', name: 'Щи из свежей капусты', kcal: 44, p: 1.5, f: 2.2, c: 4.5, fib: 0.8, sug: 2, defaultGrams: 300, tags: ['lunch', 'dinner'] },
   { id: 'xl-svekolnik', emoji: '🍲', name: 'Свекольник', kcal: 44, p: 1.4, f: 2, c: 5, fib: 0.8, sug: 2.5, defaultGrams: 300, tags: ['lunch'] },
   { id: 'xl-okroshka-kvas', emoji: '🍲', name: 'Окрошка на квасе', kcal: 57, p: 2.5, f: 2.5, c: 6, fib: 0.5, sug: 2.5, defaultGrams: 300, tags: ['lunch'] },
@@ -68,7 +62,7 @@ export const XL_FOODS = [
   { id: 'xl-broccoli-soup', emoji: '🥦', name: 'Крем-суп из брокколи', kcal: 53, p: 2, f: 3, c: 4.5, fib: 1.2, sug: 1.5, defaultGrams: 250, tags: ['lunch'] },
   { id: 'xl-minestrone', emoji: '🍲', name: 'Минестроне', kcal: 48, p: 1.5, f: 2, c: 6, fib: 1.5, sug: 2, defaultGrams: 300, tags: ['lunch'] },
   { id: 'xl-gazpacho', emoji: '🍅', name: 'Гаспачо', kcal: 38, p: 1, f: 1.5, c: 5, fib: 1, sug: 3, defaultGrams: 250, tags: ['lunch'] },
-  // ---------- Каши и гарниры ----------
+
   { id: 'xl-oatmeal-water', emoji: '🥣', name: 'Овсянка на воде', kcal: 86, p: 3, f: 1.5, c: 15, fib: 2.4, sug: 0.5, defaultGrams: 220, tags: ['breakfast'] },
   { id: 'xl-buckwheat-milk', emoji: '🥣', name: 'Гречка с молоком', kcal: 113, p: 4.5, f: 2.5, c: 18, fib: 1.5, sug: 3, defaultGrams: 250, tags: ['breakfast'] },
   { id: 'xl-quinoa', emoji: '🌾', name: 'Киноа отварная', kcal: 120, p: 4.4, f: 1.9, c: 21.3, fib: 2.8, sug: 0.9, defaultGrams: 180, tags: ['breakfast', 'lunch', 'dinner'] },
@@ -79,7 +73,7 @@ export const XL_FOODS = [
   { id: 'xl-dranniki', emoji: '🥔', name: 'Драники картофельные', kcal: 212, p: 3.5, f: 14, c: 18, fib: 1.5, sug: 1, defaultGrams: 200, tags: ['lunch', 'snack'] },
   { id: 'xl-polenta', emoji: '🌽', name: 'Полента', kcal: 103, p: 2.5, f: 1, c: 21, fib: 0.9, sug: 0.5, defaultGrams: 180, tags: ['lunch', 'dinner'] },
   { id: 'xl-oat-bran', emoji: '🌾', name: 'Овсяные отруби', kcal: 331, p: 17, f: 7, c: 50, fib: 15, sug: 1.5, defaultGrams: 20, tags: ['breakfast', 'snack'] },
-  // ---------- Овощи и салаты ----------
+
   { id: 'xl-bell-pepper', emoji: '🫑', name: 'Перец болгарский', kcal: 27, p: 1.3, f: 0.1, c: 5.3, fib: 1.9, sug: 4.2, defaultGrams: 130, tags: ['lunch', 'dinner', 'snack'] },
   { id: 'xl-eggplant-fried', emoji: '🍆', name: 'Баклажаны жареные', kcal: 105, p: 1.5, f: 8.5, c: 5.5, fib: 2.5, sug: 3, defaultGrams: 150, tags: ['lunch', 'dinner'] },
   { id: 'xl-cauliflower', emoji: '🥬', name: 'Капуста цветная отварная', kcal: 28, p: 2, f: 0.4, c: 4.2, fib: 2.1, sug: 1.9, defaultGrams: 150, tags: ['lunch', 'dinner'] },
@@ -115,7 +109,7 @@ export const XL_FOODS = [
   { id: 'xl-mimosa', emoji: '🥗', name: 'Салат Мимоза', kcal: 192, p: 6, f: 16, c: 6, fib: 0.8, sug: 2, defaultGrams: 180, tags: ['lunch', 'dinner'] },
   { id: 'xl-chicken-pineapple-salad', emoji: '🥗', name: 'Салат с курицей и ананасом', kcal: 167, p: 10, f: 11, c: 7, fib: 0.6, sug: 4.5, defaultGrams: 180, tags: ['lunch', 'dinner'] },
   { id: 'xl-shrimp-salad', emoji: '🥗', name: 'Салат с креветками', kcal: 124, p: 8, f: 8, c: 5, fib: 0.5, sug: 2, defaultGrams: 180, tags: ['lunch', 'dinner'] },
-  // ---------- Фрукты и ягоды ----------
+
   { id: 'xl-lemon', emoji: '🍋', name: 'Лимон', kcal: 30, p: 0.9, f: 0.3, c: 5.8, fib: 2.8, sug: 2.5, defaultGrams: 40, tags: ['snack'] },
   { id: 'xl-nectarine', emoji: '🍑', name: 'Нектарин', kcal: 43, p: 1.1, f: 0.3, c: 9, fib: 1.7, sug: 7.9, defaultGrams: 140, tags: ['snack'] },
   { id: 'xl-persimmon', emoji: '🍊', name: 'Хурма', kcal: 66, p: 0.6, f: 0.3, c: 15.3, fib: 3.6, sug: 12.5, defaultGrams: 130, tags: ['snack'] },

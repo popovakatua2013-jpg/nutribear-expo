@@ -1,12 +1,8 @@
-// Тесты шаблонов дней меню (useMealPlanStore, просьба Кати 10.11:
-// «сохраняешь любимый день меню и вставляешь его на любой день одним
-// тапом») и замены блюда (replaceItem — «похожее по ккал», новое блюдо
-// встаёт на то же место с новым id).
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
-// Фиксированные даты (локальное время): 2026-11-09 — понедельник
 const MON = '2026-11-09'
 const NEXT_MON = '2026-11-16'
 
@@ -39,7 +35,7 @@ describe('useMealPlanStore: шаблоны дней', () => {
     expect(tpl.dishes).toBe(2)
     expect(tpl.day.breakfast).toHaveLength(1)
     expect(tpl.day.breakfast[0].name).toBe('Овсянка')
-    // id в шаблоне — новые копии, не те же объекты
+
     const src = store.getState().plans[MON][2]
     expect(tpl.day.breakfast[0].id).not.toBe(src.breakfast[0].id)
     expect(store.getState().templates).toHaveLength(1)
@@ -57,16 +53,16 @@ describe('useMealPlanStore: шаблоны дней', () => {
   test('applyTemplate: меню дня заменяется, id новые; несуществующий — false', () => {
     addDay(MON, 2)
     const tpl = store.getState().saveDayAsTemplate(MON, 2, 'День')
-    // у целевого дня уже своё меню — оно заменится
+
     addDay(NEXT_MON, 4)
     expect(store.getState().applyTemplate('нет-такого', NEXT_MON, 4)).toBe(false)
     expect(store.getState().applyTemplate(tpl.id, NEXT_MON, 4)).toBe(true)
     const day = store.getState().plans[NEXT_MON][4]
     expect(dayKcalLocal(day)).toBe(570)
     expect(day.breakfast[0].name).toBe('Овсянка')
-    // вставка в другой день — снова новые id (не те, что в шаблоне)
+
     expect(day.breakfast[0].id).not.toBe(tpl.day.breakfast[0].id)
-    // вставка в пустой день тоже работает
+
     expect(store.getState().applyTemplate(tpl.id, MON, 6)).toBe(true)
     expect(store.getState().plans[MON][6].lunch[0].name).toBe('Суп')
   })
@@ -113,8 +109,8 @@ describe('useMealPlanStore: замена блюда (похожее по кка�
 
     const next = store.getState().plans[MON][0].lunch
     expect(next).toHaveLength(2)
-    expect(next[0].name).toBe('Плов с курицей') // позиция сохранена
-    expect(next[1].name).toBe('Овощной салат') // сосед не тронут
+    expect(next[0].name).toBe('Плов с курицей')
+    expect(next[1].name).toBe('Овощной салат')
     expect(next[0].id).not.toBe(oldId)
     expect(next[0].kcal).toBe(475)
     expect(next[0].kcal100).toBe(190)

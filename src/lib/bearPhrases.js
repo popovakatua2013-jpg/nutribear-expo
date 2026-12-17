@@ -1,41 +1,5 @@
-// ═══════════════════════════════════════════════════════════════
-//  МЕДВЕЖЬИ ПИНКИ — адаптивные тексты напоминаний о приёмах пищи
-// ═══════════════════════════════════════════════════════════════
-//  Идея пользователя: не банальное «не забудьте поесть», а живой
-//  медведь с характером. Он видит, что вы пропускаете приёмы, и
-//  подкалывает: «Катя, куда пропала? Уже булочки жуёшь?». А если всё
-//  по плану — хвалит. Без обид: подкол всегда добрый.
-//
-//  Модуль чистый (без React/store) — покрывается юнит-тестами.
-//
-//  Токены в текстах:
-//   {name}  — имя из профиля (первое слово): «Катя, булочки?».
-//             Пишется в форме «{name}, …»: если имя не задано, токен
-//             отрезается вместе с запятой, а первое слово получает
-//             заглавную — фразы остаются прежними.
-//   {meal}  — название приёма (завтрак/обед/ужин)
-//   {streak}— склонённая серия («5 дней»)
-//   {m:муж|жен} — вариант по полу пользователя
-//
-//  Тон выбирается по поведению:
-//   praise — приём уже записан (оперативно!)      → хвалим
-//   firm   — 2+ дня подряд пропуск                → настойчивый подкол
-//   tease  — 1 день пропуска                      → лёгкое поддразнивание
-//   cheer  — серия 3+ дня подряд с записями       → гордимся
-//   soft   — прочее (или стиль «Мягко»)           → нейтральное напоминание
-//
-//  Стиль пинков (выбор пользователя):
-//   soft  — «Мягко»: спокойные напоминания без шуток
-//   bear  — «С характером 🐻»: медвежьи пинки (дефолт)
-//   spicy — «С перцем 🌶»: пинки + дерзкая серия с драмой и мемами
-//
-//  Помощник (companionId из useCompanionStore): добавляет signature
-//  пулов фраз — Pro (Фит) включает spicy-серию, Premium (Топаз/
-//  Бусинка) добавляет расширенные фразы. Free (Кедр/Кира) — базовый
-//  пул. Параметр опциональный, для обратной совместимости.
 
-// Локальная дата «ГГГГ-ММ-ДД» — точь-в-точь как dayKeyOf в
-// useHistoryStore, но без импорта стора (модуль чистый).
+
 export function localDayKey(d = new Date()) {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -45,7 +9,6 @@ export function localDayKey(d = new Date()) {
 
 export const MEAL_LABEL = { breakfast: 'завтрак', lunch: 'обед', dinner: 'ужин' }
 
-// Русское склонение: pluralRu(3, ['день','дня','дней']) → '3 дня'
 export function pluralRu(n, forms) {
   const abs = Math.abs(Math.round(n))
   const mod10 = abs % 10
@@ -93,19 +56,11 @@ const TITLES = {
   soft: { breakfast: '🌅 Завтрак', lunch: '☀️ Обед', dinner: '🌙 Ужин' },
 }
 
-// Случайная фраза из пула. random — для тестов (детерминизм).
 export function pickPhrase(pool, random = Math.random) {
   if (!Array.isArray(pool) || pool.length === 0) return ''
   return pool[Math.floor(random() * pool.length) % pool.length]
 }
 
-// Какой тон выбрать по поведению пользователя.
-//  loggedToday  — приём уже записан сегодня
-//  missedToday  — время приёма уже прошло, а записи нет
-//  missedStreak — сколько дней подряд ДО вчера этот приём пропускали
-//  goodStreak   — сколько дней подряд ДО вчера приём записывали
-//  style        — 'bear' (с характером) | 'spicy' (с перцем — влияет на
-//                 пул фраз в mealPokeMessage) | 'soft' (мягко)
 export function pickTone({ loggedToday = false, missedToday = false, missedStreak = 0, goodStreak = 0, style = 'bear' }) {
   if (style === 'soft') return 'soft'
   if (loggedToday) return 'praise'
@@ -116,42 +71,22 @@ export function pickTone({ loggedToday = false, missedToday = false, missedStrea
   return 'soft'
 }
 
-// Готовый текст уведомления: { title, body }
-// gender — 'm' | 'f' (пол пользователя из профиля). Токен {m:муж|жен}
-// подставляет вариант по полу: «Куда пропал{m:|а}?» → «Куда пропал?» /
-// «Куда пропала?», «{m:Сдался|Сдалась}?», «{m:Исчез|Исчезла} в закат».
-// name  — имя из профиля (берём первое слово, до 24 символов — как в
-//         редакторе профиля): «Катя, куда пропала?». Если имя не задано,
-//         токен «{name}, » отрезается вместе с запятой, а первое слово
-//         получает заглавную — тексты остаются прежними.
-// По умолчанию мужской род без имени — совместимость со старым поведением.
-//
-// companionTier — 'free' | 'premium' | 'pro' (из useCompanionStore):
-//   • free    — только базовый пул (Кедр/Кира)
-//   • premium — + PREMIUM_POOLS (Топаз/Бусинка)
-//   • pro     — + SPICY_POOLS, как при style='spicy' (Фит)
-// Параметр опциональный — обратная совместимость со старым вызовом
 export function mealPokeMessage({ mealId = 'lunch', tone = 'soft', streak = 0, gender = 'm', name = '', style = 'bear', companionTier, random = Math.random }) {
   const label = MEAL_LABEL[mealId] || 'приём пищи'
   const fem = gender === 'f'
   const who = String(name || '').trim().split(/\s+/)[0].slice(0, 24)
   const fill = (s) => {
     let out = String(s).replace(/\{m:([^|}]*)\|([^}]*)\}/g, fem ? '$2' : '$1')
-    // Имени нет — на месте «{name}, » ставим маркер \u0001: слово после
-    // него получит заглавную. Имени нет ТОЛЬКО там, где был токен, —
-    // остальные фразы сохраняют исходный регистр
+
     out = out.replace(/\{name\},\s*/g, who ? `${who}, ` : '\u0001')
     out = out.replaceAll('{name}', who)
-    // {meal} в начале строки или после конца предложения — с заглавной:
-    // «Обед в расписании…», «Ужин второй день мимо…». В середине фразы
-    // («запиши {meal}») остаётся строчным
+
     const capLabel = label.charAt(0).toUpperCase() + label.slice(1)
     out = out.replace(/(^|[.!?…]\s*)\{meal\}/g, (m0, pre) => pre + capLabel)
     out = out.replaceAll('{meal}', label)
     out = out.replaceAll('{streak}', streak > 0 ? pluralRu(streak, ['день', 'дня', 'дней']) : '')
     if (!who) {
-      // Капитализация на месте каждого маркера: «куда пропал?» →
-      // «Куда пропал?». Цифры блокируют: «5 дней подряд» остаётся как есть
+
       out = out.replace(/\u0001([^а-яА-ЯёЁa-zA-Z0-9]*)([а-яёa-z])/g, (m0, pre, ch) => pre + ch.toUpperCase())
       out = out.split('\u0001').join('')
     }
@@ -161,25 +96,18 @@ export function mealPokeMessage({ mealId = 'lunch', tone = 'soft', streak = 0, g
   if (tone === 'soft') {
     return { title: TITLES.soft[mealId] || '🐻 Напоминание', body: fill(POOLS.soft[mealId] || POOLS.soft.lunch) }
   }
-  // Стиль «С перцем» ИЛИ помощник Pro (Фит): к медвежьему пулу
-  // добавляется дерзкая серия (SPICY_POOLS). Стиль имеет приоритет —
-  // если пользователь выбрал «С перцем» в настройках, spicy включается
-  // независимо от помощника
+
   const basePool = POOLS[tone] || []
   const spicyByStyle = style === 'spicy' && SPICY_POOLS[tone] ? SPICY_POOLS[tone] : []
   const spicyByCompanion = companionTier === 'pro' && SPICY_POOLS[tone] ? SPICY_POOLS[tone] : []
   const spicyExtra = [...spicyByStyle, ...spicyByCompanion]
-  // Premium-помощник (Топаз/Бусинка) добавляет расширенный пул
+
   const premiumExtra = companionTier === 'premium' && PREMIUM_POOLS[tone] ? PREMIUM_POOLS[tone] : []
-  // Дедупликация — на случай пересечения пулов
+
   const pool = [...basePool, ...premiumExtra, ...spicyExtra]
   return { title: fill(TITLES[tone] || '🐻 Напоминание'), body: fill(pickPhrase(pool, random)) }
 }
 
-// 💎 Расширенные фразы для Premium-помощников (Топаз/Бусинка):
-// добавляются к базовому пулу при tone=praise/cheer/tease/firm —
-// больше вариантов, более конкретные советы. Pro (Фит) использует
-// spicy-серию (см. SPICY_POOLS ниже) — отдельный характер
 const PREMIUM_POOLS = {
   praise: [
     'Записал{m:|а} быстрее меня! Я было моргнул — а ты уже всё отметил{m:|а} 👏🐻',
@@ -199,14 +127,6 @@ const PREMIUM_POOLS = {
   ],
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  ВТОРАЯ СЕРИЯ — драма и мемы (идея пользователя)
-// ═══════════════════════════════════════════════════════════════
-//  Правила серии: шутим про диван, записи и лень — НЕ про тело,
-//  без обещаний результата, без рода («дневник ждёт», «отметь»),
-//  без рекламы премиума. Пуш про премиум — отдельный тип уведомления.
-
-// 💧 Вода: ротация при каждом перепланировании
 export const WATER_PHRASES = [
   'Твоя бутылка завела блог: «День 3 без дела. Мысли о смысле»',
   'Кактусы поливают чаще, чем тебя. Кактусы, Карл!',
@@ -215,13 +135,11 @@ export const WATER_PHRASES = [
   'Даже офисный фикус получил своё. А ты?',
 ]
 
-// ⚖️ Весы
 export const WEIGH_PHRASES = [
   'Весы скучают и делают вид, что им всё равно. Классика отношений',
   'Одно взвешивание — и графики снова красивые. Ну, или хотя бы честные. Мы за честные',
 ]
 
-// 👻 «Пропал из приложения» — утренняя сводка, когда вчера не было ни записи
 export const GONE_PHRASES = [
   'Мы поставили твой график на подоконник — вдруг вернёшься 🌱',
   'Вернись, мы всё простили. Даже внезапное исчезновение без прощания',
@@ -232,7 +150,6 @@ export const GONE_PHRASES = [
   'Спойлер: в следующей серии ты возвращаешься в приложение. Не подведи сценаристов 🎬',
 ]
 
-// 🏋️ Тренировка
 export const WORKOUT_PHRASES = [
   'Срочные новости: диван отстоял своё. Матч-реванш — сегодня вечером. Приходи с поддержкой 🛋️',
   'Твоя тренировка объявила забастовку. Единственное требование: начаться. Ознакомься и одобри',
@@ -243,7 +160,6 @@ export const WORKOUT_PHRASES = [
   'Разминка включила твой плейлист и ждёт. Не подведи музыку',
 ]
 
-// 😏 Дерзкая серия для тона «С перцем»: добавляется к пулам tease/firm
 const SPICY_POOLS = {
   tease: [
     'Обед состоялся, но в записях его нет. Юридически — не было. Мы-то с тобой знаем 👀',
@@ -265,8 +181,6 @@ const SPICY_POOLS = {
   ],
 }
 
-// Уведомление о воде. style: soft — прежний спокойный текст,
-// bear/spicy — случайная фраза из живого пула
 export function waterPokeMessage({ style = 'bear', random = Math.random } = {}) {
   if (style === 'soft') {
     return { title: '💧 Пора выпить воды', body: 'Сделайте пару глотков — мишка считает стаканы 🐻' }
@@ -274,7 +188,6 @@ export function waterPokeMessage({ style = 'bear', random = Math.random } = {}) 
   return { title: '💧 Пора выпить воды', body: pickPhrase(WATER_PHRASES, random) }
 }
 
-// Еженедельное взвешивание
 export function weighPokeMessage({ style = 'bear', random = Math.random } = {}) {
   if (style === 'soft') {
     return { title: '⚖️ Время взвешивания', body: 'Утро, натощак — самое точное время. Запишите вес 🐻' }
@@ -282,16 +195,11 @@ export function weighPokeMessage({ style = 'bear', random = Math.random } = {}) 
   return { title: '⚖️ Время взвешивания', body: pickPhrase(WEIGH_PHRASES, random) }
 }
 
-// Утренняя сводка, когда вчера в приложении не было ни записи.
-// soft → null (пусть остаётся стандартное «Новый день…»)
 export function gonePokeBody({ style = 'bear', random = Math.random } = {}) {
   if (style === 'soft') return null
   return pickPhrase(GONE_PHRASES, random)
 }
 
-// Пинок о тренировке. style: soft — спокойный текст без мемов (чип
-// «Мягко» обещает «относится ко всем пинкам: еда, вода, весы,
-// тренировка»), bear/spicy — фразы серии всегда живые (мемные по замыслу)
 export function workoutPokeMessage({ style = 'bear', random = Math.random } = {}) {
   if (style === 'soft') {
     return { title: '🏋️ Пора на тренировку', body: 'Время занятия — проведи тренировку и запиши её 🐻' }
@@ -299,9 +207,6 @@ export function workoutPokeMessage({ style = 'bear', random = Math.random } = {}
   return { title: '🏋️ Тренировка ждёт', body: pickPhrase(WORKOUT_PHRASES, random) }
 }
 
-// 🌙 Пул вечернего пинка «пора спать» (трекер сна): мягкие, без подкола —
-// вечерний тон должен убаюкивать, а не дёргать. Формулировки без рода,
-// как у тренировок: фразу читают и мужчины, и женщины
 export const SLEEP_PHRASES = [
   'Медведь уже свернулся в берлоге и смотрит на тебя с укором. Иди ложиться 🛌',
   'Секретный ингредиент прогресса раскрыт: подушка. Она уже ждёт 🌙',
@@ -311,9 +216,6 @@ export const SLEEP_PHRASES = [
   'Недосып — это когда тормозит и вес, и настроение. Ложись — до встречи в добром утре 🐻',
 ]
 
-// Пинок о сне: как тренировка — soft спокойный, bear живой. Проверки
-// «уже записан?» для сна нет: будущую ночь нельзя записать заранее,
-// пинок всегда уместен (см. reminders.js, scheduleSleep)
 export function sleepPokeMessage({ style = 'bear', random = Math.random } = {}) {
   if (style === 'soft') {
     return { title: '🌙 Пора ложиться', body: 'Время сна — постарайтесь лечь пораньше: цель 7–8 часов 🐻' }
@@ -321,10 +223,6 @@ export function sleepPokeMessage({ style = 'bear', random = Math.random } = {}) 
   return { title: '🌙 Пора спать', body: pickPhrase(SLEEP_PHRASES, random) }
 }
 
-// Статистика приёма по журналу: серия записей и серия пропусков до вчера.
-// history — журнал приёмов useFoodStore: [{ day, mealId, ... }]
-// Дни ДО первой записи в журнале не считаются пропущенными: медведь
-// не подкалывает новичка, чьей истории еды он ещё не знает.
 export function mealStreaks(history, mealId, todayKey) {
   const logged = new Set()
   let firstDay = null
@@ -333,16 +231,15 @@ export function mealStreaks(history, mealId, todayKey) {
     if (firstDay === null || e.day < firstDay) firstDay = e.day
     if (e.mealId === mealId) logged.add(e.day)
   }
-  // Журнал пуст — медведь пользователя ещё не знает: без серий,
-  // пинки остаются мягкими, пока не появится первая запись
+
   if (firstDay === null) return { goodStreak: 0, missedStreak: 0, loggedToday: false }
-  // Сегодня не считаем — он живёт отдельно (loggedToday / missedToday)
+
   let good = 0
   for (let off = 1; off <= 30; off++) {
     const d = new Date()
     d.setDate(d.getDate() - off)
     const key = localDayKey(d)
-    if (firstDay !== null && key < firstDay) break // неизвестная область
+    if (firstDay !== null && key < firstDay) break
     if (logged.has(key)) good++
     else break
   }
@@ -351,7 +248,7 @@ export function mealStreaks(history, mealId, todayKey) {
     const d = new Date()
     d.setDate(d.getDate() - off)
     const key = localDayKey(d)
-    if (firstDay !== null && key < firstDay) break // неизвестная область
+    if (firstDay !== null && key < firstDay) break
     if (!logged.has(key)) missed++
     else break
   }

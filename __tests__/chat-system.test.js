@@ -1,16 +1,4 @@
-// Тесты системного промпта ИИ-чата: buildCompanionSystem(ctx) собирает
-// характер выбранного медведя + личный контекст дневника в один промпт,
-// который приложение шлёт воркеру в поле system. Воркер подставляет его
-// в запрос к ИИ как role: 'system' (перед массивом messages).
-//
-// Требования:
-//  • характер медведя — из COMPANIONS, по умолчанию Кедр
-//  • имя пользователя — только первое слово (без фамилии, как в отзыве)
-//  • пол — «мужчина» / «женщина»
-//  • цифры дня — «1200 из 1800 ккал» (только если они есть)
-//  • без NaN, undefined, мусора при пустых полях
-//  • лимит 2000 символов (воркер всё равно обрезает, но промпт не должен
-//    быть чудовищно большим — иначе баланс ключа утекает)
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -23,7 +11,6 @@ jest.mock('../src/assets/companions/fit.webp', () => 'fit-img', { virtual: true 
 const { buildCompanionSystem } = require('@/lib/chat')
 const { COMPANIONS, useCompanionStore } = require('@/store/useCompanionStore')
 
-// Реалистичный контекст дневника (как app/ai-chat.jsx собирает из сторов)
 const CTX = {
   name: 'Екатерина Попова',
   sex: 'female',
@@ -61,10 +48,10 @@ describe('buildCompanionSystem: характер медведя + личный �
 
   test('контекст дневника попадает в промпт: имя без фамилии, пол, цифры дня', () => {
     const sys = buildCompanionSystem(CTX)
-    expect(sys).toContain('Кедр') // характер не потерялся
-    expect(sys).toContain('Екатерина') // первое слово имени
-    expect(sys).not.toContain('Попова') // фамилия отрезана
-    // цифры дня
+    expect(sys).toContain('Кедр')
+    expect(sys).toContain('Екатерина')
+    expect(sys).not.toContain('Попова')
+
     expect(sys).toContain('1200')
     expect(sys).toContain('1800')
     expect(sys).toContain('женщина')
@@ -99,28 +86,26 @@ describe('buildCompanionSystem: характер медведя + личный �
     expect(sys).not.toContain('Вес 0')
   })
 
-  // ── Правило по выполненным нормам (правка Кати 28.11: «Норма по жирам
-  // выполнена, при этом медведь советует ещё масло») ───────────────────
   test('нутриенты дня попадают в промпт, выполненные нормы — в правило', () => {
     const sys = buildCompanionSystem({
       ...CTX,
       bju: { p: 79, f: 59, c: 129, fib: 5 },
       norms: { p: 113, f: 50, c: 151, fib: 25 },
     })
-    // строки нутриентов с нормами
+
     expect(sys).toContain('Белки: 79 из 113 г.')
     expect(sys).toContain('Жиры: 59 из 50 г.')
     expect(sys).toContain('Углеводы: 129 из 151 г.')
     expect(sys).toContain('Клетчатка: 5 из 25 г.')
-    // правило на месте, жиры (59 ≥ 50) в списке выполненных
+
     expect(sys).toContain('ПРАВИЛО ПО НУТРИЕНТАМ')
     expect(sys).toMatch(/выполнены по: [^.]*жиры/)
-    // масла и другой жирной еды в такой день не предлагать
+
     expect(sys).toContain('никакого масла')
-    // белки/углеводы/клетчатка не выполнены — их в списке быть не должно
+
     expect(sys).not.toMatch(/выполнены по: [^.]*белки/)
     expect(sys).not.toMatch(/выполнены по: [^.]*углеводы/)
-    // калории не выполнены (1200 < 1800)
+
     expect(sys).not.toMatch(/выполнены по: [^.]*калории/)
   })
 
@@ -132,7 +117,7 @@ describe('buildCompanionSystem: характер медведя + личный �
       bju: { p: 120, f: 55, c: 160, fib: 26 },
       norms: { p: 113, f: 50, c: 151, fib: 25 },
     })
-    // всё закрыто — и приёмы пищи в такой день не предлагаются вовсе
+
     expect(sys).toMatch(/выполнены по: [^.]*белки[^.]*жиры[^.]*углеводы[^.]*клетчатка[^.]*калории/)
     expect(sys).toContain('дневные нормы закрыты')
   })
@@ -145,7 +130,7 @@ describe('buildCompanionSystem: характер медведя + личный �
     })
     expect(sys).toContain('ПРАВИЛО ПО НУТРИЕНТАМ')
     expect(sys).not.toContain('выполнены по:')
-    // строки нутриентов с нормами всё равно переданы — ИИ видит остатки
+
     expect(sys).toContain('Белки: 10 из 113 г.')
     expect(sys).toContain('Жиры: 5 из 50 г.')
   })

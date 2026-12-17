@@ -1,13 +1,9 @@
-// Просмотр своего рецепта до записи в приём пищи. По отзыву: раньше тап
-// по рецепту сразу отправлял его в дневник — посмотреть, что внутри
-// (выход, порции, калорийность, БЖУ), было негде. Теперь тап открывает
-// эту карточку, а запись — отдельная кнопка.
+
 
 import { Image, Pressable, ScrollView, Text, View } from 'react-native'
 import { Pencil, X } from 'lucide-react-native'
 import { gramsPerServing } from '@/store/useRecipesStore'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 export function RecipeDetails({ recipe, onClose, onLog, onEdit }) {
   const themeColors = useThemeColors()
@@ -24,7 +20,7 @@ export function RecipeDetails({ recipe, onClose, onLog, onEdit }) {
       showsVerticalScrollIndicator={false}
     >
       <View className="rounded-2xl border border-bear-accentBorder bg-bear-accentFaint p-4">
-        {/* Шапка: что смотрим + крестик закрытия */}
+        { }
         <View className="mb-2 flex-row items-center justify-between gap-2">
           <Text className="min-w-0 flex-1 font-semibold text-[15px] uppercase tracking-wide text-bear-link">
             Рецепт
@@ -50,7 +46,7 @@ export function RecipeDetails({ recipe, onClose, onLog, onEdit }) {
 
         <Text className="font-bold text-[19px] text-bear-text">{recipe.name}</Text>
 
-        {/* Все цифры рецепта — до записи, чтобы решение было осознанным */}
+        { }
         <View className="mt-1.5 gap-1">
           <Text className="font-sans text-[15px] text-bear-sub">
             {`Выход: ${recipe.grams} г${sv > 1 ? ` · ${sv} порции по ${portionGrams} г` : ''}`}
@@ -68,7 +64,7 @@ export function RecipeDetails({ recipe, onClose, onLog, onEdit }) {
           ) : null}
         </View>
 
-        {/* Запись — главное действие, изменение — второстепенное */}
+        { }
         <View className="mt-3 gap-2">
           <Pressable
             onPress={onLog}

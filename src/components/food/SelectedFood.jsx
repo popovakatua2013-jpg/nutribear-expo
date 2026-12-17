@@ -1,13 +1,4 @@
-// Экран подтверждения: граммовка выбранной еды и добавление в приём.
-// Для распознанного ИИ (фото/голос/открытая база) — кнопка ✏️ «Исправить»:
-// окно правки названия/ккал/БЖУ на 100 г, если распознавание ошиблось.
-// Комментарий («без масла», «на воде»…) пишется прямо здесь — отзыв
-// Кати 20.11: «с возможностью добавить комментарий» (как у конкурента).
-// Выбор приёма пищи пилюлями (просьба Кати 07.12: «чтобы рецепт можно
-// было записать — выбрать — завтрак, обед, ужин, перекус»): рецепт из
-// окна «Рецепты» падает сразу на этот экран, где вкладок приёмов нет —
-// раньше всё молча уходило в перекус. Выбор виден и на кнопке —
-// «Добавить в „Завтрак“», и в тосте после записи
+
 
 import { useRef, useState } from 'react'
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -29,9 +20,6 @@ import { toBuildItem } from '@/lib/data/to-item'
 import { EditAiFoodModal } from './EditAiFoodModal'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Что можно править кнопкой ✏️: ИИ, этикетка, Open Food Facts и свои
-// продукты ошибаются редко, но поправить под себя можно всегда
 const EDITABLE_SOURCES = ['ai', 'off', 'base', 'user', 'label']
 
 export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, dayOff = 0, onDayOffChange, onBack, onClose }) {
@@ -40,25 +28,19 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
   const addEntry = useFoodStore((s) => s.addEntry)
   const { toast } = useToast()
   const [grams, setGrams] = useState(() => {
-    // Последняя граммовка этого продукта — подставляем сразу (просьба Кати
-    // 16.12: повторное добавление молока не должно сбрасывать граммовку)
+
     const remembered = useUiPrefsStore.getState().lastGrams[item.id]
     return String(remembered || item.defaultGrams || 100)
   })
   const setLastGrams = useUiPrefsStore((s) => s.setLastGrams)
-  // Комментарий к записи — показывается в дневнике с 📝 и переносится
-  // при повторном добавлении из «Истории»/«Недавних»
+
   const [note, setNote] = useState('')
-  // Защита от двойного тапа: второй тап успевал сработать до перерисовки
-  // — в дневнике оказывались дубли (урок из отзывов конкурента, отзыв
-  // Елены: «сохраняются сразу три дублирующиеся записи»)
+
   const addOnce = useRef(tapGuard()).current
 
-  // Рецепты и внешние источники уже в формате kcal100, база — в формате kcal
   const baseItem = item.kcal100 != null ? item : toBuildItem(item)
   const canEdit = EDITABLE_SOURCES.includes(baseItem.source)
 
-  // Черновик правок распознанного (null = показываем как распозналось)
   const [draft, setDraft] = useState(null)
   const [editOpen, setEditOpen] = useState(false)
   const eff = draft ? { ...baseItem, ...draft } : baseItem
@@ -67,14 +49,10 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
   const gramsNum = Math.max(1, Math.min(2000, Math.round(Number(grams) || 0)))
   const previewKcal = kcalForPortion(food, gramsNum)
   const previewBju = bjuForPortion(food, gramsNum)
-  // Штучный учёт (просьба Кати 29.11): сколько ЦЕЛЫХ штук в порции
-  // (яйцо 55 г → 110 г = 2 яйца; 100 г = некратно — штук не пишем).
-  // pieceGrams/pw пишутся в запись — дневник покажет «2 яйца · 110 г»,
-  // повтор из истории и правка веса их сохранят
+
   const piece = piecesFor(food)
   const piecesNum = piece ? exactPieces({ pieceGrams: piece.grams }, gramsNum) : 0
 
-  // Применяем правки из окна «Исправить блюдо» — предпросмотр пересчитается сам
   function applyEdit(next) {
     setDraft({
       name: next.name,
@@ -82,13 +60,11 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
       p: next.p,
       f: next.f,
       c: next.c,
-      fib: next.fib, // клетчатка/сахар — для рейтинга питания
+      fib: next.fib,
       sug: next.sug,
       desc: next.desc,
     })
-    // «Порция = выход» из окна правки: чип перенёс выход по составу
-    // в грамм порции (отзыв Кати 19.11: «выход блюда один, а порция
-    // другая может быть» — теперь их видно и синхронизировать легко)
+
     if (Number(next.grams) > 0) setGrams(String(Math.round(Number(next.grams))))
     toast({
       title: '✏️ Исправлено',
@@ -98,8 +74,7 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
 
   function handleAdd() {
     addOnce(() => {
-      // Запоминаем граммовку — при следующем открытии этого продукта
-      // порция подставится той же (молоко 250 г не придётся выбирать заново)
+
       setLastGrams(item.id, gramsNum)
       addEntry(
         mealId,
@@ -178,9 +153,7 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
           </Text>
         ) : null}
 
-        {/* Комментарий к записи (отзыв Кати: «с возможностью добавить
-            комментарий») — виден в дневнике с 📝, правится в «Изменить
-            запись», повторяется вместе с блюдом из «Истории» */}
+        { }
         <View className="mt-3">
           <Text className="font-sans text-[15px] font-semibold uppercase text-bear-sub">
             Комментарий (необязательно)
@@ -231,21 +204,16 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
         className="border-t border-bear-line p-5 pt-3.5"
         style={{ paddingBottom: 20 + insets.bottom }}
       >
-        {/* В какой приём записываем (просьба Кати 07.12): те же вкладки,
-            что в шапке окна добавления (MealTabs — равные кнопки одной
-            строкой, «Перекус» вместо длинного имени); подпись отдельной
-            строкой. Свои перекусы («Перекус 2»…) видны только когда окно
-            открыто именно в них — как и в шапке */}
+        { }
         {meals.length > 1 && onMealChange ? (
           <View className="mb-3">
             <Text className="font-sans text-[15px] text-bear-sub">В какой приём?</Text>
-            {/* mt-3 — собственный отступ MealTabs, как в шапке окна */}
+            { }
             <MealTabs meals={meals} mealId={mealId} onChange={onMealChange} />
           </View>
         ) : null}
 
-        {/* За какой день: выбор из шапки виден и здесь — приём после
-            полуночи уходит во вчера, поменять можно прямо перед добавлением */}
+        { }
         <View className="mb-3 flex-row items-center justify-between">
           <Text className="font-sans text-[15px] text-bear-sub">За какой день?</Text>
           <Pills
@@ -270,8 +238,7 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
         </Pressable>
       </View>
 
-      {/* Окно правки распознанного (монтируется только при открытии —
-          поля всегда показывают актуальные значения) */}
+      { }
       {editOpen && (
         <EditAiFoodModal
           open

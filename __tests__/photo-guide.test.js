@@ -1,10 +1,5 @@
-// Обучающее окно «Как фотографировать еду» (образец — окно конкурента,
-// скриншот Кати от 11.11): флаг photoGuideSeen в useUiPrefsStore.
-// Окно само показывается один раз при первом входе в «Сканер еды»
-// (PhotoMode, source='camera'), после закрытия — только кнопкой
-// «Как фотографировать?» на пустом экране режима.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
@@ -37,7 +32,7 @@ describe('подсказка «Как фотографировать еду»', 
   test('флаг переживает перезапуск: значение пишется в AsyncStorage', async () => {
     const AsyncStorage = require('./helpers/async-storage-stub').default
     useUiPrefsStore.getState().setPhotoGuideSeen(true)
-    // persist zustand пишет состояние под ключом nutribear-ui-prefs-v1
+
     const raw = await AsyncStorage.getItem('nutribear-ui-prefs-v1')
     expect(raw).toBeTruthy()
     const saved = JSON.parse(raw)

@@ -1,6 +1,4 @@
-// Тесты сроков Premium-планов (аудит 12.11: месяц/год не имели срока).
-// Триал — 3 дня, месяц — 31 день, год — 366 дней от activatedAt;
-// refresh() гасит истёкший план, действующий не трогает.
+
 
 const { useProStore } = require('../src/store/useProStore')
 
@@ -51,8 +49,6 @@ describe('useProStore.refresh: сроки планов', () => {
     expect(useProStore.getState().pro).toBe(false)
   })
 
-  // Промо-план первых пользователей (релизный режим оплаты): срок как
-  // у годовой подписки — Premium по промокоду не становится вечным
   test('промо жив до 366 дней, гаснет после', () => {
     setPlan('promo', now - 365 * DAY)
     useProStore.getState().refresh()
@@ -78,15 +74,12 @@ describe('useProStore.refresh: сроки планов', () => {
     useProStore.getState().refresh()
     expect(useProStore.getState().pro).toBe(false)
 
-    // Покупка без activatedAt (битые данные) — не падаем, не гасим
     setPlan('year', null)
     useProStore.getState().refresh()
     expect(useProStore.getState().pro).toBe(true)
   })
 })
 
-// Аудит 19.11: после истечения подписки выбранный премиум-медведь
-// возвращается на бесплатного (иначе Фит оставался активным с замком)
 describe('истечение подписки возвращает бесплатного напарника', () => {
   const { useCompanionStore } = require('../src/store/useCompanionStore')
 
@@ -121,7 +114,7 @@ describe('истечение подписки возвращает беспла�
     useCompanionStore.setState({ companionId: 'fit' })
     useCompanionStore.getState().enforceTier(true, false)
     expect(useCompanionStore.getState().companionId).toBe('fit')
-    // и в триале тоже
+
     useCompanionStore.getState().enforceTier(false, true)
     expect(useCompanionStore.getState().companionId).toBe('fit')
   })

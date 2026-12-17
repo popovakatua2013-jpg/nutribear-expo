@@ -1,9 +1,4 @@
-// Этап 2. «Расскажи о себе» — анкета строками-карточками (по макету):
-// тап по строке раскрывает редактирование прямо в ней. Сюда собрано
-// всё, что раньше занимало три отдельных шага: данные (пол, возраст,
-// рост, вес), целевой вес с темпом, активность с тренировками и
-// особые состояния. «Пропустить» — продолжить без данных: мишка
-// держит пресетную норму, точный расчёт можно сделать позже.
+
 
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
@@ -32,10 +27,8 @@ import {
 import { cmToIn, inToCm, kgToLb, lbToKg } from '@/lib/data/onboarding'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const num = (raw) => Number(String(raw).replace(',', '.'))
 
-// «25 лет / 21 год / 22 года» — простая русская плюрализация
 function yearsWord(n) {
   const m10 = n % 10
   const m100 = n % 100
@@ -47,7 +40,7 @@ function yearsWord(n) {
 export function ProfileStep({ onNext, onBack }) {
   const a = useOnboardingStore((s) => s.answers)
   const patch = useOnboardingStore((s) => s.patchAnswers)
-  const [open, setOpen] = useState(null) // какая строка раскрыта
+  const [open, setOpen] = useState(null)
   const imperial = a.units === 'imperial'
 
   const toggle = (key) => setOpen((cur) => (cur === key ? null : key))
@@ -87,8 +80,6 @@ export function ProfileStep({ onNext, onBack }) {
   const activityLabel = ACTIVITY_LEVELS.find((l) => l.id === a.activity)?.label ?? 'Не выбрана'
   const specialLabel = a.special.length === 0 ? 'Нет' : `Отмечено: ${a.special.length}`
 
-  // «Сушка» тоже идёт с дефицитом — ей нужны цель по весу и темп,
-  // как у «Похудения» и «Набора»
   const isGainLose = a.goalId === 'lose' || a.goalId === 'cut' || a.goalId === 'gain'
 
   return (
@@ -267,8 +258,6 @@ export function ProfileStep({ onNext, onBack }) {
   )
 }
 
-// Строка-карточка анкеты: иконка слева, подпись, значение справа,
-// раскрытие редактирования внизу (по тапу — как на макете, но живое)
 function Row({ icon: Icon, tint, label, value, open, onToggle, children }) {
   const themeColors = useThemeColors()
   return (
@@ -299,7 +288,6 @@ function Row({ icon: Icon, tint, label, value, open, onToggle, children }) {
   )
 }
 
-// Числовое поле внутри строки: ввод с суффиксом единицы справа
 function NumInput({ value, onChange, suffix, placeholder, keyboardType = 'decimal-pad' }) {
   const themeColors = useThemeColors()
   return (

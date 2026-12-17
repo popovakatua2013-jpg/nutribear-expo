@@ -1,5 +1,4 @@
-// Свои продукты пользователя — пополняют встроенную базу (144 продукта).
-// Хранятся в AsyncStorage и подставляются в поиск и окно «База продуктов».
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
@@ -14,10 +13,8 @@ const num = (v) => {
 export const useUserFoodsStore = create(
   persist(
     (set) => ({
-      items: [], // [{id, name, emoji, kcal, p, f, c, fib, sug, defaultGrams, pieceGrams, createdAt}]
+      items: [],
 
-      // kcal/p/f/c/fib/sug — на 100 г; defaultGrams — обычная порция;
-      // pieceGrams — вес одной штуки (штучный учёт, 0 = не штучное)
       add: ({ name, emoji, kcal, p, f, c, fib, sug, defaultGrams, pieceGrams }) =>
         set((state) => ({
           items: [
@@ -66,7 +63,7 @@ export const useUserFoodsStore = create(
     {
       name: 'nutribear-user-foods-v1',
       version: 1,
-      migrate: (state) => state, // схема меняется — здесь появится миграция
+      migrate: (state) => state,
       storage: createJSONStorage(() => AsyncStorage),
     }
   )

@@ -1,12 +1,8 @@
-// Список продуктов из любого источника: строка с названием, калорийностью
-// на 100 г и подписью (бренд / источник). Эмодзи-иконки и фото-миниатюры
-// убраны из списков — отзыв Кати 21.11 («не нужны иконки нигде»):
-// остались только текст и знак «+».
+
 
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { Plus } from 'lucide-react-native'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 export function FoodList({ items, emptyText, onPick, scroll = true }) {
   const themeColors = useThemeColors()
@@ -29,8 +25,7 @@ export function FoodList({ items, emptyText, onPick, scroll = true }) {
           {item.name}
         </Text>
         <Text numberOfLines={1} className="font-sans text-[15px] text-bear-sub">
-          {/* Нулевая калорийность — честный «0 ккал» (аудит 08.12):
-              вода/кола-ноль выглядели как «калорийность уточните» */}
+          { }
           {item.kcal100 != null && Number(item.kcal100) === 0
             ? `0 ккал / 100 г${item.sub ? ` · ${item.sub}` : ''}`
             : item.kcal100

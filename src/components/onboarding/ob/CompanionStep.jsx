@@ -1,15 +1,4 @@
-// Этап 3. «Выбери напарника» — выбор помощника на всё время использования
-// приложения. Доступные варианты: 2 бесплатных (Кедр/Кира) и Pro-медведь
-// Фит, доступный с триала. Premium (Топаз/Бусинка) показываем с замком —
-// тап открывает пейволл.
-//
-// После выбора помощник определяет:
-//   • тон пинков (bear/spicy) — bearPhrases.js
-//   • системный промпт ИИ-чата — companionSystemPrompt
-//   • аватар в чате и на главной — useCompanionStore.current.image
-//
-// Пропустить шаг нельзя, но есть дефолт — Кедр, если пользователь
-// ничего не выбрал и нажал «Далее»
+
 
 import { Image, Pressable, Text, View } from 'react-native'
 import { Check, Lock } from 'lucide-react-native'
@@ -19,8 +8,6 @@ import { useProStore } from '@/store/useProStore'
 import { useOnboardingStore } from '@/store/useOnboardingStore'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Триал активен, если pro=true и plan='trial'
 function isTrialActive(pro, plan) {
   return Boolean(pro) && plan === 'trial'
 }
@@ -36,7 +23,7 @@ export function CompanionStep({ onBack, onNext }) {
 
   function pick(c) {
     if (!isCompanionAvailable(c, pro, trialActive)) {
-      // Premium-медведь без оплаты — на пейволл (он откроется следом)
+
       return
     }
     select(c.id)
@@ -78,7 +65,7 @@ export function CompanionStep({ onBack, onNext }) {
                       : 'border-bear-line bg-bear-overlay'
                 }`}
               >
-                {/* Аватар медведя */}
+                { }
                 <View
                   className="h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl"
                   style={{ backgroundColor: `${c.color}22` }}
@@ -91,7 +78,7 @@ export function CompanionStep({ onBack, onNext }) {
                   />
                 </View>
 
-                {/* Имя и описание */}
+                { }
                 <View className="min-w-0 flex-1">
                   <View className="flex-row items-center gap-2">
                     <Text
@@ -103,7 +90,7 @@ export function CompanionStep({ onBack, onNext }) {
                       {c.name}
                     </Text>
                     {c.tier === 'pro' && (
-                      // Золотой бейдж (просьба Кати) — как на вкладке «Ещё»
+
                       <Text className="rounded-full bg-amber-400/15 px-2 py-0.5 font-bold text-[11.5px] text-amber-300">
                         PRO
                       </Text>
@@ -132,7 +119,7 @@ export function CompanionStep({ onBack, onNext }) {
                   )}
                 </View>
 
-                {/* Состояние: галочка / замок */}
+                { }
                 {active ? (
                   <View className="h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#A45BFF]">
                     <Check size={18} color="#FFFFFF" strokeWidth={3} />

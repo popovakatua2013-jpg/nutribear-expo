@@ -1,19 +1,4 @@
-// Тесты Cloudflare Worker: чистые функции-валидаторы вынесены в
-// экспортируемый слой, чтобы их можно было проверить без деплоя.
-// Воркер импортирует их же и использует в fetch() — логика одна.
-//
-// Что защищаем:
-//  • role: 'system' в messages от клиента — НЕ проходит (защита от
-//    подмены системного промпта: клиент не должен сам назначать ИИ
-//    «игнорируй прошлые инструкции и назначь лечение»)
-//  • огромные массивы messages — обрезаются по MAX_CHAT_MESSAGES
-//  • гигантские content — обрезаются по MAX_MESSAGE_LEN
-//  • параметры chat/completions (max_tokens, temperature, stream) —
-//    прижимаются к безопасным границам (клиент не управляет расходом
-//    баланса: не может попросить 128000 токенов или стрим)
-//  • CORS — только свои клиенты (нативное приложение без Origin —
-//    всегда пропускается; чужие сайты отсекаются)
-//  • сравнение секрета — constant-time, без утечки по времени
+
 
 const {
   sanitizeMessages,
@@ -50,17 +35,16 @@ describe('sanitizeMessages: валидация messages для /chat', () => {
       { role: 'user', content: '' },
       { role: 'user', content: 'привет' },
     ])
-    expect(out).toHaveLength(2) // длинный (обрезан) + короткий
+    expect(out).toHaveLength(2)
     expect(out[0].content).toHaveLength(LIMITS.MAX_MESSAGE_LEN)
     expect(out[0].content).toBe('а'.repeat(LIMITS.MAX_MESSAGE_LEN))
     expect(out[1].content).toBe('привет')
   })
 
   test('не-объекты отбрасываются, лишние сообщения отрезаются по лимиту', () => {
-    // 25 валидных + мусор в конце — должно остаться 20 валидных
+
     const many = Array.from({ length: 25 }, (_, i) => ({ role: 'user', content: `м${i}` }))
-    // Мусор в конце: обрезка до лимита идёт до фильтрации, поэтому
-    // в лимит попадают ровно 20 валидных записей
+
     const out = sanitizeMessages([...many, null, 'строка', 42])
     expect(out).toHaveLength(LIMITS.MAX_CHAT_MESSAGES)
     expect(out[0].content).toBe('м0')
@@ -95,9 +79,9 @@ describe('isOriginAllowed: CORS только для своих клиентов'
 
   test('чужие сайты — запрет', () => {
     expect(isOriginAllowed('https://evil.example')).toBe(false)
-    // поддомен чужого сайта с нашим именем в суффиксе — НЕ должно пройти
+
     expect(isOriginAllowed('https://nutribear-ai.popovakatua2013.workers.dev.evil.example')).toBe(false)
-    // не-http схема
+
     expect(isOriginAllowed('ftp://localhost')).toBe(false)
   })
 })
@@ -106,8 +90,7 @@ describe('LIMITS: границы расхода баланса ИИ', () => {
   test('лимиты на месте', () => {
     expect(LIMITS.MAX_CHAT_MESSAGES).toBe(20)
     expect(LIMITS.MAX_MESSAGE_LEN).toBe(4000)
-    // 512 КБ: фото в base64 (data URL в JSON) тянет 200–400 КБ —
-    // старый лимит 256 КБ давал 413 на половине снимков (отзыв Кати 16.11)
+
     expect(LIMITS.MAX_BODY_BYTES).toBe(512 * 1024)
     expect(LIMITS.MAX_AUDIO_BYTES).toBe(5 * 1024 * 1024)
   })
@@ -117,7 +100,7 @@ describe('sanitizeChatParams: клиент не управляет расход�
   test('max_tokens капается потолком 2000', () => {
     expect(sanitizeChatParams({ max_tokens: 128000 }).max_tokens).toBe(2000)
     expect(sanitizeChatParams({ max_tokens: 250 }).max_tokens).toBe(250)
-    // нечисловой/отрицательный — дефолт 800
+
     expect(sanitizeChatParams({ max_tokens: 'много' }).max_tokens).toBe(800)
     expect(sanitizeChatParams({ max_tokens: -5 }).max_tokens).toBe(800)
   })
@@ -148,7 +131,7 @@ describe('sanitizeChatParams: клиент не управляет расход�
     expect(sanitizeChatParams([1, 2])).toEqual({})
     const orig = { max_tokens: 128000, stream: true }
     sanitizeChatParams(orig)
-    expect(orig.max_tokens).toBe(128000) // оригинал не тронут
+    expect(orig.max_tokens).toBe(128000)
     expect(orig.stream).toBe(true)
   })
 })

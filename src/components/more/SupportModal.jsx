@@ -1,78 +1,4 @@
-// Окно «Написать нам» на «Ещё» (отзыв Кати: «пользователи смогут писать
-// разработчикам о предложениях, лагах, оплате и других вопросах»).
-// ОТКРЫВАЕТСЯ СРАЗУ по тапу на строку «Поддержка и помощь» — без
-// кнопок-тем в строке меню и без адреса в списке (отзыв Кати от 10.11:
-// «да, сразу открывалась»): выбор темы теперь только в самом окне,
-// как на скрине-образце.
-//
-// ОТПРАВКА ПРЯМО ИЗ ПРИЛОЖЕНИЯ (отзыв Кати 21.11: «сейчас тап поддержка
-// - написать нам - отправить - переходит на электронную почту и уже
-// оттуда создает обращение. А я хочу чтобы прямо из приложения
-// пользователь отправлял обращение»). Обращение уходит на наш
-// Cloudflare Worker (адрес — EXPO_PUBLIC_AI_PROXY_URL из .env, путь
-// POST /v1/support): воркер пересылает его владельцу в Telegram
-// (секреты TG_BOT_TOKEN/TG_CHAT_ID живут в Cloudflare, в бандл APK
-// они НЕ попадают). Пользователь жмёт «Отправить» — и всё, почтовое
-// приложение не открывается. Поле «Контакт для ответа» — ОБЯЗАТЕЛЬНОЕ
-// (решение Кати 21.11: «так сделаем»): при прямой отправке обращение
-// приходит в Telegram без «от пользователя», и без контакта отвечать
-// некому. Без заполненного контакта «Отправить» не срабатывает.
-// Вложения едут тем же запросом (multipart руками через lib/multipart).
-//
-// ЗАПАСНОЙ ПОЧТОВЫЙ ПОТОК — не потерять сообщение:
-//  • воркер ответил 503 support_not_configured — канал Telegram ещё не
-//    настроен (секреты TG_* не залиты): молча открываем почту, как
-//    раньше, без пугающих тостов;
-//  • сеть/сервер — тост «не получилось отправить из приложения» и
-//    почта с готовым письмом. Без вложений — прямой mailto через
-//    Linking: работает даже когда expo-mail-composer недоступен в
-//    Expo Go. С вложениями — композер; mailto доставит хотя бы текст.
-//    Причину сбоя показываем в тосте — диагностика с телефона без
-//    консоли (отзыв Кати 21.11: с картинкой прямая отправка падала
-//    в почту, причина была не видна)
-//  Адрес поддержки всегда есть и в политике конфиденциальности
-//  (OPERATOR.email в lib/data/legal).
-//
-// Вид окна — по скрину чужого приложения от Кати 10.11 («сделай так»):
-// шапка с лампочкой в градиентном чипе, заголовок «Написать нам» и
-// подзаголовок; темы — плитки 2×2 с иконками (выбранная — градиентная);
-// поле «Ваше сообщение» со счётчиком 0/2000; крупная градиентная кнопка
-// «Отправить» с самолётиком (при отправке — индикатор, повторный тап
-// заблокирован); внизу пометка «Ваше обращение в безопасности» с замком.
-//
-// 10.11, отзыв Кати: «при нажатии на выбрать тему кнопки съезжают» —
-// у активной плитки и «Отправить» иконка с текстом вставали столбиком
-// и вылезали за пилюлю. Причина: expo-linear-gradient на Android не
-// удерживает flex-раскладку своих детей (нативный LinearGradientView —
-// не ViewGroup), классы flex-row/items-center на нём не срабатывают.
-// Рабочий шаблон на её устройстве (проверено скринами): градиент —
-// родитель, у которого в className только размеры/рамка в style, а
-// раскладку ведёт внутренний обычный View (лампочка в шапке, аватар
-// в ProfileEditor). Подложка absoluteFill внутри обычного View на её
-// устройстве не отрисовалась — не используем.
-//
-// 10.11, отзыв Кати: «добавить возможность прикрепить файлы» — под
-// полем сообщения кнопка со скрепкой открывает системный выбор файлов
-// (expo-document-picker — любые файлы: скрин, видео, лог), выбранные
-// файлы — чипы с именем и крестиком. Письмо собирает
-// expo-mail-composer (mailto вложения не умеет): тема, текст,
-// подпись и файлы едут вместе; если почты на телефоне нет — прежний
-// тост с адресом. Сам адрес всегда есть в политике конфиденциальности.
-//
-// 21.11, отзыв Кати (скрин 14:09): «клавиатура закрывает экран, нет
-// возможности нажать кнопку отправить; нужно чтобы сообщение открывало
-// почту пользователя и обращение создавалось оттуда». Два фикса:
-//   1. behavior="height" на Android не сжал прозрачную Modal — кнопка
-//      уехала под клавиатуру. Теперь ручной отступ useKeyboardGuard
-//      (как в «Записать вес») + окно в ScrollView: при открытой
-//      клавиатуре якорится вниз (flex-end) — «Отправить» и пометка
-//      видны всегда, шапку и темы прокручиваем; при закрытой — окно
-//      центрируется как раньше.
-//   2. Без вложений — прямой mailto через Linking: система сама
-//      поднимает почту пользователя с готовым письмом (тема, текст,
-//      подпись с версией) — работает даже когда expo-mail-composer
-//      в Expo Go недоступен. С вложениями — композер; если и он не
-//      вышел, mailto доставит хотя бы текст (без файлов).
+
 
 import { useState } from 'react'
 import {
@@ -111,10 +37,8 @@ import { isDirectSupportAvailable, sendSupportDirect } from '@/lib/supportSend'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const EMAIL = OPERATOR.email
 
-// Темы обращения: subject — готовая тема письма; icon — иконка плитки
 const TOPICS = [
   { id: 'idea', label: 'Предложение', subject: 'Предложение по приложению', icon: MessageCircle },
   { id: 'bug', label: 'Баг или ошибка', subject: 'Баг или ошибка в приложении', icon: Bug },
@@ -122,36 +46,25 @@ const TOPICS = [
   { id: 'other', label: 'Другое', subject: 'Вопрос в поддержку NutriBear', icon: CircleQuestionMark },
 ]
 
-// Служебная подпись письма: версия и платформа — чтобы отвечать быстрее
 function signature() {
   const version = Constants?.expoConfig?.version || '—'
   return `\n\n—\nNutriBear ${version} · ${Platform.OS === 'ios' ? 'iOS' : 'Android'}`
 }
 
-// Окно письма: open/onClose приходит снаружи — строка «Поддержка и
-// помощь» на «Ещё» открывает его сразу по тапу
 export function SupportModal({ open = false, onClose }) {
   const themeColors = useThemeColors()
   const { toast } = useToast()
-  // Отступ под клавиатуру считает useKeyboardGuard (behavior="height"
-  // на Android прозрачную Modal не сжимает — скрин Кати 21.11)
+
   const kb = useKeyboardGuard()
   const kbOpen = kb.padBottom > 0 || kb.shrunk
-  // Выбранная тема, текст, контакт и вложения — черновик сохраняется,
-  // пока приложение живо: случайно закрыли — не потерялись. Успешно
-  // отправили — черновик очищаем
+
   const [topic, setTopic] = useState(TOPICS[0])
   const [message, setMessage] = useState('')
   const [contact, setContact] = useState('')
   const [files, setFiles] = useState([])
-  // true между тапом «Отправить» и ответом воркера: на кнопке индикатор,
-  // повторные тапы заблокированы — иначе по 3 письма за нервный тап
+
   const [sending, setSending] = useState(false)
 
-  // Выбор файлов: системный проводник (любые файлы — скрины, видео,
-  // логи), несколько сразу; повтор — дубликаты по пути не добавляем;
-  // больше SUPPORT_LIMITS.FILES_MAX не даём — столько же принимает
-  // воркер (лимиты совпадают, см. supportLimits.js)
   async function pickFiles() {
     try {
       const res = await DocumentPicker.getDocumentAsync({
@@ -184,35 +97,14 @@ export function SupportModal({ open = false, onClose }) {
     setFiles((prev) => prev.filter((f) => f.uri !== uri))
   }
 
-  // Отправка (отзыв Кати 21.11: «я хочу чтобы прямо из приложения
-  // пользователь отправлял обращение»).
-  //
-  // Шаг 1 — ПРЯМАЯ ОТПРАВКА: если известен адрес воркера
-  // (EXPO_PUBLIC_AI_PROXY_URL), обращение уходит туда целиком — текст,
-  // тема, контакт и вложения, — воркер пересылает его владельцу в
-  // Telegram. Успех — тост, черновик очищаем, окно закрываем; почта
-  // НЕ открывается.
-  //   503 support_not_configured — канал Telegram ещё не настроен:
-  //   молча проваливаемся в почтовый поток ниже, без пугающих тостов.
-  //   Сетевой сбой/отказ сервера — короткий тост «открываем почту»
-  //   и тот же почтовый поток: сообщение пользователя не теряется.
-  // Шаг 2 — ЗАПАСНОЙ ПОЧТОВЫЙ ПОТОК (как было): без вложений — прямой
-  // mailto через Linking (система сама поднимает почту с готовым
-  // письмом, работает и в Expo Go), с вложениями — композер; если и он
-  // не вышел (почта не настроена) — mailto без файлов, а если и это
-  // не вышло — тост с адресом (он всегда есть и в политике).
   async function send() {
     const text = message.trim()
-    // Пустое обращение никуда не уходит: в Telegram оно пришло бы
-    // пустышкой, а почта бы открылась с «Опишите, пожалуйста…»
+
     if (!text) {
       toast({ title: 'Сначала напишите сообщение' })
       return
     }
-    // Контакт обязателен (решение Кати 21.11: «так сделаем») — без
-    // него на обращение некому ответить: в Telegram оно приходит
-    // без «от пользователя», и адрес ответа взять неоткуда. Окно
-    // остаётся открытым — человек дописывает контакт и жмёт ещё раз
+
     const replyContact = contact.trim()
     if (!replyContact) {
       toast({
@@ -231,7 +123,6 @@ export function SupportModal({ open = false, onClose }) {
     const mailto = () =>
       Linking.openURL(supportMailtoUrl({ email: EMAIL, subject, body }))
 
-    // ── Шаг 1: прямо из приложения на наш сервер ─────────────────
     let directFailed = false
     let directFailedReason = ''
     if (isDirectSupportAvailable() && !sending) {
@@ -252,26 +143,21 @@ export function SupportModal({ open = false, onClose }) {
             title: '✅ Обращение отправлено',
             description: `Ответим на ${replyContact}.${extra}`,
           })
-          // Успех — черновик больше не нужен, чтобы случайное
-          // повторное открытие не отправило дубль
+
           setMessage('')
           setContact('')
           setFiles([])
           onClose?.()
           return
         }
-        // notConfigured — молча идём в почтовый поток (шаг 2)
+
       } catch (e) {
         if (e && e.local) {
-          // Проблема известна и исправима здесь (лимиты вложений):
-          // показываем текст и оставляем окно открытым — пользователь
-          // уберёт лишний файл и нажмёт «Отправить» ещё раз
+
           toast({ title: 'Не получилось отправить', description: e.message })
           return
         }
-        // Сеть/сервер: откатываемся на почту — сообщение не потеряется.
-        // Причину показываем в тосте запасного потока (диагностика с
-        // телефона — без консоли и логов)
+
         console.warn('[support] прямая отправка не удалась:', e)
         directFailed = true
         directFailedReason = (e && e.message) || ''
@@ -280,7 +166,6 @@ export function SupportModal({ open = false, onClose }) {
       }
     }
 
-    // ── Шаг 2: запасной почтовый поток (как было) ─────────────────
     try {
       if (files.length > 0) {
         if (directFailed) {
@@ -327,7 +212,7 @@ export function SupportModal({ open = false, onClose }) {
           onClose?.()
           return
         } catch {
-          // ниже — общий тост с адресом
+
         }
       }
       fail()
@@ -348,11 +233,7 @@ export function SupportModal({ open = false, onClose }) {
         className="flex-1 bg-black/60"
         style={kb.padBottom > 0 ? { paddingBottom: kb.padBottom + 12 } : null}
       >
-        {/* Окно выше высоты над клавиатурой, поэтому оно в ScrollView:
-            при открытой клавиатуре якорится вниз — «Отправить» и пометка
-            о безопасности видны всегда, шапка и темы прокручиваются;
-            при закрытой — центрируется как раньше. keyboardShouldPersistTaps
-            — тап по «Отправить» срабатывает, не пряча клавиатуру */}
+        { }
         <ScrollView
           contentContainerStyle={{
             flexGrow: 1,
@@ -366,8 +247,7 @@ export function SupportModal({ open = false, onClose }) {
             accessibilityLabel="Окно письма в поддержку"
             className="w-full overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
           >
-          {/* Шапка: лампочка в градиентном чипе + заголовок с подзаголовком
-              + круглая кнопка закрытия (по скрину Кати от 10.11) */}
+          { }
           <View className="flex-row items-center gap-3 px-5 pb-4 pt-5">
             <LinearGradient
               start={{ x: 0, y: 0 }}
@@ -375,8 +255,7 @@ export function SupportModal({ open = false, onClose }) {
               colors={[themeColors.accentBright, themeColors.accent, themeColors.accentBright]}
               style={{ borderRadius: 16 }}
             >
-              {/* раскладку ведёт обычный View — LinearGradient на Android
-                  не удерживает выравнивание детей */}
+              { }
               <View className="h-[52px] w-[52px] items-center justify-center">
                 <Lightbulb size={26} color={themeColors.warn} />
               </View>
@@ -396,8 +275,7 @@ export function SupportModal({ open = false, onClose }) {
           </View>
 
           <View className="p-5">
-            {/* Выбор темы — плитки 2×2 с иконками, выбранная — градиентная
-                (по скрину Кати от 10.11); тему можно поменять прямо в окне */}
+            { }
             <Text maxFontSizeMultiplier={1.15} className="font-bold text-[15px] text-bear-text">
               Выберите тему:
             </Text>
@@ -416,11 +294,7 @@ export function SupportModal({ open = false, onClose }) {
                         accessibilityLabel={`Тема: ${t.label}`}
                         className="flex-1 active:opacity-80"
                       >
-                        {/* Рабочий шаблон (проверено на устройстве Кати):
-                            у градиента — только рамка в style, раскладку
-                            ведёт внутренний обычный View с теми же
-                            классами, что у невыбранной пилюли, — размеры
-                            совпадают и при выборе ничего не прыгает */}
+                        { }
                         {active ? (
                           <LinearGradient
                             start={{ x: 0, y: 0 }}
@@ -458,8 +332,7 @@ export function SupportModal({ open = false, onClose }) {
               ))}
             </View>
 
-            {/* Сообщение: поле с единым плейсхолдером и лимитом 2000 —
-                как на скрине Кати */}
+            { }
             <Text maxFontSizeMultiplier={1.15} className="mt-4 font-bold text-[15px] text-bear-text">
               Ваше сообщение:
             </Text>
@@ -475,7 +348,7 @@ export function SupportModal({ open = false, onClose }) {
               style={{ textAlignVertical: 'top' }}
             />
 
-            {/* Счётчик символов — справа под полем, «N / 2000» как на скрине */}
+            { }
             <Text
               maxFontSizeMultiplier={1.1}
               className="mt-1 text-right font-sans text-[12.5px] text-bear-dim"
@@ -483,11 +356,7 @@ export function SupportModal({ open = false, onClose }) {
               {message.length} / 2000
             </Text>
 
-            {/* Контакт для ответа — ОБЯЗАТЕЛЬНЫЙ (решение Кати 21.11:
-                «так сделаем»): при прямой отправке обращение приходит
-                в Telegram без «от пользователя», без контакта отвечать
-                некому. Один ввод — почта или @ник в Telegram; на
-                клавиатуре — e-mail-набор */}
+            { }
             <Text maxFontSizeMultiplier={1.15} className="mt-3 font-bold text-[15px] text-bear-text">
               Контакт для ответа:
             </Text>
@@ -505,9 +374,7 @@ export function SupportModal({ open = false, onClose }) {
               className="mt-2 h-[48px] rounded-2xl border border-bear-line bg-bear-overlay px-4 font-sans text-[16px] text-bear-text"
             />
 
-            {/* Вложения — кнопка со скрепкой открывает выбор файлов,
-                выбранные — чипы с именем и крестиком (отзыв Кати от
-                10.11: «добавить возможность прикрепить файлы») */}
+            { }
             <View className="mt-2 flex-row flex-wrap items-center gap-2">
               <Pressable
                 onPress={pickFiles}
@@ -549,10 +416,7 @@ export function SupportModal({ open = false, onClose }) {
               ))}
             </View>
 
-            {/* Отправить — крупная градиентная кнопка с самолётиком
-                (градиент — родитель, раскладку ведёт внутренний View).
-                Пока идёт отправка — индикатор и «Отправляем…», тапы
-                заблокированы (disabled), чтобы не насоздавать дублей */}
+            { }
             <Pressable
               onPress={send}
               disabled={sending}

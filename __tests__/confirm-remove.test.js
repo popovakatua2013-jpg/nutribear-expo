@@ -1,8 +1,4 @@
-// Подтверждение удаления записи дневника (урок из отзывов конкурента —
-// скриншоты Кати от 11.11, отзыв Иришки про правку/удаление): раньше
-// корзина удаляла запись мгновенно — случайный тап терял блюдо без
-// возврата. Тестируем хелпер confirm-remove.js: диалог показывается,
-// «Отмена» ничего не делает, «Удалить» убирает запись и показывает тост.
+
 
 jest.mock('react-native', () => ({
   Alert: { alert: jest.fn() },
@@ -13,7 +9,6 @@ import { Alert } from 'react-native'
 
 const ENTRY = { id: 'e1', emoji: '🥣', name: 'Овсянка', grams: 250, kcal: 255 }
 
-// Нажатие кнопки диалога по её подписи
 function pressButton(title) {
   const buttons = Alert.alert.mock.calls[0][2]
   const btn = buttons.find((b) => b.text === title)

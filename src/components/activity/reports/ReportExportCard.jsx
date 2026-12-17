@@ -1,15 +1,4 @@
-// Карточка «Экспорт отчёта в файл» на вкладке «Отчёты» (Premium-фича,
-// задача Кати 23.11: «усилить Premium — экспорт отчётов в файл»).
-// Правка Кати 24.11: «экспорт отчёта в файл всегда свернуть» — карточка
-// по умолчанию СВЁРНУТА в одну строку (длинное описание и платёжка не
-// распирают вкладку «Отчёты», отзыв: «вкладка отчеты схлопнулась»);
-// тап по строке раскрывает содержимое. Premium: кнопка готовит
-// HTML-файл периода (ккал, БЖУ, вода, шаги, вес, дисциплина — та же
-// математика, что у карточек вкладки) и открывает «Поделиться»: файл
-// можно сохранить в облако, отправить врачу или тренеру. Бесплатно:
-// объяснение + paywall (паттерн AiMenuModal — карточка с объяснением
-// и PremiumCard embedded). Период берётся из пилюль вкладки — отчёт
-// повторяет то, что видно на экране.
+
 
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -28,11 +17,7 @@ import { useToast } from '../../ui/Toast'
 const RANGE_LABEL = { '7d': 'неделя', '30d': '30 дней', '90d': '90 дней' }
 
 function LockedContent() {
-  // Хук внутри компонента (а не ссылка на чужую переменную): раньше здесь
-  // использовался themeColors из родительской функции — в отдельной
-  // функции его не существует, у не-Premium пользователя это был бы
-  // ReferenceError-краш того же класса, что и «Property 'colors' doesn't
-  // exist» (исправлен в 842f8f3)
+
   const themeColors = useThemeColors()
   return (
     <View className="gap-2" accessibilityLabel="Экспорт отчёта в файл — Premium">
@@ -63,8 +48,7 @@ export function ReportExportCard({ days, rows, today, rangeId = '7d' }) {
   const foodHistory = useFoodStore((s) => s.history)
   const themeColors = useThemeColors()
   const { toast } = useToast()
-  // Свёрнута по умолчанию (просьба Кати 24.11: «всегда свернуть») —
-  // вкладка «Отчёты» не растёт на высоту описания и платёжки
+
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -74,8 +58,7 @@ export function ReportExportCard({ days, rows, today, rangeId = '7d' }) {
     try {
       const html = buildReportHtml({
         days,
-        // rows уже содержат живое «сегодня» (секция подмешивает его
-        // через history(days, today)) — отдельный today не нужен
+
         rows,
         goals,
         weightMap: weightByDay(weights),
@@ -94,11 +77,9 @@ export function ReportExportCard({ days, rows, today, rangeId = '7d' }) {
   }
 
   return (
-    // Правка Кати 25.11, пятый круг («все вкладки должны быть оформлены
-    // одинаково»): карточка на NeonCard — кайма + градиент + свечение,
-    // как у остальных блоков «Отчётов»
+
     <NeonCard accessibilityLabel="Экспорт отчёта в файл">
-      {/* Шапка-строка: тап раскрывает/сворачивает содержимое */}
+      { }
       <Pressable
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
@@ -134,7 +115,7 @@ export function ReportExportCard({ days, rows, today, rangeId = '7d' }) {
         />
       </Pressable>
 
-      {/* Содержимое — только в раскрытом виде */}
+      { }
       {open && (
         <View className="border-t border-bear-accentBorder px-4 pb-4 pt-3">
           {!pro ? (

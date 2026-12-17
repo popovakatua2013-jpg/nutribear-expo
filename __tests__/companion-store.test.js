@@ -1,12 +1,8 @@
-// Тесты стора помощника NutriBear. Помощник определяет тон пинков
-// (bear/spicy), системный промпт ИИ-чата и аватар в UI. 5 медведей:
-// Кедр и Кира (free), Топаз и Бусинка (premium), Фит (pro, доступен
-// с триала). Выбор сохраняется в AsyncStorage между сессиями.
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
-// Картинки webp в Node-тестах возвращают строку-стаб (как asset-stub)
-// Путь должен совпадать с require в src/store/useCompanionStore.js
+
 jest.mock('../src/assets/companions/kedr.webp', () => 'kedr-img', { virtual: true })
 jest.mock('../src/assets/companions/kira.webp', () => 'kira-img', { virtual: true })
 jest.mock('../src/assets/companions/topaz.webp', () => 'topaz-img', { virtual: true })
@@ -68,24 +64,24 @@ describe('useCompanionStore: выбор помощника', () => {
 
   describe('isCompanionAvailable', () => {
     test('free помощники доступны всегда (без Pro, без триала)', () => {
-      expect(isCompanionAvailable(COMPANIONS[0], false, false)).toBe(true) // Кедр
-      expect(isCompanionAvailable(COMPANIONS[1], false, false)).toBe(true) // Кира
+      expect(isCompanionAvailable(COMPANIONS[0], false, false)).toBe(true)
+      expect(isCompanionAvailable(COMPANIONS[1], false, false)).toBe(true)
     })
 
     test('premium помощники недоступны без Pro/триала', () => {
-      expect(isCompanionAvailable(COMPANIONS[2], false, false)).toBe(false) // Топаз
-      expect(isCompanionAvailable(COMPANIONS[3], false, false)).toBe(false) // Бусинка
+      expect(isCompanionAvailable(COMPANIONS[2], false, false)).toBe(false)
+      expect(isCompanionAvailable(COMPANIONS[3], false, false)).toBe(false)
     })
 
     test('premium помощники доступны с Pro (без триала)', () => {
-      expect(isCompanionAvailable(COMPANIONS[2], true, false)).toBe(true) // Топаз
-      expect(isCompanionAvailable(COMPANIONS[3], true, false)).toBe(true) // Бусинка
+      expect(isCompanionAvailable(COMPANIONS[2], true, false)).toBe(true)
+      expect(isCompanionAvailable(COMPANIONS[3], true, false)).toBe(true)
     })
 
     test('pro помощник (Фит) доступен только с Pro или в триале', () => {
-      expect(isCompanionAvailable(COMPANIONS[4], false, false)).toBe(false) // Фит без всего
-      expect(isCompanionAvailable(COMPANIONS[4], true, false)).toBe(true) // Фит с Pro
-      expect(isCompanionAvailable(COMPANIONS[4], false, true)).toBe(true) // Фит в триале
+      expect(isCompanionAvailable(COMPANIONS[4], false, false)).toBe(false)
+      expect(isCompanionAvailable(COMPANIONS[4], true, false)).toBe(true)
+      expect(isCompanionAvailable(COMPANIONS[4], false, true)).toBe(true)
     })
 
     test('null/мусорный companion → false', () => {
@@ -195,7 +191,7 @@ describe('useCompanionStore: выбор помощника', () => {
     test('все промпты содержат медицинский дисклеймер', () => {
       for (const c of COMPANIONS) {
         const p = companionSystemPrompt(c.id)
-        // Фит — «не назначай лечение», другие — то же самое или похожее
+
         expect(p).toMatch(/не назначай лечение|медицинск|врач/i)
       }
     })

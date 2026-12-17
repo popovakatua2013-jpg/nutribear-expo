@@ -1,6 +1,4 @@
-// Управление данными: начать новый день и стереть все данные (с подтверждением)
-// Режим embedded (редизайн «Ещё» в групповое меню): без своей карточки
-// и шапки — содержимое встраивается в строку меню «Сброс и удаление».
+
 
 import { Alert, Pressable, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -29,7 +27,6 @@ import { useToast } from '../ui/Toast'
 import { formatNum } from '@/lib/format'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function DataActions({ embedded = false, variant = null }) {
   const themeColors = useThemeColors()
   const { toast } = useToast()
@@ -51,11 +48,7 @@ export function DataActions({ embedded = false, variant = null }) {
   function wipeAll() {
     useFoodStore.setState({ goal: 'maintain', entries: { breakfast: [], lunch: [], dinner: [], snack: [] }, customMeals: [], history: [], dayKey: dayKeyOf() })
     useActivityStore.setState({ waterMl: 0, extraSteps: 0, lastWaterAt: 0, waterLog: [], pedometerSteps: 0, vessels: DEFAULT_VESSELS, dayKey: dayKeyOf() })
-    // GDPR: пол, возраст, активность и цель по весу — тоже персональные
-    // данные, стираем вместе с остальным профилем. Замеры тела (грудь/
-    // талия/живот/попа/бёдра + свои замеры и скрытые ключи) — тоже
-    // персональные данные: раньше они переживали полное стирание
-    // (отзыв Кати: «при стирании данных замеры остаются?») — исправлено
+
     useProfileStore.setState({
       name: '',
       sex: 'female',
@@ -76,23 +69,20 @@ export function DataActions({ embedded = false, variant = null }) {
     useExerciseStore.setState({ logs: {} })
     useFastingStore.setState({ windowStart: 10, windowHours: 8, fastHours: null, startedAt: null, laps: [] })
     useRecipesStore.setState({ items: [] })
-    // Свои продукты, комбо и фото прогресса — тоже персональные данные
+
     useUserFoodsStore.setState({ items: [] })
     useCombosStore.setState({ items: [] })
     useProgressPhotosStore.getState().clearPhotos()
-    wipePhotoDir() // файлы снимков в папке приложения
-    // История отчётов (шаги/ккал/вода/тренировки по дням) тоже под GDPR
+    wipePhotoDir()
+
     useHistoryStore.setState({ days: {} })
-    // Планировщик: план питания и список покупок — персональные данные
+
     useMealPlanStore.setState({ plans: {} })
     useShoppingStore.setState({ items: [] })
-    // Особые дни (метки и прибавки) и трекер цикла — тоже персональные
+
     useDayTypesStore.getState().resetAll()
     useCycleStore.setState({ enabled: false, lastStart: null, length: 28, bleed: 5, history: [] })
-    // Журнал старого модуля тренировок стирается из хранилища напрямую
-    // (ключи @app/workouts/*) — живого кода, читающего их, больше нет.
-    // «Организм» и копилка монеток удалены из приложения — туда же их
-    // старые ключи, оставшиеся от прежних версий
+
     AsyncStorage.multiRemove([
       'nutribear-shop-v1',
       'nutribear-organism-game-v1',
@@ -103,9 +93,9 @@ export function DataActions({ embedded = false, variant = null }) {
       'nutribear-daytypes-v1',
       'nutribear-cycle-v1',
     ])
-    // Мелкие настройки интерфейса — к стартовым значениям
+
     useUiPrefsStore.setState({ expanded: {}, haptics: true, weighNudgeDays: 7 })
-    // GDPR-удаление: онбординг начнётся заново (корневой макет переключится сам)
+
     useOnboardingStore.getState().reset()
     toast({
       title: '🗑 Данные стёрты',
@@ -124,10 +114,6 @@ export function DataActions({ embedded = false, variant = null }) {
     )
   }
 
-  // Вариант «только новый день» — для строки «Начать новый день»:
-  // заголовок уже на строке меню, внутри — только компактная строка
-  // действия с описанием (отзыв Кати 19.11: дубль заголовка и крупные
-  // строки выглядели плохо)
   if (variant === 'newday') {
     return (
       <View accessibilityLabel="Начать новый день" className="mt-1">
@@ -149,9 +135,6 @@ export function DataActions({ embedded = false, variant = null }) {
     )
   }
 
-  // Вариант «только стирание» — красная строка внизу блока «Документы»
-  // в размере соседних строк списка (отзыв Кати 19.11: была «очень
-  // крупно»); подробности — в диалоге подтверждения
   if (variant === 'wipe') {
     return (
       <View accessibilityLabel="Стереть все данные">
@@ -203,7 +186,6 @@ export function DataActions({ embedded = false, variant = null }) {
     </View>
   )
 
-  // Встроено в строку меню — только содержимое
   if (embedded) {
     return <View accessibilityLabel="Сброс и удаление">{content}</View>
   }

@@ -1,13 +1,4 @@
-// Экран «Покупки» (открывается с карточки «Список покупок» на «Плане»,
-// отдельной вкладки в нижней панели больше нет): список
-// продуктов для магазина, сгруппированный по категориям-«отделам»
-// (овощи, молочное, хлеб…). Новые строки получают категорию по названию
-// автоматически или из выбранного чипа. У каждой строки — количество
-// (− шт +), тап по строке — «в корзине» (уходит вниз отдела,
-// зачёркивается), корзина удаления. Кнопка «Из плана» собирает продукты
-// из меню текущей недели (дубликаты объединяются). Сверху — прогресс
-// «Куплено X из Y» с полоской. Стиль — дизайн-система вкладки
-// «Тренировок» (theme.js).
+
 
 import { useState } from 'react'
 import { Alert, Keyboard, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -18,9 +9,7 @@ import {
 import { useMealPlanStore, weekKeyOf } from '@/store/useMealPlanStore'
 import { planToShopping } from '@/lib/plan-shopping'
 import { useToast } from '../ui/Toast'
-// Палитра — planPalette (цвета приложения): вкладка «План» одного
-// цвета с остальным приложением, включая кнопки (просьба Кати 09.11).
-// Ключи те же, что у design-системы «Тренировок», значения — bear.*
+
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 import { usePlanPalette } from './planPalette'
 
@@ -32,7 +21,7 @@ export function ShoppingListScreen() {
   const planWeek = useMealPlanStore((s) => s.plans[weekKeyOf(new Date())])
   const store = useShoppingStore
   const [draft, setDraft] = useState('')
-  const [pickedCat, setPickedCat] = useState(null) // null — авто по названию
+  const [pickedCat, setPickedCat] = useState(null)
 
   const groups = groupByCategory(items)
   const total = items.length
@@ -79,10 +68,7 @@ export function ShoppingListScreen() {
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Шапка: заголовок слева, крупная картинка «пакет с продуктами»
-          справа — в свободном пространстве шапки, заметно больше
-          прежней (просьба Кати 26.11: «картинку пакет с продуктами
-          выровнять по правому свободному пространству и сделать больше») */}
+      { }
       <View style={styles.headerRow}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.title}>Покупки</Text>
@@ -93,7 +79,7 @@ export function ShoppingListScreen() {
         </View>
       </View>
 
-      {/* Прогресс: куплено X из Y */}
+      { }
       <View style={styles.progressCard}>
         <View style={styles.progressHead}>
           <Text style={styles.progressLabel}>Куплено</Text>
@@ -104,7 +90,7 @@ export function ShoppingListScreen() {
         </View>
       </View>
 
-      {/* Категории: чип-фильтр для новой строки */}
+      { }
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -134,7 +120,7 @@ export function ShoppingListScreen() {
         })}
       </ScrollView>
 
-      {/* Строка добавления */}
+      { }
       <View style={styles.addRow}>
         <TextInput
           style={styles.input}
@@ -151,13 +137,13 @@ export function ShoppingListScreen() {
         </Pressable>
       </View>
 
-      {/* Из плана: продукты из меню текущей недели */}
+      { }
       <Pressable onPress={fromPlan} style={styles.planBtn} accessibilityLabel="Добавить из плана меню">
         <ListPlus size={14} color={colors.cyan} />
         <Text style={[styles.planBtnText, { color: colors.cyan }]}>Из плана на этой неделе</Text>
       </Pressable>
 
-      {/* Список по отделам */}
+      { }
       {total === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={styles.emptyEmoji}>🛒</Text>
@@ -170,7 +156,7 @@ export function ShoppingListScreen() {
         <>
           {groups.map((g) => (
             <View key={g.id}>
-              {/* Отдел */}
+              { }
               <View style={styles.sectionHead}>
                 <Text style={styles.sectionLabel}>{g.label}</Text>
                 <Text style={styles.sectionCount}>
@@ -192,7 +178,7 @@ export function ShoppingListScreen() {
                   <Text style={[styles.rowName, it.done && styles.rowNameDone]} numberOfLines={1}>
                     {it.name}
                   </Text>
-                  {/* Количество: − шт + */}
+                  { }
                   <View style={styles.qtyBox}>
                     <Pressable
                       onPress={() => store.getState().setQty(it.id, (it.qty || 1) - 1)}
@@ -238,16 +224,10 @@ export function ShoppingListScreen() {
   )
 }
 
-// Стили зависят от темы (colors) — собираем функцией и пересобираем
-// при смене темы. Раньше это был модульный объект со ссылкой на
-// статичный импорт палитры; после перевода палитры на хук модуль не
-// имел доступа к colors и падал «Property 'colors' doesn't exist»
-// (экран «Покупки» не открывался)
 const makeStyles = (colors) => ({
   title: { ...type.display, fontSize: 26, color: colors.text, letterSpacing: -0.3 },
   subtitle: { ...type.body, color: colors.text2, marginTop: 4 },
-  // Шапка «Покупок»: слева заголовок и подзаголовок, справа — крупный
-  // пакет с продуктами (иконка ShoppingBasket в плитке темы)
+
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',

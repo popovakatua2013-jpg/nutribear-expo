@@ -1,11 +1,4 @@
-// Окно «Разбор недели от напарника» — Premium-функция этапа 2
-// монетизации. Открывается строкой в карточке «Прогресс» (PlanScreen).
-// Free — честный paywall с PremiumCard (активация по коду — окно само
-// переключается на разбор). Premium — разбор считается по
-// журналу дневника за ТЕКУЩУЮ неделю (week-review.js): ИИ-ответ выбранного
-// медведя либо, без сети, офлайн-разбор по правилам — с честной подписью.
-// Готовый разбор хранится в useWeekReviewStore — повторное открытие
-// бесплатное, «Обновить» пересчитывает.
+
 
 import { useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
@@ -34,11 +27,7 @@ import { spacing, radius, F, type } from '@/features/workouts/theme'
 export function WeekReviewModal({ open, onClose }) {
   const { P } = usePlanPalette()
   const styles = makeStyles(P)
-  // Пиксельный лимит высоты шторки: процентные maxHeight внутри Modal
-  // на Android местами игнорируются — шторка растягивалась по
-  // контенту, overflow hidden резал низ, а ScrollView считал, что
-  // листать нечего (скрин Кати 06.12: «не видно кнопки и не листает,
-  // чтобы прочесть до конца»). Пиксели работают одинаково везде
+
   const { height: winH } = useWindowDimensions()
   const { toast } = useToast()
   const pro = useProStore((s) => s.pro)
@@ -53,24 +42,16 @@ export function WeekReviewModal({ open, onClose }) {
   const [busy, setBusy] = useState(false)
   const reviewOnce = useRef(tapGuard()).current
 
-  // Текущая неделя (Пн–Вс) и её разбор, если уже считали
   const weekNow = useMemo(() => weekKeyOf(new Date()), [])
   const dayKeys = useMemo(() => weekDayKeys(new Date()), [])
   const review = useWeekReviewStore((s) => s.reviews[weekNow])
 
-  // Статистика недели из журнала дневника — считается при открытии.
-  // Рядом — возраст дневника: «N из 7 дней» — про ЭТУ неделю, а не про
-  // весь дневник (скрин Кати 08.12: на второй день недели она прочитала
-  // «Записи еды есть за 2 из 7 дней» как «веду дневник всего 2 дня»)
   const stats = useMemo(() => weekFoodStats(history, dayKeys), [history, dayKeys])
   const diaryAge = useMemo(
     () => diaryAgeDays(useHistoryStore.getState().days),
     []
   )
 
-  // Нормы для разбора: свои из целей (0 = авто) или авто — те же доли,
-  // что в плане онбординга и сводке дня (macroNormsFor); вес — для
-  // потолка белка 2,2 г/кг в авто-нормах
   const norms = useMemo(() => {
     const auto = macroNormsFor(kcalGoal, goalId, weightKg)
     const n = macroNorms || {}
@@ -124,13 +105,7 @@ export function WeekReviewModal({ open, onClose }) {
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={[styles.sheet, { maxHeight: Math.round(winH * 0.86) }]} onPress={() => {}}>
-          {/* Шапка закреплена, кнопка действия закреплена ВНИЗУ шторки
-              (вне скролла — видна всегда, скрин Кати 06.12: «не видно
-              кнопки»), между ними — скролл с содержимым. Прежний фикс
-              02.12 (flexShrink у шторки и скролла) снова не сработал на
-              её Android: кнопка уходила за низ окна и прочесть до конца
-              было нечем. Плюс шторка больше не полагается на процентный
-              maxHeight и скролл включён nestedScrollEnabled (Android) */}
+          { }
           <View style={styles.sheetHead}>
             <View style={styles.iconTile}>
               <Sparkles size={16} color={P.accentText} />
@@ -181,8 +156,7 @@ export function WeekReviewModal({ open, onClose }) {
             )}
           </ScrollView>
 
-          {/* Кнопка действия — закреплена под скроллом: длинный разбор
-              больше не прячет её за низом окна (скрин Кати 06.12) */}
+          { }
           {pro && (
             <Pressable
               onPress={run}
@@ -222,12 +196,7 @@ const makeStyles = (P) => ({
     borderRadius: radius.screen,
     padding: spacing.xl,
     width: '88%',
-    // Пиксельный maxHeight подмешивается снаружи (useWindowDimensions):
-    // процентные высоты внутри Modal на Android нестабильны — шторка
-    // растягивалась по контенту и резала низ (отзыв Кати 06.12:
-    // «не видно кнопки и не листает, чтобы прочесть до конца»)
-    // flexShrink + overflow hidden: при длинном контенте шторка сжимается
-    // до maxHeight и внутренний ScrollView листается
+
     flexShrink: 1,
     overflow: 'hidden',
     gap: spacing.m,
@@ -246,11 +215,8 @@ const makeStyles = (P) => ({
   subtitle: { fontSize: 11.5, fontWeight: '400', fontFamily: F[400], color: P.text3, marginTop: 1 },
   xBtn: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
 
-  // Paywall для free
   paywallText: { ...type.caption, color: P.text2, lineHeight: 18 },
 
-  // Разбор (Premium): скролл сжимается до рамок шторки — высота
-  // контента не ограничена вручную, листается всегда
   body: { flexShrink: 1 },
   reviewCard: {
     backgroundColor: P.card,

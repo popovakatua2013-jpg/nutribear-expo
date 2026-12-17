@@ -1,10 +1,4 @@
-// Карточка «Итоги дня» для шеринга — ответ на отзыв «каждый день шлю
-// тренеру скрины»: одна кнопка вместо серии скриншотов. Слепок дня:
-// калории с нормой, БЖУ и клетчатка, шаги, вода, сожжено и стрик.
-// По стилю повторяет WeeklyShareCard (арт-файл, не трогаем): кнопка
-// «Поделиться» снимает карточку в PNG (react-native-view-shot) и
-// открывает системное меню (WhatsApp, Telegram, «Сохранить в файл»…).
-// Данные читает сама из сторов — живое «сегодня», props не нужны.
+
 
 import { useRef, useState } from 'react'
 import { Image, Modal, Pressable, Text, View } from 'react-native'
@@ -23,7 +17,6 @@ import { useHistoryStore, dayKeyOf } from '@/store/useHistoryStore'
 import { streakOf } from '@/lib/streak'
 import { withAlpha } from '@/lib/themes'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 const BEAR = require('../../../../assets/images/bear.webp')
 const MAX = 1.25
@@ -86,7 +79,7 @@ export function DayShareCard({ open, onClose }) {
         })
       }
     } catch {
-      // шаринг недоступен или отменён — молча
+
     } finally {
       setBusy(false)
     }
@@ -95,7 +88,7 @@ export function DayShareCard({ open, onClose }) {
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View className="flex-1 items-center justify-center bg-black/70 px-8">
-        {/* Карточка для снятия в PNG */}
+        { }
         <View
           ref={cardRef}
           collapsable={false}
@@ -104,7 +97,7 @@ export function DayShareCard({ open, onClose }) {
           style={{ backgroundColor: themeColors.card }}
         >
           <LinearGradient colors={[withAlpha(themeColors.accentBright, 0.18), withAlpha(themeColors.accent, 0.06), 'rgba(0,0,0,0)']} style={{ padding: 20 }}>
-            {/* Шапка: мишка + бренд */}
+            { }
             <View className="flex-row items-center gap-2.5">
               <View className="h-9 w-9 overflow-hidden rounded-full border border-bear-line bg-white/5">
                 <Image source={BEAR} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
@@ -120,12 +113,12 @@ export function DayShareCard({ open, onClose }) {
               </View>
             </View>
 
-            {/* Заголовок */}
+            { }
             <Text maxFontSizeMultiplier={MAX} className="mt-4 font-extrabold text-[25px] leading-tight tracking-tight text-white">
               Итоги дня 🐻
             </Text>
 
-            {/* Сетка показателей 2×2 */}
+            { }
             <View className="mt-3.5 flex-row gap-2.5">
               <Stat Icon={Utensils} color={themeColors.mKcal} value={`${formatNum(consumed)} / ${formatNum(goals.kcal)}`} label="ккал съедено из нормы" />
               <Stat Icon={Footprints} color={themeColors.mSteps} value={formatNum(steps)} label="шагов" />
@@ -135,7 +128,7 @@ export function DayShareCard({ open, onClose }) {
               <Stat Icon={Sparkles} color={themeColors.mBurned} value={formatNum(burned)} label="ккал сожжено" />
             </View>
 
-            {/* БЖУ и клетчатка дня */}
+            { }
             <View className="mt-2.5 rounded-2xl bg-white/5 px-3 py-2.5">
               <Text maxFontSizeMultiplier={MAX} className="font-sans text-[12px] text-white/50">
                 Пищевая ценность
@@ -156,7 +149,7 @@ export function DayShareCard({ open, onClose }) {
               </View>
             </View>
 
-            {/* Стрик */}
+            { }
             {streak > 0 ? (
               <View className="mt-2.5 flex-row items-center gap-1.5 self-start rounded-full bg-bear-accentFaint2 px-3 py-1.5">
                 <Flame size={15} color={themeColors.warn} />
@@ -166,14 +159,14 @@ export function DayShareCard({ open, onClose }) {
               </View>
             ) : null}
 
-            {/* Подвал карточки */}
+            { }
             <Text className="mt-4 font-sans text-[11.5px] text-white/40">
               Данные хранятся только на устройстве · NutriBear
             </Text>
           </LinearGradient>
         </View>
 
-        {/* Кнопки под карточкой (в PNG не попадают) */}
+        { }
         <Pressable
           onPress={share}
           accessibilityRole="button"

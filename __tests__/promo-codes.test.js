@@ -1,9 +1,4 @@
-// Коды активации Premium (решение Кати 19.11: поле ввода кода вместо
-// демо-кнопки). Проверяем SHA-256 векторами (реализация чистым JS),
-// нормализацию, работу валидатора против хэшей из репозитория, целостность
-// партии кодов для продажи и ссылку на страницу оплаты.
-// Плюс страховка исходника PremiumCard: активация без денег из карточки
-// убрана, месяц/год открывают страницу оплаты, код активирует promo-план.
+
 
 const fs = require('fs')
 const path = require('path')
@@ -26,21 +21,20 @@ describe('sha256Hex: корректная реализация (векторы)'
   })
 
   test('длинная строка через границу блока 64 байта', () => {
-    // Длина 100 байт — два блока после паддинга
+
     expect(sha256Hex('a'.repeat(100))).toHaveLength(64)
     expect(sha256Hex('a'.repeat(100))).toBe(sha256Hex('a'.repeat(100)))
     expect(sha256Hex('a'.repeat(100))).not.toBe(sha256Hex('a'.repeat(99)))
   })
 
   test('кириллица не ломает UTF-8', () => {
-    // python: hashlib.sha256('медведь'.encode()).hexdigest()
+
     expect(sha256Hex('медведь')).toBe('4e8901e1591cc7a64bff379e53af467ee51f0c07a4ff7ceaa9b9936623ea42ac')
   })
 })
 
 describe('normalizePromoCode', () => {
-  // Аудит 12.12: реальные коды в тестах не пишем (публичный репозиторий) —
-  // только обезличенные примеры формата
+
   test('регистр, пробелы и дефисы срезаются', () => {
     expect(normalizePromoCode('  nb-abcde-fghjk ')).toBe('NBABCDEFGHJK')
     expect(normalizePromoCode('Nb Abcde Fghjk')).toBe('NBABCDEFGHJK')
@@ -63,9 +57,7 @@ describe('normalizePromoCode', () => {
 })
 
 describe('isValidPromoCode и matchPromoCodePlan', () => {
-  // Аудит 12.12: реальные коды в тестах не пишем. Работоспособность
-  // старых промо первых пользователей гарантируется целостностью
-  // годового списка хэшей (см. блок «партия кодов» ниже)
+
   test('чужие/выдуманные коды не проходят', () => {
     expect(isValidPromoCode('NB-AAAAA-BBBBB')).toBe(false)
     expect(isValidPromoCode('PREMIUM')).toBe(false)
@@ -81,7 +73,7 @@ describe('isValidPromoCode и matchPromoCodePlan', () => {
   })
 
   test('SHA-256 сходится с независимым хэшем (python hashlib)', () => {
-    // Векторы посчитаны вне JS-реализации — взаимная проверка
+
     expect(sha256Hex('NB-DEMO1-DEMO1')).toBe('b2bdec83e4d23a0d291be7cc7756ee025148c70ed1df61a7e360dbcde6b8287d')
     expect(sha256Hex('Медведь2026')).toBe('ae239f9b9ce1852e989efbe8543f4852edb8a364dbea20cc4d00f3016bc7aa55')
     expect(sha256Hex('nutribear-test-vector')).toBe('aabde1f7b1b50bbc004a034cacc62ecb290c4ec301063e02ace3c8e98178cdf1')
@@ -89,9 +81,7 @@ describe('isValidPromoCode и matchPromoCodePlan', () => {
 })
 
 describe('партии кодов (NB-XXXXX-XXXXX)', () => {
-  // Сами коды в репозитории не хранятся (только хэши, список у Кати) —
-  // поэтому здесь проверяется только целостность набора хэшей.
-  // Аудит 12.12: списков теперь два — годовые и месячные
+
   const src = fs.readFileSync(path.join(__dirname, '../src/lib/promo-codes.js'), 'utf8')
   const grab = (name) => {
     const m = src.match(new RegExp('const ' + name + ' = \\[([\\s\\S]*?)\\n\\]'))
@@ -147,9 +137,7 @@ describe('страховка исходника PremiumCard', () => {
   })
 
   test('месяц/год — выбор тарифа, оформление через страницу оплаты, триал сразу', () => {
-    // Правка Кати 26.11 («при оформлении премиума не дает переключать
-    // тариф»): тап по плану выбирает его, «Оформить» открывает страницу
-    // оплаты с выбранным тарифом (#plan=month|year)
+
     expect(src).toContain('Linking.openURL(`${PAY_PAGE_URL}#plan=${selPlan}`)')
     expect(src).toContain("setSelPlan(id)")
     expect(src).toContain("activate('trial')")

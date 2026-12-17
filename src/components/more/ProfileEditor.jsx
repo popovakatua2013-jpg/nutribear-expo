@@ -1,9 +1,4 @@
-// Карточка «Профиль» — компактный герой-блок вкладки «Ещё».
-// Отзыв Кати от 11.11: блок сделать компактнее («уже»), убрать
-// «выпадающее окно» (раскрытие формы внутри карточки). Теперь тап
-// по блоку сразу открывает отдельное окно редактирования — как
-// «Записать вес» на «Теле»: поля «Имя / Рост / Вес» и закреплённая
-// внизу кнопка «Сохранить профиль». Сохранение сворачивает окно сразу.
+
 
 import { useState } from 'react'
 import {
@@ -27,7 +22,6 @@ import { useSheetPad } from '@/lib/useSheetPad'
 import { fmtDecimal } from '@/lib/data/bmi'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const FIELD =
   'mt-1.5 rounded-2xl border border-bear-line bg-bear-overlay px-4 py-3 font-semibold text-[19px] text-white'
 
@@ -39,17 +33,12 @@ export function ProfileEditor() {
 
   const [open, setOpen] = useState(false)
 
-  // Буква имени в аватаре, пока имени нет — человечек
   const initial = (name || '').trim().charAt(0).toUpperCase()
 
   return (
-    // Правка Кати 25.11, пятый круг («вкладка ещё — вообще не оформлена!
-    // Ни рамок ни свечения ни градиента»): герой-карточка профиля на
-    // NeonCard — кайма, градиент и свечение, как у всех блоков приложения
+
     <NeonCard accessibilityLabel="Профиль">
-      {/* Компактная шапка: аватар + имя + рост • вес + карандаш.
-          Никакого раскрытия внутри блока — тап сразу открывает
-          отдельное окно редактирования (отзыв Кати от 11.11) */}
+      { }
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
@@ -69,7 +58,7 @@ export function ProfileEditor() {
         </View>
 
         <View className="min-w-0 flex-1">
-          {/* Имя — в заголовок блока; без имени — «Профиль» */}
+          { }
           <Text
             numberOfLines={1}
             maxFontSizeMultiplier={1.2}
@@ -85,7 +74,7 @@ export function ProfileEditor() {
           </Text>
         </View>
 
-        {/* Карандаш «изменить» — как у тренировок на «Главной» */}
+        { }
         <Pencil size={20} color={themeColors.link} />
       </Pressable>
 
@@ -94,15 +83,9 @@ export function ProfileEditor() {
   )
 }
 
-// Окно редактирования: тот же шаблон, что «Записать вес» (дно экрана,
-// затемнение, клавиатура не перекрывает поля на iOS, ключ сбрасывает
-// форму при каждом открытии; на Android отступ под клавиатуру считает
-// useKeyboardGuard — окно Modal не ужмётся само). Сохранение сворачивает
-// окно сразу (отзыв Кати: «нажать сохранить профиль — должно сразу
-// сворачивать»).
 function ProfileModal({ open, onClose }) {
   const kb = useKeyboardGuard()
-  // Отступ от полосы навигации (закрыта клавиатура) или от клавиатуры
+
   const sheetPad = useSheetPad(kb.padBottom)
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
@@ -135,7 +118,7 @@ function ProfileBody({ onClose }) {
   const patch = (p) => setForm((f) => ({ ...f, ...p }))
 
   function save() {
-    // Русская запятая тоже десятичный разделитель: «72,5» → 72.5
+
     const parseNum = (v) => Number(String(v).trim().replace(',', '.'))
     const hRaw = parseNum(form.heightCm)
     const wRaw = parseNum(form.weightKg)
@@ -154,7 +137,7 @@ function ProfileBody({ onClose }) {
     const weightChanged = w !== weightKg
     setProfile({ name: form.name.trim().slice(0, 24), heightCm: h })
     if (weightChanged) addWeight(w)
-    // Окно сворачивается сразу после сохранения
+
     onClose()
     toast({
       title: '✅ Профиль сохранён',
@@ -177,7 +160,7 @@ function ProfileBody({ onClose }) {
         <ModalClose onPress={onClose} label="Закрыть профиль" />
       </View>
 
-      {/* Поля прокручиваются, кнопка закреплена внизу окна */}
+      { }
       <ScrollView
         showsVerticalScrollIndicator={false}
         style={{ flexShrink: 1 }}
@@ -219,8 +202,7 @@ function ProfileBody({ onClose }) {
         </View>
       </ScrollView>
 
-      {/* Сохранить — закреплено внизу: видна всегда, даже когда
-          клавиатура открыта */}
+      { }
       <Pressable onPress={save} className="mt-3 overflow-hidden rounded-2xl">
         <LinearGradient start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} colors={[themeColors.accentBright, themeColors.accent, themeColors.accentBright]}>
           <Text className="py-3.5 text-center font-bold text-[19px] text-white">

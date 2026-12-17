@@ -1,12 +1,4 @@
-// Окно «Меню от ИИ» — Premium-функция этапа 2 монетизации. Открывается
-// со значка ✨ в ряду действий карточки «Меню на неделю» (MealPlanScreen).
-// Free: честный paywall — состав выгод + планы из PremiumCard (активация
-// по коду, после неё окно само превращается в форму
-// генерации). Premium: норма калорий подставляется из целей (можно
-// поправить), поле пожеланий («без свинины», «быстрые завтраки»),
-// генерация — 7 дней за один запрос; если в неделе уже есть блюда —
-// подтверждение с заменой. Сеть недоступна → menu-ai сам собирает меню
-// из встроенной базы (source: 'offline') — тост с честной подписью.
+
 
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, Text, TextInput, View } from 'react-native'
@@ -26,15 +18,13 @@ import { generateWeekMenu } from '@/lib/menu-ai'
 import { usePlanPalette } from './planPalette'
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 
-// Норма калорий для ИИ-меню: здравые границы — за ними просим поправить
 const MIN_KCAL = 1000
 const MAX_KCAL = 5000
 
 export function AiMenuModal({ open, weekKey, weekDishes = 0, onClose }) {
   const { P } = usePlanPalette()
   const styles = makeStyles(P)
-  // Поле «норма калорий» и пожелания: на Android окно Modal само не ужмётся
-  // под клавиатуру — отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+
   const kb = useKeyboardGuard()
   const { toast } = useToast()
   const pro = useProStore((s) => s.pro)
@@ -43,12 +33,9 @@ export function AiMenuModal({ open, weekKey, weekDishes = 0, onClose }) {
   const [kcal, setKcal] = useState('')
   const [prefs, setPrefs] = useState('')
   const [busy, setBusy] = useState(false)
-  // Защита от двойного тапа: двойной запуск генерации два раза
-  // перезаписал бы неделю и списал бы деньги за два запроса
+
   const generateOnce = useRef(tapGuard()).current
 
-  // Открытие: подставляем норму из целей; активация Premium внутри окна
-  // меняет pro → рендер переключается на форму автоматически
   useEffect(() => {
     if (open) {
       setKcal(kcalGoal > 0 ? String(kcalGoal) : '')
@@ -203,10 +190,8 @@ const makeStyles = (P) => ({
   title: { ...type.title, color: P.text, flex: 1 },
   xBtn: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
 
-  // Paywall для free
   paywallText: { ...type.caption, color: P.text2, lineHeight: 18 },
 
-  // Форма генерации (Premium)
   hint: { ...type.caption, color: P.text3 },
   kcalInput: {
     backgroundColor: P.card,

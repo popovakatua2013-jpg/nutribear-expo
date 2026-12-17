@@ -1,6 +1,4 @@
-// Живой статус сети: true, когда интернет доступен.
-// isInternetReachable бывает null на части устройств — считаем
-// «онлайн» пока соединение есть и сеть явно НЕ помечена недоступной.
+
 
 import { useEffect, useState } from 'react'
 import NetInfo from '@react-native-community/netinfo'

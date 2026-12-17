@@ -1,15 +1,4 @@
-// Окно «История замеров» — журнал ВСЕХ записей по дням.
-// Вопрос Кати (скрин 07.11): «Ввожу начальные данные — повторно данные,
-// где хранится история?» Журнал всегда лежал в хранилище телефона
-// (measurements[key] = [{ id, date, cm }], новые сверху): по нему
-// считаются «Сейчас», «Изменение» (к предыдущей записи) и линия
-// «Динамики», он попадает в резервную копию. Но ПОСМОТРЕТЬ список
-// записей было негде — тап по строке открывает окно ввода. Теперь
-// в футере таблицы кнопка «История»: записи сгруппированы по дням,
-// у каждой — время и корзина (опечатку можно удалить: «Сейчас»,
-// «Изменение» и «Динамика» пересчитаются автоматически). Записи
-// скрытых замеров (снятые галочки) тоже живые данные — видны здесь
-// с пометкой «скрыт».
+
 
 import { useMemo } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -21,17 +10,14 @@ import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
-// «7 ноября 2026» — заголовок дня в журнале
 const dayTitle = (d) =>
   new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(d)
 
-// «18:41» — время записи
 const dayTime = (d) =>
   new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(d)
 
 export function MeasurementHistoryModal({ open, onClose, items = [] }) {
-  // Отступ от полосы навигации — нижние кнопки окна всегда доступны
+
   const sheetPad = useSheetPad()
   const themeColors = useThemeColors()
   const { toast } = useToast()
@@ -39,10 +25,6 @@ export function MeasurementHistoryModal({ open, onClose, items = [] }) {
   const hiddenKeys = useProfileStore((s) => s.hiddenMeasurements)
   const removeMeasurement = useProfileStore((s) => s.removeMeasurement)
 
-  // Журнал: все записи всех замеров → группы по дням, свежие сверху.
-  // День группируем по МЕСТНОЙ дате (getFullYear/getMonth/getDate):
-  // toISOString даёт UTC и при +3 часовом сдвиге унёс бы запись
-  // 23:30 в следующие сутки
   const groups = useMemo(() => {
     const rows = []
     items.forEach((m) => {

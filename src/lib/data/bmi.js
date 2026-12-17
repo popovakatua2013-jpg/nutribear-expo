@@ -1,13 +1,9 @@
-// Расчёт ИМТ (индекса массы тела) — категории по макету раздела «Тело».
-// ИМТ = вес (кг) / рост² (м)
+
 
 import { ACTIVITY_LEVELS } from './onboarding-options'
-// shortWeekday — один на проект («Пн»…«Вс»): раньше в bmi.js была
-// своя приватная копия, байтово равная экспорту из activity.js
+
 import { shortWeekday } from './activity'
 
-// Пять категорий: диапазон, название, цвет ромбика и цвет кольца.
-// Диапазоны — с точками, как на фото-макете (18.5 – 24.9)
 export const BMI_CATEGORIES = [
   { id: 'low', min: 0, max: 18.5, range: '< 18.5', label: 'Недостаток веса', color: '#facc15' },
   { id: 'norm', min: 18.5, max: 25, range: '18.5 – 24.9', label: 'Норма', color: '#4ade80' },
@@ -16,31 +12,25 @@ export const BMI_CATEGORIES = [
   { id: 'obese2', min: 35, max: Infinity, range: '35+', label: 'Ожирение II–III ст.', color: '#ef4444' },
 ]
 
-// ИМТ по весу (кг) и росту (см), одна десятичная
 export function calcBmi(weightKg, heightCm) {
   if (!weightKg || !heightCm) return 0
   const h = heightCm / 100
   return Math.round((weightKg / (h * h)) * 10) / 10
 }
 
-// Категория по значению ИМТ
 export function bmiCategory(bmi) {
   return BMI_CATEGORIES.find((c) => bmi >= c.min && bmi < c.max) || BMI_CATEGORIES[0]
 }
 
-// Здоровый диапазон веса для роста (кг) — ИМТ 18,5…24,9
 export function healthyRange(heightCm) {
   const h = (heightCm / 100) ** 2
   return { min: Math.round(18.5 * h), max: Math.round(24.9 * h) }
 }
 
-// Заполнение кольца датчика: шкала 0–40 — иначе при ИМТ ≥ 25 кольцо
-// застывает на 100 % и «26» не отличить от «45»
 export function gaugeFill(bmi) {
   return Math.min(100, Math.max(8, Math.round((bmi / 40) * 100)))
 }
 
-// Рекомендации: текст на карточке и советы внутри (по клику на «>»)
 export const RECOMMENDATIONS = {
   low: {
     main: 'Твой вес ниже нормы. Добавь калорий: орехи, творог, бананы — и больше белка в рационе.',
@@ -84,10 +74,6 @@ export const RECOMMENDATIONS = {
   },
 }
 
-// ─── Калькулятор ИМТ: формулы по полным данным пользователя ───────────
-
-// Уровни активности для суточной нормы (TDEE). Коэффициенты и id
-// совпадают с ACTIVITY_LEVELS онбординга, подписи — короткие для чипов.
 const ACTIVITY_SHORT = {
   sedentary: 'Минимальная',
   light: 'Лёгкая',
@@ -101,37 +87,21 @@ export const TDEE_LEVELS = ACTIVITY_LEVELS.map((l) => ({
   label: ACTIVITY_SHORT[l.id] || l.label,
 }))
 
-// Коэффициент активности по id (по умолчанию — лёгкая, как в онбординге).
-// workouts — ответ анкеты «сколько тренировок в неделю» (‘4+’): частые
-// тренировки поднимают «сидячую»/«лёгкую» активность до средней (1,55) —
-// ТО ЖЕ правило, что в плане онбординга (calcTdee): раньше пересчёт
-// нормы в «Записать вес» не знал про тренировки и предлагал число,
-// не совпадающее с планом (норма «сама менялась» после регистрации)
 export function tdeeMult(id, workouts) {
   const base = TDEE_LEVELS.find((l) => l.id === id)?.mult || 1.375
   if (workouts === '4+' && (id === 'sedentary' || id === 'light')) return 1.55
   return base
 }
 
-// Базовый обмен (формула Миффлина — Сан Жеора), ккал/день.
-// Женщины: 10·вес + 6,25·рост − 5·возраст − 161
-// Мужчины: 10·вес + 6,25·рост − 5·возраст + 5
 export function bmrMifflin(sex, age, heightCm, weightKg) {
   const base = 10 * weightKg + 6.25 * heightCm - 5 * age
   return Math.round(sex === 'male' ? base + 5 : base - 161)
 }
 
-// Суточная норма калорий с учётом активности (TDEE = BMR × коэффициент)
 export function tdeeKcal(bmr, mult) {
   return Math.round(bmr * mult)
 }
 
-// Краткое пояснение под чипами активности (отзыв Кати, «делаем» на
-// рекомендацию): связь «активность → суточная норма → цель дневника»
-// живыми цифрами калькулятора. Это НЕ подсказка-перечисление формул
-// (её убирали в 4d225ae) — имена формул не называем, только то, что
-// норма растёт от активности и как от неё считается цель в «Моей цели»
-// (путь пересборки цели: «Ещё» → «Моя цель» → пересчитать под вас).
 export function tdeeExplainer(sex, bmr, mult, tdee) {
   const m = String(Math.round(mult * 1000) / 1000).replace('.', ',')
   const floor = sex === 'male' ? 1500 : 1200
@@ -143,25 +113,17 @@ export function tdeeExplainer(sex, bmr, mult, tdee) {
   )
 }
 
-// Идеальный вес (формула Девайна), кг:
-// женщины 45,5 кг + 2,3 кг на каждый дюйм выше 152,4 см; мужчины 50 кг + 2,3
 export function idealWeightDevine(sex, heightCm) {
   const inchesOver5ft = Math.max(0, (heightCm - 152.4) / 2.54)
   const base = sex === 'male' ? 50 : 45.5
   return Math.round((base + 2.3 * inchesOver5ft) * 10) / 10
 }
 
-// Оценка процента жира (формула Дёренберга): нужна только ИМТ, возраст и пол
 export function bodyFatPercent(bmi, age, sex) {
   const raw = 1.2 * bmi + 0.23 * age - 10.8 * (sex === 'male' ? 1 : 0) - 5.4
   return Math.round(Math.min(60, Math.max(5, raw)) * 10) / 10
 }
 
-// Уровень жира для расцветки строки «Жир в организме» (решение
-// пользователя: норма — зелёным, предожирение — оранжевым, ожирение —
-// красным; цвет строки и цифр). Пороги по полу: женщины — норма < 32 %,
-// ожирение ≥ 35 %; мужчины — норма < 25 %, ожирение ≥ 30 %; между —
-// предожирение. Цвета — из палитры категорий ИМТ (norm/over/obese1)
 export function bodyFatLevel(fatPct, sex) {
   const normMax = sex === 'male' ? 25 : 32
   const obeseMin = sex === 'male' ? 30 : 35
@@ -170,20 +132,16 @@ export function bodyFatLevel(fatPct, sex) {
   return { id: 'norm', label: 'норма', color: '#4ade80' }
 }
 
-// «22,4» / «62,3» — с запятой, как принято в русских интерфейсах
-// (отзыв Кати: «2,3 л» и «55,0 кг» — везде единый десятичный разделитель)
 export function fmtDecimal(n) {
   return (Math.round((n || 0) * 10) / 10).toFixed(1).replace('.', ',')
 }
 
-// Вес за неделю (Пн…Вс): реальные записи пользователя; дни без записей
-// принимаются равными текущему весу — никаких вымышленных колебаний
 export function weekWeights(weightKg, records) {
   const byDay = {}
   for (const r of records || []) {
     const d = new Date(r.date)
     const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-    if (!(key in byDay)) byDay[key] = r.kg // записи новые сверху — берём последнюю за день
+    if (!(key in byDay)) byDay[key] = r.kg
   }
   const out = []
   const today = new Date()
@@ -199,20 +157,12 @@ export function weekWeights(weightKg, records) {
   return out
 }
 
-// Числовой ключ дня (20251024) — надёжное сравнение дат без строк
 const dayNum = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
 
-// «24.10» — короткая числовая дата для месяцев и всего журнала.
-// Имя shortDateNum — чтобы не путать со shortDate из activity.js
-// (там формат «3 ноя» — подписи дней графиков дневника)
 export function shortDateNum(date) {
   return new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit' }).format(date)
 }
 
-// Вес за месяц (последние 30 дней, точка каждые 3 дня). На каждый
-// сэмпльный день берём последнее измерение «на тот день или раньше»;
-// до самой первой записи — вес первой записи (не сегодняшний),
-// иначе график рисует ложный обрыв в последних килограммах
 export function monthWeights(weightKg, records) {
   const asc = (records || [])
     .map((r) => ({ t: dayNum(new Date(r.date)), kg: r.kg }))
@@ -236,9 +186,6 @@ export function monthWeights(weightKg, records) {
   return out
 }
 
-// Весь журнал веса: одна точка на день (последняя за день), последние
-// 24 дня с измерениями, старые → новые. Пустой массив, если записей нет —
-// карточка тогда показывает неделю/месяц
 export function allWeights(records) {
   const byDay = new Map()
   for (const r of records || []) {
@@ -251,10 +198,6 @@ export function allWeights(records) {
     .map(({ d, kg }) => ({ label: shortDateNum(d), kg: Math.round(kg * 10) / 10 }))
 }
 
-// Сколько кг до следующей (лучшей) категории ИМТ — для подсказки
-// в карточке «Что означает твой ИМТ». Граница честная: до ВЕРХНЕЙ
-// кромки целевой категории (норма → до 24.9, лишний вес → до 29.9).
-// Для «Нормы» лучшей категории нет — возвращаем рабочий диапазон веса.
 export function kgToNextCategory(weightKg, heightCm) {
   if (!weightKg || !heightCm) return null
   const h2 = (heightCm / 100) ** 2
@@ -270,9 +213,6 @@ export function kgToNextCategory(weightKg, heightCm) {
     }
   }
 
-  // Цель — категория на шаг лучше: для «Недостатка веса» — норма
-  // (набрать), для остальных — на ступень вниз (сбросить).
-  // Названия — в родительном падеже: «До „Нормы“ осталось −3.7 кг»
   const GENITIVE = {
     norm: 'Нормы',
     over: 'Лишнего веса',
@@ -291,19 +231,6 @@ export function kgToNextCategory(weightKg, heightCm) {
   }
 }
 
-// ─── «Общий прогресс» тела и поддержка под графиком веса ────────────
-
-// Подпись-поддержка под графиком веса («Ваш вес стабилен…», как на
-// макете). delta — изменение веса за выбранный период в кг,
-// towardGoal — движется ли вес к цели (true — к цели, false — от цели,
-// null/undefined — цели нет), towardNorm — движение к здоровой норме
-// (используется, когда цели нет: текст без слова «цель»),
-// goalReached — цель уже достигнута; goalPendingKg — сколько кг осталось
-// до недостигнутой цели (для честной подсказки, когда вес стоит),
-// gaining — цель «набрать» (совет в стабильной фазе).
-// Тон: stable — всё спокойно (зелёный лайк), good — похвала,
-// push — стоит на месте, но до цели далеко (янтарный, без похвалы),
-// bad — мягкая поддержка без оценщины
 export function weightStrip({
   delta = 0,
   towardGoal = null,
@@ -320,9 +247,7 @@ export function weightStrip({
     }
   }
   if (delta == null) {
-    // Одна запись в журнале: сравнивать не с чем — «вес стабилен» по
-    // одной точке выдумка (аудит блока по скринам Кати). Честно просим
-    // второе взвешивание, тон нейтральный
+
     return {
       tone: 'info',
       title: 'Данных пока мало',
@@ -330,9 +255,7 @@ export function weightStrip({
     }
   }
   if (delta === 0) {
-    // Вес стоит на месте, а цель ещё НЕ достигнута, — хвалить нельзя
-    // (отзыв Кати: недобор веса, цель «набрать», а приложение хвалило
-    // за стабильность). Честно: сколько осталось и что делать дальше
+
     if (goalPendingKg != null) {
       return {
         tone: 'push',
@@ -362,7 +285,7 @@ export function weightStrip({
       text: 'Не сдавайтесь — регулярность важнее скорости!',
     }
   }
-  // Цели нет — говорим про норму, а не про «цель» (она не задана)
+
   if (towardNorm === true) {
     return {
       tone: 'good',
@@ -377,7 +300,7 @@ export function weightStrip({
       text: 'Не сдавайтесь — регулярность важнее скорости!',
     }
   }
-  // Ни цели, ни нормы (запасной вариант) — нейтрально по динамике
+
   if (delta < 0) {
     return {
       tone: 'good',
@@ -392,15 +315,6 @@ export function weightStrip({
   }
 }
 
-// Оценка «Общий прогресс» 0–100 для карточки замеров. Три части:
-//   вес (до 60) — пройденный путь от первого измерения к цели
-//   (работает и на похудение, и на набор); без цели — позиция ИМТ
-//   (норма 60 → ожирение II–III 12); цель есть, динамики ещё нет — 24;
-//   замеры (до 25) — талия и живот: минус сантиметры = прогресс
-//   (−1 см и больше — 12.5, чуть меньше — 9, на месте — 6, плюс — 3,
-//   динамики пока нет — 4);
-//   регулярность (до 15) — замеры с данными (по 4, максимум 12) и
-//   свежая запись веса за последние 7 дней (+3).
 export function bodyProgressScore({
   weightKg = 0,
   weights = [],
@@ -411,7 +325,6 @@ export function bodyProgressScore({
 }) {
   const clamp01 = (x) => Math.min(1, Math.max(0, x))
 
-  // ВЕС
   const oldest = weights.length ? weights[weights.length - 1] : null
   const atGoal = goalWeightKg != null && Math.abs(weightKg - goalWeightKg) < 0.05
   const hasPath =
@@ -433,7 +346,6 @@ export function bodyProgressScore({
       ] ?? 24
   }
 
-  // ЗАМЕРЫ: талия/живот — «похудательные», минус сантиметры это прогресс
   let measurePart = 0
   for (const key of ['waist', 'belly']) {
     const list = measurements[key] || []
@@ -445,7 +357,6 @@ export function bodyProgressScore({
     }
   }
 
-  // РЕГУЛЯРНОСТЬ: замеры с данными + свежий вес за последние 7 дней
   const withData = Object.keys(measurements).filter(
     (k) => (measurements[k] || []).length > 0
   )
@@ -460,7 +371,6 @@ export function bodyProgressScore({
   return { score, caption: scoreCaption(score), stars: scoreStars(score) }
 }
 
-// Подпись к оценке «Общего прогресса» по шкале
 export function scoreCaption(score) {
   if (score >= 85) return 'Отличный прогресс!'
   if (score >= 65) return 'Хороший результат!'
@@ -468,14 +378,10 @@ export function scoreCaption(score) {
   return 'Начало положено!'
 }
 
-// Звёзды 0…5 с шагом 0,5 (85 баллов → 4.5, как на макете)
 export function scoreStars(score) {
   return Math.round((Math.min(100, Math.max(0, score)) / 20) * 2) / 2
 }
 
-// ─── Совет дня ───────────────────────────────────────────────────────
-
-// Восемь советов про вес, замеры и регулярность — один на день
 export const TIPS_OF_DAY = [
   'Регулярные измерения помогают лучше отслеживать прогресс.',
   'Взвешивайтесь утром натощак — так цифры честнее.',
@@ -487,17 +393,12 @@ export const TIPS_OF_DAY = [
   'Ставьте цель по весу — путь короче, а мотивация крепче.',
 ]
 
-// Совет дня: по дню года — один и тот же в течение суток
 export function tipOfDay(now = new Date()) {
   const start = new Date(now.getFullYear(), 0, 0)
   const doy = Math.floor((now.getTime() - start.getTime()) / 86400000)
   return TIPS_OF_DAY[doy % TIPS_OF_DAY.length]
 }
 
-// Сколько полных недель ИМТ держится в «Норме» — для бейджа у кольца.
-// Считаем по журналу: идём от свежих измерений назад и ищем последнее,
-// при котором ИМТ был вне нормы; стрик начинается со следующего дня.
-// Нет записей или сейчас вне нормы — стрика нет (0).
 export function normStreakWeeks(weightKg, records, heightCm) {
   if (!weightKg || !heightCm) return 0
   const h2 = (heightCm / 100) ** 2
@@ -514,10 +415,9 @@ export function normStreakWeeks(weightKg, records, heightCm) {
   }
   const days = (records || [])
     .map((r) => ({ t: midnight(new Date(r.date)), kg: r.kg }))
-    .sort((a, b) => b.t - a.t) // новые сверху
+    .sort((a, b) => b.t - a.t)
   if (!days.length) return 0
 
-  // Свежайшее измерение вне нормы; если таких нет — стрик с первой записи
   const lastBad = days.find((d) => !inNorm(d.kg))
   const start = lastBad ? lastBad.t : days[days.length - 1].t
   const today = midnight(new Date())

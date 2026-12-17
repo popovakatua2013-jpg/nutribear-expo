@@ -1,8 +1,4 @@
-// Каталог упражнений (MET — metabolic equivalent of task).
-// Сожжённые ккал = MET × 3.5 × вес(кг) / 200 × минуты.
-// typ — типичная длительность, мин: подсказка «рекомендуем N мин»
-// в окне тренировки (тап подставляет её в чипы минут; после выбора
-// подсказка исчезает).
+
 
 export const EXERCISES = [
   { id: 'walk', emoji: '🚶', name: 'Ходьба', met: 3.5, typ: 30 },
@@ -19,8 +15,6 @@ export const EXERCISES = [
   { id: 'elliptical', emoji: '🌀', name: 'Эллипсоид', met: 5.5, typ: 30 },
 ]
 
-// Для «своей тренировки»: набор иконок и уровни интенсивности (MET).
-// Интенсивность выбрана человеческими словами — MET считается внутри.
 export const CUSTOM_EMOJIS = ['🔥', '🥊', '🏸', '⛷️', '🚣', '🤸', '🧗', '🥋', '🏄', '⛹️']
 
 export const INTENSITY_LEVELS = [
@@ -38,11 +32,6 @@ export function kcalBurned(met, weightKg, minutes) {
   return Math.round(((met * 3.5 * weightKg) / 200) * minutes)
 }
 
-// Обратная задача формулы MET: какую интенсивность (MET) имеет тренировка,
-// которая сожгла kcal за minutes минут при весе weightKg. Применяется для
-// калибровки «Моих тренировок» по вписанной вручную цифре калорий
-// (просьба Кати 11.11: «чтобы ручная цифра запоминалась»). null — если
-// посчитать нельзя (нет веса/минут/калорий).
 export function metFromKcal(kcal, weightKg, minutes) {
   const w = Number(weightKg) || 0
   const m = Number(minutes) || 0
@@ -51,10 +40,6 @@ export function metFromKcal(kcal, weightKg, minutes) {
   return k / ((3.5 * w) / 200) / m
 }
 
-// Разобрать вписанное вручную число калорий (просьба Кати 11.11: «править
-// ккал вручную» в окне счётчика). Строка или число → целое от 1 до max;
-// пусто, мусор или выход за диапазон → null (значит «автоподсчёт»).
-// Запятая принимается как разделитель дробной части, результат округляется.
 export function parseManualKcal(v, max = 10000) {
   const n = Math.round(Number(String(v ?? '').trim().replace(',', '.')) || 0)
   if (!Number.isFinite(n) || n < 1 || n > max) return null

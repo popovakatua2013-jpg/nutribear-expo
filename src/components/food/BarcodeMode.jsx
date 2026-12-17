@@ -1,14 +1,4 @@
-// Режим «Сканер штрих-кода»: наводите камеру на штрих-код упаковки —
-// продукт ищется в открытой базе Open Food Facts (бесплатно, без ИИ)
-// и открывается экран подтверждения порции. Работает в Expo Go.
-//
-// Раньше здесь был свой сырой запрос к OFF с подстановкой имени
-// «Продукт {штрихкод}» и калорийности «не меньше 1 ккал» — безымянные
-// заглушки базы (есть запись, но нет названия/КБЖУ) превращались в
-// «Продукт 46902… — 1 ккал» (отзыв Кати 23.11: сканировала молоко).
-// Теперь поиск идёт через getBarcodeCached: продукт БЕЗ настоящего
-// названия и калорийности считается не найденным — честная ошибка с
-// подсказками вместо выдуманной карточки
+
 
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -20,9 +10,6 @@ import { getBarcodeCached } from '@/store/useOffCacheStore'
 import { BarcodeGuideModal } from './BarcodeGuideModal'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Ответ OFF-поиска (off-search.js) → вид «выбранной еды» (на 100 г).
-// parseOFFProduct уже отфильтровал записи без названия/калорийности
 function offToItem(code, off) {
   return {
     id: off.id || `off-${code}`,
@@ -45,34 +32,28 @@ export function BarcodeMode({ onPick, onSwitchLabel = null }) {
   const [permission, requestPermission] = useCameraPermissions()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  // Штрихкод не нашёлся — предлагаем фото этикетки (правка Кати
-  // 26.11: «штрихкоды российской молочки» + «доделать AI-скан
-  // этикеток»): кнопка переключает окно добавления в режим «Этикетка»
+
   const [labelHint, setLabelHint] = useState(false)
   const [torch, setTorch] = useState(false)
   const lastCode = useRef(null)
 
-  // Обучающее окно «Как сканировать штрихкод» — по образцу подсказки
-  // конкурента (скрин Кати 16.11): показывается один раз при входе в
-  // режим, вернуть — кнопка (i) рядом с фонариком
   const barcodeGuideSeen = useUiPrefsStore((s) => s.barcodeGuideSeen)
   const setBarcodeGuideSeen = useUiPrefsStore((s) => s.setBarcodeGuideSeen)
   const [guideOpen, setGuideOpen] = useState(false)
 
   useEffect(() => {
     if (permission && !permission.granted) requestPermission()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [permission?.granted])
 
-  // Автопоказ окна — один раз на устройство, при первом входе в режим
   useEffect(() => {
     if (!barcodeGuideSeen) setGuideOpen(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [])
 
   function closeGuide() {
     setGuideOpen(false)
-    setBarcodeGuideSeen(true) // больше не показываем автоматически
+    setBarcodeGuideSeen(true)
   }
 
   async function lookup(code) {
@@ -137,7 +118,7 @@ export function BarcodeMode({ onPick, onSwitchLabel = null }) {
           if (data && data !== lastCode.current) lookup(data)
         }}
       />
-      {/* Рамка прицела */}
+      { }
       <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
         <View className="h-[150px] w-[70%] rounded-2xl border-2 border-white/70" />
       </View>
@@ -148,13 +129,12 @@ export function BarcodeMode({ onPick, onSwitchLabel = null }) {
         colors={['transparent', 'rgba(10,16,32,0.85)']}
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 110 }}
       />
-      {/* Подпись и ошибки */}
+      { }
       <View className="absolute inset-x-4 bottom-4">
         {error ? (
           <View className="mb-2 rounded-2xl border border-bear-line bg-bear-pop px-4 py-3">
             <Text className="font-sans text-[16.5px] leading-[19px] text-bear-text">{error}</Text>
-            {/* Штрихкод не нашёлся — переход в режим «Этикетка» одним
-                тапом (AI читает КБЖУ с упаковки) */}
+            { }
             {labelHint && onSwitchLabel ? (
               <Pressable
                 onPress={() => {
@@ -175,12 +155,7 @@ export function BarcodeMode({ onPick, onSwitchLabel = null }) {
           </View>
         ) : null}
         <View className="flex-row items-center gap-2">
-          {/* Подсказка про открытую базу убрана по отзыву: вторая строка
-              ломала выравнивание плашки рядом с кнопкой фонарика.
-              Размер 13px, а не 17px: на узких экранах (361dp) «Наведите на
-              штрих-код упаковки» в одну строку 17px не влезало и обрезалось
-              до «Наведите на штрих-код уп…»; 2 строки разрешены как страховка
-              на случай увеличенного системного шрифта — текст не режется никогда */}
+          { }
           <View className="min-w-0 flex-1 rounded-2xl border border-bear-line bg-black/50 px-4 py-3">
             <Text
               numberOfLines={2}
@@ -197,7 +172,7 @@ export function BarcodeMode({ onPick, onSwitchLabel = null }) {
           >
             {torch ? <Flashlight size={20} color={themeColors.warn} /> : <FlashlightOff size={20} color={themeColors.soft} />}
           </Pressable>
-          {/* Подсказка «как сканировать» — вернуть окно вручную */}
+          { }
           <Pressable
             onPress={() => setGuideOpen(true)}
             accessibilityRole="button"
@@ -209,7 +184,7 @@ export function BarcodeMode({ onPick, onSwitchLabel = null }) {
         </View>
       </View>
 
-      {/* Обучающее окно «Как сканировать штрихкод» */}
+      { }
       <BarcodeGuideModal visible={guideOpen} onClose={closeGuide} />
     </View>
   )

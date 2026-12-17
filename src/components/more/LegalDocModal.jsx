@@ -1,9 +1,4 @@
-// Полноэкранное окно правового документа — по скринам чужого приложения
-// (Катя, 10.11): тап по строке «Политика конфиденциальности» на «Ещё» →
-// открывается экран, в шапке — название документа, под ней загружается
-// сам текст. Отдельное окно на каждый документ (политика / соглашение /
-// дисклеймер / о приложении) вместо одного окна с вкладками — как в
-// стандартных приложениях.
+
 
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -21,12 +16,10 @@ import {
 import { BUILD_HASH } from '@/lib/version'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const VERSION = Constants?.expoConfig?.version || '1.0'
 
 const DOCS = {
-  // «О приложении» (отзыв Кати 18.11): вместо даты редакции — версия
-  // и ID сборки, как в стандартных приложениях
+
   about: {
     title: 'О приложении',
     sections: ABOUT_SECTIONS,
@@ -40,8 +33,7 @@ const DOCS = {
 export function LegalDocModal({ doc, onClose }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  // Помним последний открытый документ: пока окно закрывается анимацией,
-  // название и текст не должны исчезать
+
   const [lastDoc, setLastDoc] = useState('privacy')
   useEffect(() => {
     if (doc) setLastDoc(doc)
@@ -51,7 +43,7 @@ export function LegalDocModal({ doc, onClose }) {
   return (
     <Modal visible={Boolean(doc)} animationType="slide" onRequestClose={onClose}>
       <View className="flex-1 bg-bear-bg" style={{ paddingTop: insets.top }}>
-        {/* Шапка: название документа + закрыть */}
+        { }
         <View className="flex-row items-center justify-between border-b border-bear-line px-5 pb-3 pt-4">
           <View className="min-w-0 flex-1">
             <Text numberOfLines={1} className="font-bold text-[20px] text-bear-text">
@@ -67,7 +59,7 @@ export function LegalDocModal({ doc, onClose }) {
           <ModalClose onPress={onClose} />
         </View>
 
-        {/* Текст документа */}
+        { }
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32 }}

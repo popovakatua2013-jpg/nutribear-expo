@@ -1,17 +1,4 @@
-// Секция «Напоминания» — один компактный список: тумблер вкл/выкл +
-// окно времени у каждого типа. Порядок строк — отзыв Кати 19.11:
-// блоки «от большого к маленькому» (от самого широкого чипа времени
-// к узкому): еда, вода, взвешивание, мишка, тренировка, сон, вибро.
-// Все окна времени выглядят ОДИНАКОВО (отзыв Кати 10.11): серый чип
-// со значением и шевроном — тап раскрывает выбор под строкой.
-// Всё в ОДНОМ блоке — отзыв Кати 16.11: «Время пинка, напоминание
-// мишки, напоминание, стиль пинков — нужно объединить… не 100 строк
-// и выбора, а компактно и все в одном месте»: дубли «Сон» и «Время
-// пинка» из группы ЗДОРОВЬЕ удалены, «Напоминание мишки» и «Вибрация»
-// переехали из ПРИЛОЖЕНИЯ сюда. Никаких подсказок и пояснений
-// (отзыв Кати: «все подсказки убрать в напоминаниях»), никаких
-// вложенных карточек и плиток — только список. «Возвращать калории»
-// отсюда убрано: дубль настройки в строке «Дневник питания».
+
 
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -33,7 +20,6 @@ import { toastAndOpenSettings } from '@/lib/appSettings'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const INTERVALS = [30, 60, 90, 120].map((n) => ({ key: n, label: `${n} мин` }))
 const MEALS = [
@@ -41,12 +27,9 @@ const MEALS = [
   { key: 'lunch', label: 'Обед' },
   { key: 'dinner', label: 'Ужин' },
 ]
-// Порог «Мишка пинает»: сколько дней без записи веса (бывший блок
-// «Напоминание мишки» из ПРИЛОЖЕНИЯ)
+
 const NUDGE_OPTIONS = [5, 7, 10].map((n) => ({ key: n, label: `${n} дней` }))
 
-// Чип «окно времени» — единый вид для всех пяти напоминаний:
-// текущее значение + шеврон, тап раскрывает выбор под строкой
 function TimeChip({ text, open, onPress }) {
   const themeColors = useThemeColors()
   return (
@@ -74,9 +57,6 @@ function TimeChip({ text, open, onPress }) {
   )
 }
 
-// Строка списка: иконка + название + окно времени + тумблер вкл/выкл.
-// timeEl — элемент окна времени в самой строке (поле ввода или чип);
-// expand — что показать под строкой после тапа по чипу.
 function ReminderRow({ icon, title, enabled, onToggle, timeEl, expanded, expand }) {
   return (
     <View className="rounded-2xl bg-bear-overlay">
@@ -97,11 +77,9 @@ function ReminderRow({ icon, title, enabled, onToggle, timeEl, expanded, expand 
   )
 }
 
-// Строка без тумблера — для диагностики «уведомления не приходят»
-// (отзыв Кати 28.11). Тап по чипу статуса раскрывает состояния и кнопки
 function CheckRow({ icon, title, chip, open, onFlip, children }) {
   const themeColors = useThemeColors()
-  // «всё хорошо» — зелёная точка; остальные статусы — предупреждение
+
   const ok = chip === 'всё хорошо'
   return (
     <View className="rounded-2xl bg-bear-overlay">
@@ -145,7 +123,6 @@ function CheckRow({ icon, title, chip, open, onFlip, children }) {
   )
 }
 
-// Кнопка внутри диагностики — как пилюли выбора, но с явным текстом
 function DiagButton({ label, onPress, accent }) {
   const themeColors = useThemeColors()
   return (
@@ -188,10 +165,6 @@ function DiagLine({ ok, children }) {
   )
 }
 
-// Короткий статус в чипе строки проверки — ПОНЯТНЫМИ словами
-// (просьба Кати 08.12: «напоминания — не поняла этот блок»): раньше
-// статусы были технические («ок», «может опаздывать»). Формулировка
-// «всё хорошо» читается как ответ на вопрос строки
 const diagChipText = {
   check: 'проверить',
   unsupported: 'недоступно',
@@ -204,50 +177,42 @@ export function NotificationsSection() {
   const { toast } = useToast()
   const reminder = useActivityStore((s) => s.reminder)
   const setReminder = useActivityStore((s) => s.setReminder)
-  // Вибро-отклик и «Мишка пинает» (тумблер + порог) — из prefs-стора:
-  // раньше висели отдельно в ПРИЛОЖЕНИИ, теперь в общем блоке
+
   const haptics = useUiPrefsStore((s) => s.haptics)
   const setHaptics = useUiPrefsStore((s) => s.setHaptics)
   const weighNudgeOn = useUiPrefsStore((s) => s.weighNudgeOn !== false)
   const setWeighNudgeOn = useUiPrefsStore((s) => s.setWeighNudgeOn)
   const weighNudgeDays = useUiPrefsStore((s) => s.weighNudgeDays || 7)
   const setWeighNudgeDays = useUiPrefsStore((s) => s.setWeighNudgeDays)
-  // Раскрытый чип окна времени (один за раз — список остаётся компактным)
+
   const [openKey, setOpenKey] = useState(null)
   const flip = (key) => setOpenKey((k) => (k === key ? null : key))
 
-  // Запасные значения — если состояние восстановлено из старой копии
   const exercise = reminder.exercise || { enabled: false, time: '18:00' }
   const sleep = reminder.sleep || { enabled: false, time: '22:30' }
   const weigh = reminder.weigh || { enabled: false, weekday: 5, time: '08:00' }
   const meals =
     reminder.meals || { enabled: false, breakfast: '09:00', lunch: '13:00', dinner: '19:00' }
 
-  // Включение напоминаний требует разрешения на уведомления
   async function toggle(patchFn, on) {
     if (on) {
       const ok = await requestNotifPermission()
       if (!ok) {
-        // Тост + автоматический переход в настройки телефона
+
         toastAndOpenSettings(toast, {
           title: '🔔 Нужно разрешение',
           description: 'Разрешите уведомления NutriBear в настройках телефона',
         })
         return
       }
-      // Точные будильники (Android 12+): без права пуши приходят
-      // с задержкой или тонут в дремоте. Запрос один раз, тихо:
-      // если право уже есть — ничего не откроется; если нет — откроется
-      // системный экран «Будильники и напоминания» (отзыв Кати 28.11:
-      // «уведомления не работают совсем» — чаще всего именно оно)
+
       requestAlarmPermission()
     }
     setReminder(patchFn(on))
   }
 
-  // ── Диагностика «уведомления не приходят» (строка «Проверка») ──────
-  const [diag, setDiag] = useState(null) // {supported, permission, alarms}
-  const [checking, setChecking] = useState(false) // идёт отправка тестового пуша
+  const [diag, setDiag] = useState(null)
+  const [checking, setChecking] = useState(false)
 
   async function refreshDiag() {
     try {
@@ -257,7 +222,6 @@ export function NotificationsSection() {
     }
   }
 
-  // Раскрыли строку проверки — читаем свежие состояния разрешений
   useEffect(() => {
     if (openKey === 'check') refreshDiag()
   }, [openKey])
@@ -272,7 +236,7 @@ export function NotificationsSection() {
           title: '🔔 Проверка отправлена',
           description: 'Через 4 секунды придёт тестовое уведомление — дождитесь его. Пришло — значит напоминания работают',
         })
-        rescheduleReminders() // вернулись с экрана разрешений — перепланируем
+        rescheduleReminders()
       } else {
         toastAndOpenSettings(toast, {
           title: '🔔 Нужно разрешение',
@@ -287,7 +251,7 @@ export function NotificationsSection() {
 
   async function enableAlarms() {
     await requestAlarmPermission()
-    // Вернулись с системного экрана — перепланируем с точными будильниками
+
     rescheduleReminders()
     refreshDiag()
     toast({
@@ -311,7 +275,6 @@ export function NotificationsSection() {
     }
   }
 
-  // Короткий статус в чипе строки проверки (понятные слова — 08.12)
   const diagChip = !diag
     ? diagChipText.check
     : !diag.supported
@@ -324,12 +287,7 @@ export function NotificationsSection() {
 
   return (
     <View accessibilityLabel="Уведомления" className="gap-1.5">
-      {/* Проверка «доходят ли напоминания»: статус + тестовый пуш +
-          исправления (отзыв Кати 28.11: «уведомления вода и т.д. не
-          работают совсем»; просьба 08.12: «не поняла этот блок» —
-          формулировки переписаны человеческим языком, внутри —
-          объяснение, что блок делает). Тап по чипу — состояния
-          разрешений и кнопки исправления */}
+      { }
       <CheckRow
         icon="🔔"
         title="Приходят ли напоминания"
@@ -338,7 +296,7 @@ export function NotificationsSection() {
         onFlip={() => flip('check')}
       >
         <View className="gap-1.5">
-          {/* Объяснение блока человеческим языком (просьба Кати 08.12) */}
+          { }
           <Text className="px-1 pb-0.5 font-sans text-[13px] leading-snug text-bear-sub2">
             Этот блок показывает, не глушит ли телефон напоминания, и чинит это одной кнопкой. Нажмите «Проверка» — придёт тестовый пуш через 4 секунды
           </Text>
@@ -370,10 +328,8 @@ export function NotificationsSection() {
         </View>
       </CheckRow>
 
-      {/* Порядок строк — отзыв Кати 19.11: блоки с окном времени «от
-          большого к маленькому» — от самого широкого чипа к узкому,
-          иначе список выглядит неаккуратно */}
-      {/* Еда: три времени — самый широкий чип */}
+      { }
+      { }
       <ReminderRow
         icon="🍽"
         title="Еда"
@@ -410,7 +366,7 @@ export function NotificationsSection() {
         }
       />
 
-      {/* Вода: интервал повторения — чип раскрывает выбор */}
+      { }
       <ReminderRow
         icon="💧"
         title="Вода"
@@ -434,7 +390,7 @@ export function NotificationsSection() {
         }
       />
 
-      {/* Взвешивание: день недели + время — чип раскрывает выбор */}
+      { }
       <ReminderRow
         icon="⚖️"
         title="Взвешивание"
@@ -466,9 +422,7 @@ export function NotificationsSection() {
         }
       />
 
-      {/* Мишка пинает о весе: тумблер + порог дней без записи веса
-          (переехало из группы ПРИЛОЖЕНИЕ — отзыв Кати 16.11: все
-          напоминания в одном месте) */}
+      { }
       <ReminderRow
         icon="🐻"
         title="Мишка пинает"
@@ -494,7 +448,7 @@ export function NotificationsSection() {
         }
       />
 
-      {/* Тренировка: чип времени → раскрытие с полем — как у всех окон */}
+      { }
       <ReminderRow
         icon="🏋️"
         title="Тренировка"
@@ -518,7 +472,7 @@ export function NotificationsSection() {
         }
       />
 
-      {/* Сон: чип времени → раскрытие с полем — как у всех окон */}
+      { }
       <ReminderRow
         icon="🌙"
         title="Сон"
@@ -542,11 +496,7 @@ export function NotificationsSection() {
         }
       />
 
-      {/* Вибро-отклик: отклик приложения на касания (меню, тумблеры,
-          пилюли, плеер тренировок, кольца ИМТ) — общая точка
-          hapticFeedback. Включили — сразу тестовая вибрация: настройку
-          можно проверить, не отходя от строки. Без окна времени —
-          последней */}
+      { }
       <ReminderRow
         icon="📳"
         title="Вибро-отклик"

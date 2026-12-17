@@ -1,5 +1,4 @@
-// Медвежьи пинки: тон по поведению, склонения, подстановка {meal}/{streak}
-// и подсчёт серий записей/пропусков по журналу. Чистая логика — Node.
+
 
 import {
   localDayKey,
@@ -20,7 +19,7 @@ import {
   sleepPokeMessage,
 } from '@/lib/bearPhrases'
 
-const POOL0 = () => 0 // random-стаб: всегда первая фраза пула
+const POOL0 = () => 0
 
 describe('pluralRu', () => {
   test('1 день, 2 дня, 5 дней', () => {
@@ -38,12 +37,12 @@ describe('pluralRu', () => {
 
 describe('localDayKey', () => {
   test('формат ГГГГ-ММ-ДД с ведущими нулями', () => {
-    const d = new Date(2026, 0, 5) // 5 января 2026
+    const d = new Date(2026, 0, 5)
     expect(localDayKey(d)).toBe('2026-01-05')
   })
 
   test('совпадает с форматом dayKeyOf стора истории', () => {
-    // день формируется локально, не UTC
+
     const d = new Date(2026, 10, 23)
     expect(localDayKey(d)).toBe('2026-11-23')
   })
@@ -102,7 +101,7 @@ describe('mealPokeMessage', () => {
   })
 
   test('firm: заголовок с характером, {meal} подставляется с заглавной в начале', () => {
-    // random=0.2 → вторая фраза пула («{meal} второй день мимо…»)
+
     const m = mealPokeMessage({ mealId: 'dinner', tone: 'firm', random: () => 0.2 })
     expect(m.title).toBe('🐻 Куда пропал?')
     expect(m.body).toContain('Ужин')
@@ -162,7 +161,7 @@ describe('mealPokeMessage: имя из профиля', () => {
   })
 
   test('фраза пользователя: «Катя, булочки? 🥐 А ужин всё ещё ждёт…»', () => {
-    // random=0.85 → floor(0.85*5)=4 — пятая фраза пула firm
+
     const m = mealPokeMessage({ mealId: 'dinner', tone: 'firm', name: 'Катя', random: () => 0.85 })
     expect(m.body).toBe('Катя, булочки? 🥐 А ужин всё ещё ждёт. Покажи ему, кто здесь главный')
   })
@@ -222,7 +221,7 @@ describe('вторая серия: вода, весы, «пропал», тре�
       for (const p of pool) {
         expect(typeof p).toBe('string')
         expect(p.length).toBeGreaterThan(10)
-        // без рекламы и обещаний результата (правила серии)
+
         expect(p.toLowerCase()).not.toContain('премиум')
         expect(p.toLowerCase()).not.toContain('подписк')
       }
@@ -249,7 +248,7 @@ describe('вторая серия: вода, весы, «пропал», тре�
   test('«пропал»: soft → null, bear → фраза из пула', () => {
     expect(gonePokeBody({ style: 'soft' })).toBeNull()
     expect(gonePokeBody({ style: 'bear', random: POOL0 })).toBe(GONE_PHRASES[0])
-    // spicy использует тот же живой пул
+
     expect(gonePokeBody({ style: 'spicy', random: POOL0 })).toBe(GONE_PHRASES[0])
   })
 
@@ -266,8 +265,7 @@ describe('вторая серия: вода, весы, «пропал», тре�
   })
 
   test('тренировка: формулировки без рода (правило серии)', () => {
-    // без «ты забыл/забыла», «ты ушёл/ушла» — только нейтральные обороты:
-    // фразу читают и мужчины, и женщины
+
     for (const p of [...WORKOUT_PHRASES, ...GONE_PHRASES]) {
       expect(p).not.toMatch(/забыл[аа]?\b/)
       expect(p).not.toMatch(/пропал[аа]?[,.]/)
@@ -290,7 +288,7 @@ describe('вторая серия: вода, весы, «пропал», тре�
       expect(p).not.toMatch(/лентя/)
       expect(p).not.toMatch(/опять не/)
       expect(p).not.toMatch(/ты (не|забыл|забыла)\b/)
-      // вечерний пинок — про сон, не про еду
+
       expect(p).not.toMatch(/булоч|тортик/)
     }
   })
@@ -298,17 +296,16 @@ describe('вторая серия: вода, весы, «пропал», тре�
 
 describe('mealPokeMessage: тон «с перцем» (spicy)', () => {
   test('spicy добавляет дерзкие фразы к пулу tease', () => {
-    // пул tease: 4 медвежьих + 6 дерзких = 10; random=0.95 → индекс 9 —
-    // последняя дерзкая
+
     const m = mealPokeMessage({ mealId: 'lunch', tone: 'tease', style: 'spicy', random: () => 0.95 })
     expect(m.body).toBe('Это уведомление — не назойливость. Это забота. В формате лёгкого пинка. Почти невесомого')
-    // медвежьи фразы остаются доступны: random=0 → первая медвежья
+
     const bear1 = mealPokeMessage({ mealId: 'lunch', tone: 'tease', style: 'spicy', random: POOL0 })
     expect(bear1.body).toContain('Обед в расписании')
   })
 
   test('spicy добавляет дерзкие фразы к пулу firm', () => {
-    // firm: 5 медвежьих + 8 дерзких = 13; random=0.999 → индекс 12 — последняя дерзкая
+
     const m = mealPokeMessage({ mealId: 'dinner', tone: 'firm', style: 'spicy', random: () => 0.999 })
     expect(m.body).toBe('Мы тебе не спамим. Мы верим в тебя. Это разные вещи, между прочим')
   })
@@ -318,7 +315,7 @@ describe('mealPokeMessage: тон «с перцем» (spicy)', () => {
     const praiseBear = mealPokeMessage({ mealId: 'lunch', tone: 'praise', random: POOL0 })
     expect(praiseSpicy.body).toBe(praiseBear.body)
     const bearTease = mealPokeMessage({ mealId: 'lunch', tone: 'tease', random: () => 0.95 })
-    // без spicy random=0.95 → индекс 3 из 4 — последняя медвежья tease
+
     expect(bearTease.body).not.toBe('Мы тебе не спамим. Мы верим в тебя. Это разные вещи, между прочим')
   })
 
@@ -365,7 +362,7 @@ describe('mealStreaks', () => {
     ]
     const st = mealStreaks(history, 'lunch', key(0))
     expect(st.loggedToday).toBe(true)
-    expect(st.goodStreak).toBe(1) // только вчера; сегодня считается отдельно
+    expect(st.goodStreak).toBe(1)
   })
 
   test('приёмы не путаются между собой', () => {
@@ -379,11 +376,10 @@ describe('mealStreaks', () => {
   })
 
   test('новичок: дни до первой записи журнала не считаются пропущенными', () => {
-    // журнал существует один день (вчера), завтрака в нём не было —
-    // это 1 день пропуска, а не 30: медведь не подкалывает новичка
+
     const history = [{ day: key(1), mealId: 'lunch' }]
     expect(mealStreaks(history, 'breakfast', key(0)).missedStreak).toBe(1)
-    // пустой журнал — вообще без серий
+
     const empty = mealStreaks([], 'lunch', key(0))
     expect(empty.goodStreak).toBe(0)
     expect(empty.missedStreak).toBe(0)

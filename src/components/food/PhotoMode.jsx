@@ -1,17 +1,4 @@
-// Живой режим «Сканер» и «Галерея»: фото блюда → нейросеть напрямую
-// (ключ и адрес — в src/lib/ai-config.js) → результат в SelectedFood.
-// source: 'camera' — камера, 'library' — галерея телефона.
-// При первом входе в «Сканер еды» показывается обучающее окно
-// «Как фотографировать еду» (образец — окно конкурента, скриншот Кати
-// от 11.11): от качества фото зависит точность распознавания.
-// ОФЛАЙН-ОЧЕРЕДЬ (отзыв Кирилла из RuStore, скриншот Кати от 11.11:
-// «опять прошу программу поддерживала офлайн съёмку, после подключения
-// к сети чтобы фото автоматически отправлялись на анализ»): если сети
-// нет, фото уходит в usePhotoQueueStore — как только интернет
-// появляется, первое фото из очереди распознаётся само, без тапа,
-// и открывается обычное окно подтверждения порции. Приоритет — у фото,
-// снятого вручную прямо сейчас; очередь обрабатывается по одному
-// фото за вход, чтобы не заваливать пользователя горой результатов.
+
 
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -29,55 +16,41 @@ import { PORTION_CHIPS, applyPortion, portionActive } from '@/lib/portion-hint'
 import { PhotoGuideModal } from './PhotoGuideModal'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function PhotoMode({ source, onPick }) {
   const themeColors = useThemeColors()
   const [photo, setPhoto] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  // Мягкое синее сообщение о работе очереди — отдельно от красных ошибок
+
   const [note, setNote] = useState('')
-  // Описание «что и сколько на тарелке» (запрос Кати 07.12: «на этом
-  // шаге нужно добавить описание, чего и сколько положено на тарелку»):
-  // уходит в нейросеть вместе с фото — точнее состав и граммовка
+
   const [hint, setHint] = useState('')
 
-  // Чипы-подсказки порции (предложение Кати 07.12): правила тапа —
-  // в src/lib/portion-hint.js (дописать «порция N г», заменить старую
-  // фразу о порции; активный чип — чья граммовка уже в поле)
   const setPortion = (g) => setHint((h) => applyPortion(h, g))
-  // Живой статус сети и очередь офлайн-фото
+
   const online = useIsOnline()
   const queued = usePhotoQueueStore((s) => s.items)
   const addToQueue = usePhotoQueueStore((s) => s.add)
   const removeQueued = usePhotoQueueStore((s) => s.remove)
   const markFailedQueued = usePhotoQueueStore((s) => s.markFailed)
-  // Защита от двойного запуска автопрогонки (эффект перезапускается
-  // на каждое изменение очереди/сети/занятости)
+
   const runningRef = useRef(false)
 
-  // Обучающее окно «Как фотографировать еду»
   const photoGuideSeen = useUiPrefsStore((s) => s.photoGuideSeen)
   const setPhotoGuideSeen = useUiPrefsStore((s) => s.setPhotoGuideSeen)
   const [guideOpen, setGuideOpen] = useState(false)
 
-  // Дневной лимит ИИ-фото (этап 1 монетизации): общий пул «блюдо +
-  // этикетка», бесплатно 3 в день; Premium — безлимит. Автопрогонка
-  // очереди тоже тратит запросы — подчиняется тому же лимиту
   const pro = useProStore((s) => s.pro)
   const photoLeft = useAiUsageStore((s) => aiRemaining(s, 'photo', pro))
 
-  // Автопоказ — один раз на устройство, только при входе в «Сканер еды»
-  // (подсказки про съёмку; в галерее их вызывают кнопкой ниже). Флаг в
-  // useUiPrefsStore — переживает перезапуск приложения.
   useEffect(() => {
     if (source === 'camera' && !photoGuideSeen) setGuideOpen(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [])
 
   function closeGuide() {
     setGuideOpen(false)
-    setPhotoGuideSeen(true) // больше не показываем автоматически
+    setPhotoGuideSeen(true)
   }
 
   const isCamera = source === 'camera'
@@ -92,7 +65,7 @@ export function PhotoMode({ source, onPick }) {
       setError(isCamera
         ? 'Нужно разрешение на камеру (Настройки → Приложения → Expo Go)'
         : 'Нужно разрешение на фото (Настройки → Приложения → Expo Go)')
-      // Сами открываем настройки телефона (отзыв Кати: переход сразу)
+
       openSettingsSoon()
       return
     }
@@ -105,7 +78,7 @@ export function PhotoMode({ source, onPick }) {
         })
     if (!res.canceled && res.assets?.[0]?.uri) {
       setPhoto(res.assets[0].uri)
-      setHint('') // новое фото — старое описание не переносим
+      setHint('')
     }
   }
 
@@ -125,15 +98,13 @@ export function PhotoMode({ source, onPick }) {
     setNote('')
     try {
       const items = await scanFoodImage(photo, undefined, hint)
-      // Списываем ТОЛЬКО успешное распознавание
+
       useAiUsageStore.getState().record('photo')
       onPick(items[0])
       setHint('')
     } catch (e) {
       if (isOfflineError(e)) {
-        // Сети нет: снимок не пропадает — уходит в очередь и распознается
-        // сам при появлении интернета (отзыв Кирилла из RuStore);
-        // описание тарелки сохраняем вместе с фото
+
         const added = addToQueue(photo, hint)
         setPhoto(null)
         setHint('')
@@ -150,29 +121,18 @@ export function PhotoMode({ source, onPick }) {
     }
   }
 
-  // Автопрогонка очереди: экран пуст, сеть есть, в очереди есть фото,
-  // которому пора на распознавание → распознаём само, без тапа. Один
-  // успех за вход: onPick открывает окно подтверждения порции, остальные
-  // фото дождутся следующего входа в сканер. Сетевая ошибка попытку не
-  // тратит — фото просто остаётся в очереди до возвращения сети;
-  // прочие ошибки считаем в attempts и откладываем повтор на полторы
-  // минуты (каждый запрос стоит денег — тем же фото не долбим), после
-  // MAX_ATTEMPTS фото покидает очередь
   const [queueTick, setQueueTick] = useState(0)
 
   useEffect(() => {
     if (!online || busy || photo || runningRef.current) return
     if (!queued.length) return
-    // Лимит исчерпан (free) — очередь подождёт: каждый автозапрос стоит
-    // денег, завтра лимит обновится и очередь сама распознается
+
     if (!useAiUsageStore.getState().canUse('photo', pro)) return
-    // первое фото, которому пора (после не-сетевой ошибки повтор
-    // разрешён не раньше nextAttemptAt)
+
     const now = Date.now()
     const next = queued.find((it) => !it.nextAttemptAt || now >= it.nextAttemptAt)
     if (!next) {
-      // все фото «пержат» — самый ранний retry дёрнет тик, и эффект
-      // пересмотрит очередь
+
       const earliest = Math.min(
         ...queued.map((it) => it.nextAttemptAt || 0).filter(Boolean)
       )
@@ -186,7 +146,7 @@ export function PhotoMode({ source, onPick }) {
     ;(async () => {
       try {
         setPhoto(next.uri)
-        // Подсказка фото из очереди — видимая и уходит в ИИ
+
         setHint(next.hint || '')
         setNote('Распознаём фото из очереди…')
         try {
@@ -197,7 +157,7 @@ export function PhotoMode({ source, onPick }) {
           setHint('')
         } catch (e) {
           if (isOfflineError(e)) {
-            // сеть пропала во время распознавания — фото остаётся в очереди
+
             setPhoto(null)
             setHint('')
             setNote('Интернет пропал — фото осталось в очереди, распознаем при появлении сети')
@@ -220,7 +180,7 @@ export function PhotoMode({ source, onPick }) {
         runningRef.current = false
       }
     })()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [online, queued, photo, busy, queueTick, pro, photoLeft])
 
   return (
@@ -244,8 +204,7 @@ export function PhotoMode({ source, onPick }) {
             нажмите «Другое фото» и переснимите.
           </Text>
 
-          {/* Описание тарелки (запрос Кати 07.12): что и сколько положено —
-              нейросеть точнее определит состав и вес порции. Необязательно */}
+          { }
           <Text className="mt-3 font-sans text-[15px] font-semibold uppercase text-bear-sub">
             Что на тарелке и сколько (необязательно)
           </Text>
@@ -260,10 +219,7 @@ export function PhotoMode({ source, onPick }) {
             className="mt-1.5 min-h-[70px] rounded-2xl border border-bear-line bg-bear-overlay px-4 py-2.5 text-[17.5px] leading-[21px] text-bear-text"
           />
 
-          {/* Чипы-подсказки «порция 150/200/300 г» (предложение Кати
-              07.12): один тап вместо набора текста; активный чип — с
-              граммовкой, уже лежащей в описании, подкрашен градиентом
-              темы (тот же паттерн, что у пилюль периодов) */}
+          { }
           <View className="mt-2 flex-row flex-wrap gap-2">
             {PORTION_CHIPS.map((g) => {
               const active = portionActive(hint, g)
@@ -309,8 +265,7 @@ export function PhotoMode({ source, onPick }) {
           <Text className="mt-2 px-6 text-center text-[16.5px] text-bear-sub">
             Сфотографируйте блюдо — ИИ определит продукт и калорийность
           </Text>
-          {/* Кнопка повторного вызова обучающего окна (отзыв Кати:
-              подсказки со скриншота конкурента должны быть всегда доступны) */}
+          { }
           <Pressable
             onPress={() => setGuideOpen(true)}
             accessibilityRole="button"
@@ -332,7 +287,7 @@ export function PhotoMode({ source, onPick }) {
         <Text className="mt-3 text-[15.5px] leading-[19px] text-[#93C5FD]">{note}</Text>
       ) : null}
 
-      {/* Остаток дневного лимита ИИ-фото: только для бесплатного тарифа */}
+      { }
       {!pro ? (
         <Text className="mt-3 text-[14.5px] leading-[18px] text-bear-dim">
           {photoLeft > 0
@@ -341,9 +296,7 @@ export function PhotoMode({ source, onPick }) {
         </Text>
       ) : null}
 
-      {/* Очередь офлайн-фото: сколько ждёт и что с ней будет (отзыв
-          Кирилла из RuStore — «офлайн съёмка, после подключения к сети
-          чтобы фото автоматически отправлялись на анализ») */}
+      { }
       {queued.length > 0 && (
         <View className="mt-3 flex-row items-center gap-2 rounded-2xl border border-bear-accentBorder bg-bear-accentFaint px-3.5 py-2.5">
           <CloudUpload size={16} color={themeColors.accentSoft} />
@@ -372,8 +325,7 @@ export function PhotoMode({ source, onPick }) {
           disabled={!photo || busy}
           className={`flex-1 overflow-hidden rounded-2xl ${!photo || busy ? 'opacity-40' : ''}`}
         >
-          {/* раскладка — только через style: className на сторонних
-              компонентах (expo-linear-gradient) NativeWind не применяет */}
+          { }
           <LinearGradient
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -405,7 +357,7 @@ export function PhotoMode({ source, onPick }) {
         появится.
       </Text>
 
-      {/* Обучающее окно «Как фотографировать еду» */}
+      { }
       <PhotoGuideModal visible={guideOpen} onClose={closeGuide} />
     </ScrollView>
   )

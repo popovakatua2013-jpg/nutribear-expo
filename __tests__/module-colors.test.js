@@ -1,16 +1,4 @@
-// Страховка от краша «Property 'colors' doesn't exist» (отзыв Кати
-// 25.11: вкладка «План» и «Покупки» падали при открытии). Причина:
-// палитра вкладки «План» переехала со статичного импорта
-// `import { C as colors }` на хук `usePlanPalette()` внутри компонента,
-// а часть файлов продолжала ссылаться на colors в МОДУЛЬНЫХ стилях
-// (const styles = { … colors.text … }). styles вычисляются при импорте
-// модуля, colors там не существует — ReferenceError ронял весь экран.
-//
-// Тест читает все исходники src/ и app/ и требует инвариант: если
-// colors НЕ определён на верхнем уровне модуля (import / const / let),
-// то ни один ВЕРХНЕУРОВНЕВЫЙ блок `const X = { … }` (например,
-// модульные styles) не содержит ссылок colors.*. Ссылки внутри тел
-// функций — легальны (colors объявлен хуком в начале компонента).
+
 
 const fs = require('fs')
 const path = require('path')
@@ -28,20 +16,16 @@ function listFiles(dir, acc = []) {
   return acc
 }
 
-// Найти в модуле ссылки colors.* вне тел функций:
-// 1) строки верхнего уровня (без отступа) с colors.
-// 2) тела верхнеуровневых блоков const X = { … }: от объявления до
-//    закрывающей `}` без отступа — внутри этих тел colors недоступен.
 function topLevelColorRefs(lines) {
   const hits = []
-  let blockEnd = -1 // индекс строки, на которой закрыт открытый блок
+  let blockEnd = -1
   for (let i = 0; i < lines.length; i++) {
     if (i <= blockEnd) continue
     const l = lines[i]
     if (!l || l.startsWith('//') || l.startsWith('*') || l.startsWith('/*')) continue
-    // 1) прямая ссылка на верхнем уровне
+
     if (/^[^\s/*].*\bcolors\s*[.[]/.test(l)) hits.push({ line: i + 1, text: l.trim() })
-    // 2) тело верхнеуровневого const X = { … } (до `}` без отступа)
+
     const m = l.match(/^const\s+\w+\s*=\s*\{\s*$/)
     if (m) {
       let end = -1
@@ -67,8 +51,7 @@ describe('модульные ссылки на colors (краш Property colors 
     const broken = []
     for (const f of files) {
       const lines = fs.readFileSync(f, 'utf8').split('\n')
-      // colors определён на верхнем уровне: import … colors … либо
-      // const/let на первом уровне вложенности (деструктуризация тоже)
+
       const defined = lines.some((l) =>
         /^import\s[^;]*\bcolors\b/.test(l) ||
         /^(const|let)\s[^=;{]*\bcolors\b/.test(l) ||

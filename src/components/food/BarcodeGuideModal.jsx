@@ -1,16 +1,10 @@
-// Обучающее окно «Как сканировать штрихкод» — по образцу окна конкурента
-// (скриншот Кати 16.11 из чужого приложения): 4 подсказки + ДВА примера
-// рядом (штрихкод и квадратный код «Честный знак»). Примеры нарисованы
-// View-моками — настоящие снимки не нужны: главное — показать, как
-// выглядит код на упаковке. Показывается один раз при первом входе в
-// «Сканер штрихкода»; вернуть — кнопка (i) рядом с фонариком.
+
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { Barcode, Camera, Focus, Scan, Sun } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 const TIPS = [
   {
@@ -35,7 +29,6 @@ const TIPS = [
   },
 ]
 
-// Мок штрихкода: фиксированный набор полос разной ширины + цифры внизу
 function BarcodeMock() {
   const BARS = [3, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 2, 1, 1, 3]
   return (
@@ -62,8 +55,6 @@ function BarcodeMock() {
   )
 }
 
-// Мок квадратного кода «Честный знак»: сетка 11×11 с «поисковыми»
-// квадратами по углам, как у Data Matrix
 const QR_ROWS = [
   '11111010011',
   '10001001001',
@@ -108,7 +99,7 @@ export function BarcodeGuideModal({ visible, onClose }) {
   const themeColors = useThemeColors()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Тап по тёмному фону тоже закрывает — как в окне «Как фотографировать еду» */}
+      { }
       <Pressable
         className="flex-1 items-center justify-center bg-black/70 px-4"
         onPress={onClose}
@@ -120,7 +111,7 @@ export function BarcodeGuideModal({ visible, onClose }) {
           className="w-full max-w-[420px] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
         >
           <ScrollView bounces={false} contentContainerStyle={{ padding: 20 }}>
-            {/* Шапка: иконка сканера, заголовок, крестик */}
+            { }
             <View className="flex-row items-center gap-2">
               <Scan size={20} color={themeColors.accentSoft} />
               <Text className="min-w-0 flex-1 font-bold text-[20px] text-bear-text">
@@ -132,7 +123,7 @@ export function BarcodeGuideModal({ visible, onClose }) {
               Чтобы мишка нашёл продукт в открытой базе
             </Text>
 
-            {/* Четыре подсказки — как в окне конкурента */}
+            { }
             <View className="mt-4 gap-2">
               {TIPS.map((tip) => (
                 <View
@@ -154,7 +145,7 @@ export function BarcodeGuideModal({ visible, onClose }) {
               ))}
             </View>
 
-            {/* Два примера рядом — как у конкурента: штрихкод и квадратный код */}
+            { }
             <View className="mt-4 flex-row gap-2">
               <BarcodeMock />
               <SquareCodeMock />
@@ -163,7 +154,7 @@ export function BarcodeGuideModal({ visible, onClose }) {
               Примеры: обычный штрихкод и квадратный «Честный знак»
             </Text>
 
-            {/* Кнопка «Понятно» — фирменный градиент, как у «Распознать» */}
+            { }
             <Pressable
               onPress={onClose}
               accessibilityRole="button"

@@ -1,10 +1,4 @@
-// Карточка «Персональная подсказка» на Главной — совет по дневнику
-// питания (отзыв Кати: «следующий шаг по подсказкам — персональные,
-// например „за 3 дня белка меньше нормы — вес стоит“» — и с крестиком).
-// Логика — чистая foodInsight() в lib/data/insights.js; данные — журнал
-// питания (прошлые дни), живое «сегодня» (дневник + вода) и вес.
-// Крестик прячет подсказку до конца дня — назавтра она может смениться
-// другой (useUiPrefsStore.insightHiddenDay).
+
 
 import { useMemo } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -20,7 +14,6 @@ import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import { NeonCard } from '../ui/NeonCard'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function FoodInsight() {
   const themeColors = useThemeColors()
   const foodHistory = useFoodStore((s) => s.history)
@@ -34,9 +27,7 @@ export function FoodInsight() {
   const dismissInsight = useUiPrefsStore((s) => s.dismissInsight)
 
   const insight = useMemo(() => {
-    // Прошлые 6 дней — из журнала питания (по ключу дня) и дневной
-    // истории (вода, сон из трекера «лёг/встал»), сегодня — живые
-    // значения сторов (сон сегодня уже лежит в истории дня)
+
     const byDay = nutrientsByDay(foodHistory)
     const todayKey = dayKeyOf()
     const rows = []
@@ -53,19 +44,15 @@ export function FoodInsight() {
       })
     }
     return foodInsight({ rows, goals, weights, goalId, weightKg })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [foodHistory, goals, weights, waterMl, historyDays, goalId, weightKg])
 
-  // Скрыли крестиком сегодня — не показываем (завтра может прийти другая)
   if (!insight || insightHiddenDay === dayKeyOf()) return null
 
   return (
-    // Правка Кати 25.11, четвёртый круг: «уведомление „мало белка“ и
-    // другие — перекрасить согласно теме»: подсказка теперь на NeonCard —
-    // градиентная поверхность и кайма темы вместо плоской bodyCard, чип
-    // лампочки — акцент темы (чужой синий rgba(77,124,254) убран)
+
     <NeonCard accessibilityLabel={`Персональная подсказка: ${insight.title}`} className="p-3.5">
-      {/* Крестик — прячет подсказку до конца дня (отзыв Кати) */}
+      { }
       <Pressable
         onPress={() => dismissInsight(dayKeyOf())}
         accessibilityRole="button"

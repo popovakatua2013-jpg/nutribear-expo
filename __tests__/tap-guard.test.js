@@ -1,13 +1,7 @@
-// tapGuard — защита от двойного тапа на кнопках добавления
-// (урок из отзывов конкурента: «сохраняются сразу три дублирующиеся
-// записи»). Первое нажатие выполняет действие, повторные в пределах
-// окна игнорируются, после окна действие снова работает.
+
 
 const { tapGuard } = require('@/lib/tap-guard')
 
-// Базовое «сейчас» — не 0: у guard начальное last = 0, и при
-// Date.now() < окна первый вызов считался бы «повтором» (в реальном
-// приложении время миллисекундное и огромное, но тест проверяет честно)
 const T0 = 1000000
 
 describe('tapGuard: защита от двойного тапа', () => {
@@ -33,10 +27,10 @@ describe('tapGuard: защита от двойного тапа', () => {
     const g = tapGuard(1200)
     const fn = jest.fn()
     g(fn)
-    spy.mockImplementation(() => T0 + 300) // второй тап через 300 мс
+    spy.mockImplementation(() => T0 + 300)
     expect(g(fn)).toBe(false)
     expect(fn).toHaveBeenCalledTimes(1)
-    spy.mockImplementation(() => T0 + 1000) // даже через секунду — ещё окно
+    spy.mockImplementation(() => T0 + 1000)
     expect(g(fn)).toBe(false)
     expect(fn).toHaveBeenCalledTimes(1)
   })
@@ -45,7 +39,7 @@ describe('tapGuard: защита от двойного тапа', () => {
     const g = tapGuard(1200)
     const fn = jest.fn()
     g(fn)
-    spy.mockImplementation(() => T0 + 1300) // окно истекло
+    spy.mockImplementation(() => T0 + 1300)
     expect(g(fn)).toBe(true)
     expect(fn).toHaveBeenCalledTimes(2)
   })
@@ -55,6 +49,6 @@ describe('tapGuard: защита от двойного тапа', () => {
     const fn = jest.fn()
     g(fn)
     spy.mockImplementation(() => T0 + 900)
-    expect(g(fn)).toBe(true) // уже за пределами окна 800 мс
+    expect(g(fn)).toBe(true)
   })
 })

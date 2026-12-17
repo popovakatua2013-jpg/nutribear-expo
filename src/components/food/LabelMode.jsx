@@ -1,6 +1,4 @@
-// Режим «Этикетка»: фото таблицы пищевой ценности с упаковки →
-// нейросеть читает строки «на 100 г» → значения подставляются в
-// экран подтверждения порции. Точнее, чем распознавание всего блюда.
+
 
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native'
@@ -16,7 +14,6 @@ import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import { LabelGuideModal } from './LabelGuideModal'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function LabelMode({ onPick }) {
   const themeColors = useThemeColors()
   const { toast } = useToast()
@@ -24,26 +21,20 @@ export function LabelMode({ onPick }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  // Обучающее окно «Как снимать этикетку» — по образцу подсказок
-  // «тарелка» и «штрихкод» (просьба Кати 16.11): показывается один
-  // раз при входе в режим, вернуть — ссылка под описанием режима
   const labelGuideSeen = useUiPrefsStore((s) => s.labelGuideSeen)
   const setLabelGuideSeen = useUiPrefsStore((s) => s.setLabelGuideSeen)
   const [guideOpen, setGuideOpen] = useState(false)
 
-  // Автопоказ окна — один раз на устройство, при первом входе в режим
   useEffect(() => {
     if (!labelGuideSeen) setGuideOpen(true)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [])
 
   function closeGuide() {
     setGuideOpen(false)
-    setLabelGuideSeen(true) // больше не показываем автоматически
+    setLabelGuideSeen(true)
   }
 
-  // Дневной лимит ИИ-фото — общий пул с PhotoMode (блюдо + этикетка,
-  // бесплатно 3 в день); Premium — безлимит
   const pro = useProStore((s) => s.pro)
   const photoLeft = useAiUsageStore((s) => aiRemaining(s, 'photo', pro))
 
@@ -58,7 +49,7 @@ export function LabelMode({ onPick }) {
           ? 'Нужно разрешение на камеру (Настройки → Приложения → Expo Go)'
           : 'Нужно разрешение на фото (Настройки → Приложения → Expo Go)'
       )
-      // Сами открываем настройки телефона (отзыв Кати: переход сразу)
+
       openSettingsSoon()
       return
     }
@@ -88,7 +79,7 @@ export function LabelMode({ onPick }) {
     setError('')
     try {
       const item = await scanNutritionLabel(uri, undefined, force)
-      // Списываем ТОЛЬКО успешное распознавание
+
       useAiUsageStore.getState().record('photo')
       toast({
         title: '🏷️ Этикетка распознана',
@@ -111,7 +102,7 @@ export function LabelMode({ onPick }) {
         подставятся сами. Распознанные значения можно поправить перед добавлением.
       </Text>
 
-      {/* Ссылка «как снимать этикетку» — вернуть обучающее окно вручную */}
+      { }
       <Pressable
         onPress={() => setGuideOpen(true)}
         accessibilityRole="button"
@@ -124,7 +115,7 @@ export function LabelMode({ onPick }) {
         </Text>
       </Pressable>
 
-      {/* Остаток дневного лимита ИИ-фото: только для бесплатного тарифа */}
+      { }
       {!pro ? (
         <Text className="mt-2 px-1 text-[13.5px] leading-[17px] text-bear-dim">
           {photoLeft > 0
@@ -185,10 +176,7 @@ export function LabelMode({ onPick }) {
           >
             <ScanSearch size={18} color="#FFFFFF" />
           </LinearGradient>
-          {/* «Распознать заново» — свежий запрос к нейросети мимо кэша.
-              Отзыв Кати 16.12: «сканирую разные этикетки — показывает
-              молочные продукты» — так можно переспросить ИИ, если ответ
-              выглядит чужим, не переснимая фото */}
+          { }
           <Pressable
             onPress={() => recognize(photo, true)}
             disabled={busy}
@@ -226,7 +214,7 @@ export function LabelMode({ onPick }) {
         </View>
       ) : null}
 
-      {/* Обучающее окно «Как снимать этикетку» */}
+      { }
       <LabelGuideModal visible={guideOpen} onClose={closeGuide} />
     </ScrollView>
   )

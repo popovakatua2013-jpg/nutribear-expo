@@ -1,5 +1,5 @@
-// Babel-шим: Metro на web отдаёт бандл классическим скриптом, где
-// import.meta запрещён (встречается в zustand v5). Заменяем на объект.
+
+
 module.exports = function ({ types: t }) {
   const MODE = t.stringLiteral(
     process.env.BABEL_ENV || process.env.NODE_ENV || 'development'
@@ -8,7 +8,7 @@ module.exports = function ({ types: t }) {
     name: 'import-meta-shim',
     visitor: {
       MetaProperty(path) {
-        // трогаем только import.meta (new.target не затрагиваем)
+
         if (path.node.meta.name !== 'import') return
         path.replaceWith(
           t.objectExpression([

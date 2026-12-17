@@ -1,10 +1,4 @@
-// Модалка «История приёмов»: журнал добавленной еды по дням.
-// История не сбрасывается «Новый день» — видно прошлые дни.
-// Поиск по названию блюда + фильтр по приёму пищи — работают вместе,
-// фильтруют журнал по всем дням. Есть фильтр «Пользовательские
-// перекусы» — записи в свои дополнительные приёмы пищи («Перекус 2»,
-// «Перекус 3»…, в том числе уже удалённые). Кнопка «+» у блюда —
-// записать его снова в любой приём пищи. Кнопка скачивания — экспорт в CSV.
+
 
 import { useMemo, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -27,14 +21,10 @@ import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
-
 const DAY_MS = 86400000
 
-// Фильтр по приёму пищи: «Все» + встроенные приёмы (названия — как в списке)
 const MEAL_FILTERS = [{ id: 'all', label: 'Все' }]
 
-// Ключ дня по ЛОКАЛЬНЫМ часам (как в useHistoryStore и дневнике) —
-// раньше был UTC, и записи после полуночи уходили «во вчера»
 const dayKey = (date) => {
   const d = new Date(date)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -49,7 +39,6 @@ function dayTitle(key) {
   return `${d}.${m}.${y}`
 }
 
-// Название приёма пищи: встроенный или пользовательский перекус
 function resolveMealName(id, customMeals) {
   return (
     MEALS.find((m) => m.id === id)?.name ||
@@ -63,24 +52,18 @@ export function HistoryModal({ visible, onClose }) {
   const history = useFoodStore((s) => s.history)
   const customMeals = useFoodStore((s) => s.customMeals)
   const addEntry = useFoodStore((s) => s.addEntry)
-  // Premium: вся история + экспорт дневника в файл (задача Кати 23.11
-  // «усилить Premium»). Бесплатно — последние FREE_LIMITS.historyDays
-  // дней; данные при этом НЕ удаляются — режется только отображение,
-  // после оплаты вся история видна сразу
+
   const pro = useProStore((s) => s.pro)
   const { toast } = useToast()
-  // Отступ от полосы навигации — вся карточка выше системных кнопок;
-  // при открытой клавиатуре — от клавиатуры (аудит Кати 09.12)
+
   const kb = useKeyboardGuard()
   const sheetPad = useSheetPad(kb.padBottom)
-  const [reAddId, setReAddId] = useState(null) // блюдо, для которого открыт выбор приёма
-  const [query, setQuery] = useState('') // поиск по названию блюда
-  const [mealFilter, setMealFilter] = useState('all') // фильтр по приёму пищи
-  // Защита от двойного тапа — иначе успевали записаться дубли
-  // (урок из отзывов конкурента)
+  const [reAddId, setReAddId] = useState(null)
+  const [query, setQuery] = useState('')
+  const [mealFilter, setMealFilter] = useState('all')
+
   const reAddOnce = useRef(tapGuard()).current
 
-  // Записать блюдо из журнала снова — в выбранный приём пищи
   function reAdd(row, meal) {
     reAddOnce(() => {
       readdRow(addEntry, meal.id, row)
@@ -92,22 +75,15 @@ export function HistoryModal({ visible, onClose }) {
     })
   }
 
-  // Граница бесплатного просмотра: ключ самого старого видимого дня
-  // (null у Premium). Считаем на каждом открытии — модалка может быть
-  // открыта несколько дней подряд
   const cutoff = visible ? historyCutoffKey(new Date(), pro) : null
 
-  // Группировка по дням, новые сверху. Поиск фильтрует по названию,
-  // фильтр-пилюли — по приёму пищи; работают вместе, дни без совпадений
-  // прячутся целиком. Бесплатный тариф: дни старше границы не показываются
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()
     const map = new Map()
     for (const row of filterHistoryByCutoff(history, cutoff)) {
       if (q && !String(row.name || '').toLowerCase().includes(q)) continue
       if (mealFilter === 'custom') {
-        // Свои приёмы пищи: всё, что не встроенный приём. Записи в уже
-        // удалённые «Перекус 2/3» тоже здесь — журнал их помнит
+
         if (MEALS.some((m) => m.id === row.mealId)) continue
       } else if (mealFilter !== 'all' && row.mealId !== mealFilter) continue
       if (!map.has(row.day)) map.set(row.day, [])
@@ -121,9 +97,7 @@ export function HistoryModal({ visible, onClose }) {
   const foundCount = useMemo(() => groups.reduce((n, [, rows]) => n + rows.length, 0), [groups])
 
   async function exportCsv() {
-    // Экспорт дневника в файл — часть Premium (задача Кати 23.11:
-    // «усилить Premium — экспорт отчётов в файл»). Резервная копия
-    // («Ещё») остаётся бесплатной целиком — это GDPR и сохранность данных
+
     if (!pro) {
       toast({
         title: '👑 Экспорт дневника — в Premium',
@@ -149,15 +123,14 @@ export function HistoryModal({ visible, onClose }) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Отступ от полосы навигации — вся карточка выше системных кнопок;
-          при открытой клавиатуре — от клавиатуры (guard следит за ужатием) */}
+      { }
       <View
         className="flex-1 justify-end bg-black/60 px-3"
         style={{ paddingBottom: sheetPad }}
         onLayout={kb.onLayout}
       >
         <View className="h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
-          {/* Шапка */}
+          { }
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 pr-2">
               <View className="flex-row items-center gap-2">
@@ -181,9 +154,7 @@ export function HistoryModal({ visible, onClose }) {
             <ModalClose onPress={onClose} />
           </View>
 
-          {/* Фильтр по приёму пищи + поиск — работают вместе.
-              «Пользовательские перекусы» — записи в свои дополнительные
-              приёмы пищи (в том числе в уже удалённые) */}
+          { }
           <View className="px-4 pt-3">
             <View className="flex-row flex-wrap gap-1.5">
               {MEAL_FILTERS.concat(
@@ -241,13 +212,11 @@ export function HistoryModal({ visible, onClose }) {
             )}
           </View>
 
-          {/* Список по дням */}
+          { }
           <ScrollView showsVerticalScrollIndicator={false} className="flex-1 px-4 pt-3">
             {groups.length === 0 ? (
               mealFilter === 'custom' && !query.trim() ? (
-                // Свои перекусы создаются в окне «Все приёмы пищи»
-                // (на главной кнопки «+ Добавить перекус» больше нет —
-                // отзыв Кати: «Перекус 2/3/4 туда не добавлять»)
+
                 <Text className="px-5 py-8 text-center font-sans text-[15.5px] leading-snug text-bear-sub">
                   Здесь появятся записи в свои перекусы «Перекус 2», «Перекус 3»…
                   {'\n\n'}
@@ -273,7 +242,7 @@ export function HistoryModal({ visible, onClose }) {
                               {r.name}
                             </Text>
                             <Text numberOfLines={1} className="font-sans text-[15px] text-bear-sub2">
-                              {/* штучные записи: «2 яйца · 110 г» (штучный учёт) */}
+                              { }
                               {`${r.mealName} · ${portionLabel(r) ? `${portionLabel(r)} · ` : ''}${formatNum(r.kcal)} ккал${
                                 r.time ? ` · ${r.time}` : ''
                               }${r.note ? ` · 📝 ${r.note}` : ''}`}
@@ -289,7 +258,7 @@ export function HistoryModal({ visible, onClose }) {
                           </Pressable>
                         </View>
 
-                        {/* выбор приёма пищи для повторной записи */}
+                        { }
                         {reAddId === r.id && (
                           <View className="mt-1 flex-row gap-1 px-3">
                             {MEALS.map((m) => (
@@ -314,9 +283,7 @@ export function HistoryModal({ visible, onClose }) {
               </View>
             )}
 
-            {/* Бесплатный тариф: подсказка про лимит просмотра (усиление
-                Premium 23.11). Данные не удаляются — Premium сразу
-                открывает всю историю */}
+            { }
             {!pro && (
               <View className="mb-2 mt-1 rounded-2xl border border-amber-400/25 bg-amber-400/10 px-4 py-3">
                 <Text className="font-semibold text-[15px] text-amber-300">

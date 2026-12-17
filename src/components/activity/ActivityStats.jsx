@@ -1,26 +1,4 @@
-// Ряд из трёх карточек за сегодня: «Шаги», «Вода», «Активность» — в одну
-// строку (361dp ≈ 96dp на карточку). Оформление по макету Кати: сверху
-// каждой карточки подпись «Сегодня», цветной чип-иконка на градиенте,
-// крупное значение с целью («0 / 7 000»), подпись с маленькой иконкой
-// и внизу пилюля итога с цветной галочкой («осталось 7 000»).
-// Кнопки «+» убраны по отзыву Кати: тап по карточке и есть добавить/
-// открыть — «Шаги» открывает ввод шагов, «Вода» — стаканы за день
-// (долгий тап — изменить цель воды). Блок тренировок живёт сразу под
-// плитками (ExerciseSection, вернули по решению Кати): тап по плитке
-// «Активность» открывает окно «что посчитано» (тренировки + шаги —
-// отзыв Кати от 10.11: «блок не открывается — должно быть видно, что
-// именно посчитано в активность»; долгий тап — изменить цель сжигания).
-// Тексты однострочные и при нехватке ширины сжимаются
-// (adjustsFontSizeToFit), а не обрезаются. Карточку «Калории» убрали
-// ранее — она дублировала сводку. История по дням — во вкладке
-// «Дневник» (тап по карточке-итогу в «Отчётах»).
-// Поверхность плиток — GradientTile (правка Кати 25.11, пятый круг:
-// «активность дня — не совпадает с блоком „Съедено сегодня“ по
-// оформлению»): плоская bodyCard с серой рамкой читалась «дырой» между
-// светящимися блоками главной. Теперь каждая плитка — градиентная
-// поверхность с неоновой каймой активной темы (GradientTile, тот же
-// язык, что у NeonCard, но без ореолов — плиткам свечение наружу не
-// нужно).
+
 
 import { Pressable, Text, View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -36,8 +14,6 @@ import { formatLiters } from '@/lib/data/reports'
 import { useThemeColors } from '@/lib/use-theme'
 import { GradientTile } from '../ui/GradientTile'
 
-
-// однострочный текст, который при нехватке ширины сжимается, а не режется
 function FitLine({ className, maxFontSizeMultiplier = 1.25, style, children }) {
   return (
     <Text
@@ -71,7 +47,7 @@ function StatCard({ colors, Icon, LabelIcon, label, value, sub, foot, onPress, o
       className={`min-w-0 flex-1 ${onPress || onLongPress ? 'active:opacity-80' : ''}`}
     >
       <GradientTile radius={16} className="items-center px-1.5 pb-2.5 pt-2">
-      {/* «Сегодня» — подпись сверху каждой карточки (запрос Кати) */}
+      { }
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={1.2}
@@ -80,7 +56,7 @@ function StatCard({ colors, Icon, LabelIcon, label, value, sub, foot, onPress, o
         Сегодня
       </Text>
 
-      {/* иконка-чип на градиенте — по макету, крупнее прежней */}
+      { }
       <LinearGradient
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -97,7 +73,7 @@ function StatCard({ colors, Icon, LabelIcon, label, value, sub, foot, onPress, o
         <Icon size={20} color="#FFFFFF" strokeWidth={2.2} />
       </LinearGradient>
 
-      {/* значение + цель крупно по центру */}
+      { }
       <FitLine
         maxFontSizeMultiplier={1.2}
         className="mt-2 text-center font-extrabold text-[23px] leading-tight tracking-tight text-bear-text"
@@ -111,9 +87,7 @@ function StatCard({ colors, Icon, LabelIcon, label, value, sub, foot, onPress, o
         {sub}
       </FitLine>
 
-      {/* подпись с маленькой иконкой — как на макете. LabelIcon обязателен
-          у каждой карточки — страховка ниже не даёт отсутствующей иконке
-          уронить весь экран (краш «displayName of undefined») */}
+      { }
       <View className="mt-2 w-full flex-row items-center justify-center gap-1">
         {LabelIcon ? (
           <LabelIcon size={12} color={colors.tint} strokeWidth={2.2} />
@@ -126,20 +100,15 @@ function StatCard({ colors, Icon, LabelIcon, label, value, sub, foot, onPress, o
         </FitLine>
       </View>
 
-      {/* пилюля итога — есть у всех карточек, поэтому ряды одной высоты */}
+      { }
       {foot}
       </GradientTile>
     </Root>
   )
 }
 
-// Итоговая пилюля карточки: цветная галочка + текст («осталось 7 000»),
-// всегда присутствует (даже «цель не задана»), чтобы верхний и нижний
-// ряды были одинаковой высоты
 function Foot({ tone = 'muted', children }) {
-  // Цвета подписи — из темы (правка Кати 25.11: «проверь по всем темам»):
-  // «хорошо» светится темой, предупреждение — тревожным цветом темы,
-  // «небо» (вода) — мягким оттенком темы
+
   const themeColors = useThemeColors()
   const map = {
     good: { dot: themeColors.good, text: themeColors.good },
@@ -166,10 +135,10 @@ export function ActivityStats({
   stepsGoal, waterGoalMl, burnGoal, onEditBurnGoal,
   onOpenWater, onEditWaterGoal,
   onOpenStepsInput,
-  onOpenActivity, // тап по «Активность» — что посчитано (тренировки + шаги)
+  onOpenActivity,
 }) {
   const themeColors = useThemeColors()
-  // остаток/перебор по шагам: короткие формулировки, чтобы влезать в карточку
+
   const stepsLeft = stepsGoal - steps
   const stepsFoot = stepsGoal > 0 ? (
     steps > stepsGoal ? (
@@ -183,11 +152,6 @@ export function ActivityStats({
     <Foot>цель не задана</Foot>
   )
 
-  // у «Активности» итоговая пилюля: процент дневной цели по минутам.
-  // Правка Кати 25.11 (четвёртый круг: «на вкладке активность сегодня
-  // % от цели не перекрашен»): фиксированные фиолетово/изумрудные классы
-  // (violet-400/emerald-300) заменены токенами темы — цель достигнута —
-  // «хорошо» темы, в процессе — акцент темы
   const minutesDone = minutesGoal > 0 && minutes >= minutesGoal
   const minutesFoot = (
     <View className="mt-2 w-full flex-row items-center gap-1 rounded-full bg-bear-overlay px-1 py-1">
@@ -226,20 +190,19 @@ export function ActivityStats({
 
   const cards = [
     {
-      // Цвет плитки — из темы (в неонах светится тем же неоном, что и
-      // вся «Главная»; правка Кати 25.11)
+
       colors: {
         border: 'border-bear-accentBorder',
         icon: [themeColors.accentBright, themeColors.accent],
         tint: themeColors.accentBright,
       },
       Icon: Footprints,
-      LabelIcon: Footprints, // маленькая иконка в подписи — как на макете
+      LabelIcon: Footprints,
       label: 'Шаги сегодня',
       value: formatNum(steps),
       sub: `/ ${formatNum(stepsGoal)}`,
       foot: stepsFoot,
-      onPress: onOpenStepsInput, // тап — записать шаги вручную (за сегодня)
+      onPress: onOpenStepsInput,
     },
     {
       colors: {
@@ -248,43 +211,36 @@ export function ActivityStats({
         tint: themeColors.accentSoft,
       },
       Icon: Droplets,
-      LabelIcon: Droplets, // маленькая иконка в подписи — как на макете
+      LabelIcon: Droplets,
       label: 'Вода',
       value: `${waterPct}%`,
       sub: `из ${formatLiters(waterGoalMl)} · ${formatNum(waterMl)} мл`,
       foot: waterFoot,
-      onPress: onOpenWater, // тап — изменить стаканы за день
-      onLongPress: onEditWaterGoal, // долгий тап — изменить цель воды
+      onPress: onOpenWater,
+      onLongPress: onEditWaterGoal,
     },
     {
       colors: {
-        // Рамка — accentBorder темы (правка Кати 25.11, четвёртый круг:
-        // «все рамки согласно темам» — у «Активности» оставался чужой
-        // фиолетовый border-violet-400/25)
+
         border: 'border-bear-accentBorder',
-        // Плитка «Активность» — градиентом активной темы (правка Кати
-        // «сделай в точности как на скрине»: плитки светятся неоном темы)
+
         icon: [themeColors.accentBright, themeColors.accent],
         tint: themeColors.accentBright,
       },
       Icon: Dumbbell,
-      LabelIcon: Flame, // у «Активности» подпись с огоньком — как на макете
+      LabelIcon: Flame,
       label: 'Активность',
       value: `${minutes} мин`,
       sub: `из ${formatNum(minutesGoal)} мин`,
-      // процент цели по минутам — в итоговой пилюле; процент сжигания
-      // живёт в сводке и на долгом тапе
+
       foot: minutesFoot,
-      // тап — окно «что посчитано в активность» (тренировки + шаги,
-      // отзыв Кати от 10.11); долгий тап — изменить цель сжигания
+
       onPress: onOpenActivity,
       onLongPress: onEditBurnGoal,
       longHint: 'Долгий тап — изменить цель сжигания',
     },
   ]
 
-  // Компактный ряд: три карточки в одну строку — «Шаги», «Вода»,
-  // «Активность»; flex-1 делит ширину поровну, текст сжимается сам.
   return (
     <View className="flex-row gap-2">
       {cards.map((c) => <StatCard key={c.label} {...c} />)}

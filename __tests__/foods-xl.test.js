@@ -1,6 +1,4 @@
-// Тесты большой базы продуктов (foods-xl/foods-xl2/foods-xl3): структура,
-// согласованность ккал с БЖУ (правило 4/9/4, у алкоголя — табличная из этанола),
-// реалистичные порции, отсутствие дублей id/названий, покрытие категорий.
+
 
 import { XL_FOODS } from '@/lib/data/foods-xl'
 import { XL2_FOODS } from '@/lib/data/foods-xl2'
@@ -9,8 +7,6 @@ import { FOODS } from '@/lib/data/foods'
 
 const NEW_FOODS = [...XL_FOODS, ...XL2_FOODS, ...XL3_FOODS]
 
-// Алкоголь: калорийность из этанола (~7 ккал/г), поэтому правило 4/9/4 к нему
-// неприменимо — ккал берутся табличные, БЖУ почти нулевые.
 const ALCOHOL_IDS = new Set([
   'xl-cider',
   'xl-champagne-brut',
@@ -68,7 +64,7 @@ describe('foods-xl — большая база: структура данных'
     for (const f of NEW_FOODS) {
       if (ALCOHOL_IDS.has(f.id)) continue
       const expected = 4 * f.p + 9 * f.f + 4 * f.c
-      if (expected < 5) continue // у нулевых продуктов (чай) формула вырождается
+      if (expected < 5) continue
       expect(`${f.id}:${f.kcal}`).toBe(`${f.id}:${Math.round(expected)}`)
     }
   })
@@ -93,7 +89,7 @@ describe('foods-xl — большая база: структура данных'
       expect(f.defaultGrams).toBeGreaterThanOrEqual(3)
       expect(f.defaultGrams).toBeLessThanOrEqual(600)
     }
-    // выборочно: мелкие позиции — мелкими порциями
+
     expect(NEW_FOODS.find((f) => f.id === 'xl-iris').defaultGrams).toBeLessThanOrEqual(30)
     expect(NEW_FOODS.find((f) => f.id === 'xl-garlic').defaultGrams).toBeLessThanOrEqual(10)
     expect(NEW_FOODS.find((f) => f.id === 'xl-olive-oil').defaultGrams).toBeLessThanOrEqual(15)

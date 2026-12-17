@@ -2,7 +2,7 @@
   "expo": {
     "name": "NutriBear",
     "slug": "nutribear",
-    "version": "1.1.33",
+    "version": "1.1.34",
     "orientation": "portrait",
     "scheme": "nutribear",
     "userInterfaceStyle": "automatic",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "com.nutribear.app",
-      "versionCode": 47,
+      "versionCode": 48,
       "userInterfaceStyle": "dark",
       "allowBackup": false,
       "blockedPermissions": [

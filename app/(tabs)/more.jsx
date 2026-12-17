@@ -1,42 +1,4 @@
-// Экран «Ещё» — компактное групповое меню (как в настройках iOS и в
-// «Ещё» у MyFitnessPal/Yazio). Структура по отзывам Кати (перестройка
-// 16.11: «напоминания в одном месте», «не 100 строк и выбора»;
-// аудит дублей 16.11: «Привычки» и «Виджет дня» удалены — вода/шаги/
-// дневник дублируют плитки и приёмы пищи на «Главной», сон — карточка
-// в «Отчётах», вес — «Тело», серия — чип в сводке «Главной»):
-//   Герой-профиль:   аватар, рост • вес, тап — редактирование
-//   ПРЕМИУМ:         планы/код/статус (усиление Premium, 23.11)
-//   ЗДОРОВЬЕ:        Цикл / Шаги и здоровье (переехало из ПРИЛОЖЕНИЯ —
-//                    это здоровье, а не настройка приложения)
-//   ПОМОЩНИК:        Напарник (стиль пинков теперь у медведей — отдельный
-//                    блок «Стиль пинков» удалён, отзыв Кати 16.11)
-//   НАПОМИНАНИЯ:     один блок: тренировка, вода, взвешивание, еда, сон,
-//                    мишка пинает, вибро-отклик (дубли «Сон» и «Время
-//                    пинка» из ЗДОРОВЬЯ удалены — управляли теми же
-//                    полями стора, что и строки блока)
-//   ДНЕВНИК:         Начать новый день
-//   ПОДДЕРЖКА:       Поддержка — тап сразу открывает окно
-//                    «Написать нам»
-//   ПРИЛОЖЕНИЕ:      Настройки дневника / Оформление (темы — Premium,
-//                    23.11) / Резервная копия
-//                    («Вибрация», «Стиль пинков», «Напоминание мишки»
-//                    переехали в блок НАПОМИНАНИЯ)
-//   ДОКУМЕНТЫ:       один блок с выпадающим списком (отзыв Кати 16.11
-//                    + расширение по отзыву 18.11: «добавь „О приложении“,
-//                    соглашение и медицинский — тап открывает документ;
-//                    стереть все данные — туда же»): о приложении,
-//                    приватность и данные, соглашение, дисклеймер и
-//                    красная строка «Стереть все данные» внутри блока
-//   Внизу — строка версии с ID сборки.
-// Тумблер «Вибро-отклик» теперь реально управляет вибрацией всего
-// приложения — все касания идут через lib/haptics.js (отзыв Кати:
-// «если положение включено это не где не применяется»). Тумблер и
-// «Мишка пинает» живут в NotificationsSection (строка «Напоминания»).
-// Дубли удалены (отзыв Кати: «данные и статистику удалить — дубль»):
-// «Данные» и «Статистика» показывают то же, что вкладки Тело и
-// Активность. «Возвращать калории» — только в «Дневнике питания».
-// Хэш сборки для проверки обновления — в строке «ID: …» внизу экрана.
-// Шапка экрана — с мягкой неоновой дымкой, как на вкладке «Тело»
+
 
 import { useEffect, useState } from 'react'
 import { DeviceEventEmitter, Pressable, ScrollView, Text, View } from 'react-native'
@@ -70,25 +32,16 @@ import { consumeOpenReminders } from '@/lib/navEvents'
 import { AiChat } from '@/components/home/AiChat'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Версия приложения из app.json — строкой внизу экрана «Ещё»
-// (как в чужом приложении по скрину Кати: «Версия …» + «ID: …»)
 const VERSION = Constants?.expoConfig?.version || '1.0'
 
 export default function MoreScreen() {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  // Правовые документы: каждый — отдельной строкой внизу «Ещё», тап
-  // открывает экран с названием документа в шапке и его текстом
+
   const [legalDoc, setLegalDoc] = useState(null)
 
-  // Окно «Написать нам»: открывается сразу по тапу на строку поддержки
   const [supportOpen, setSupportOpen] = useState(false)
 
-  // «Напоминания» раскрыты извне: колокольчик в шапке «Плана» ведёт сюда
-  // и сразу открывает строку (двойной механизм navEvents: событие для
-  // смонтированной вкладки + отложенный флаг, т.к. вкладки монтируются
-  // лениво). Пользователь может свернуть строку обратно тапом.
   const [remindersOpen, setRemindersOpen] = useState(false)
   useEffect(() => {
     if (consumeOpenReminders()) setRemindersOpen(true)
@@ -98,8 +51,6 @@ export default function MoreScreen() {
     return () => sub.remove()
   }, [])
 
-  // ── Живые значения строк меню — из тех же сторов, что и виджеты ──
-  // Цикл: «через N дн» / «ожидается сегодня» / «задержка N дн»
   const cycleEnabled = useCycleStore((s) => s.enabled)
   const lastStart = useCycleStore((s) => s.lastStart)
   const cycleLength = useCycleStore((s) => s.length)
@@ -114,9 +65,6 @@ export default function MoreScreen() {
           ? 'ожидается сегодня'
           : `через ${left} дн`
 
-  // Напоминания: сколько включено (вода, еда, взвешивание, тренировка, сон).
-  // Значение строки «Напоминания» — счётчик не считает вибро-отклик и
-  // «Мишку» (они не пушат уведомления по расписанию)
   const reminder = useActivityStore((s) => s.reminder)
   const sleep = reminder?.sleep || { enabled: false, time: '22:30' }
   const exercise = reminder?.exercise || { enabled: false, time: '18:00' }
@@ -128,36 +76,28 @@ export default function MoreScreen() {
     sleep.enabled,
   ].filter(Boolean).length
 
-  // Дневник питания: режим остатка
   const countBurned = useGoalsStore((s) => Boolean(s.goals.countBurned))
 
-  // Шаги и здоровье: что подключено
   const pedometerEnabled = useActivityStore((s) => s.pedometerEnabled)
   const healthConnectEnabled = useActivityStore((s) => s.healthConnectEnabled)
 
-  // Помощник: имя текущего напарника для строки меню
   const companion = useCompanionStore((s) =>
-    // простой хук без пересоздания объекта — берём только id и ищем сами
+
     s.companionId
   )
   const companionName =
-    // лёгкий поиск без импорта COMPANIONS в этот файл (он в CompanionCard)
+
     ({ kedr: 'Кедр', kira: 'Кира', topaz: 'Топаз', businka: 'Бусинка', fit: 'Фит' })[companion] || 'Кедр'
 
-  // Премиум: статус подписки для строки меню (проекция из useProStore —
-  // раньше карточка была спрятана в модалках, теперь есть и здесь,
-  // как и обещано на странице оплаты «Ещё → Премиум»)
   const pro = useProStore((s) => s.pro)
   const plan = useProStore((s) => s.plan)
 
-  // Оформление: имя активной темы для значения строки (с учётом
-  // подписки — без Premium всегда «Классика»)
   const themeId = useUiPrefsStore((s) => s.themeId)
   const themeTitle = THEMES[resolveThemeId(themeId, pro)].title
 
   return (
     <View className="flex-1 bg-bear-bg">
-      {/* Неоновая дымка в шапке — единый стиль страниц (как на «Теле») */}
+      { }
       <SoftGlow id="glowMoreTR" w={260} h={210} peak={0.32} color={themeColors.accent} style={{ top: -30, right: -60 }} />
       <SoftGlow id="glowMoreL" w={190} h={210} peak={0.12} color={themeColors.link} style={{ top: 80, left: -56 }} />
       <ScrollView
@@ -169,7 +109,7 @@ export default function MoreScreen() {
         }}
         showsVerticalScrollIndicator={false}
       >
-        {/* Шапка экрана: иконка-чип (стиль «Тела») + заголовок + подзаголовок */}
+        { }
         <View className="flex-row items-center gap-3">
           <BodyChip icon={<Settings size={21} />} size={42} />
           <View className="min-w-0 flex-1">
@@ -182,13 +122,10 @@ export default function MoreScreen() {
           </View>
         </View>
 
-        {/* ── Герой-профиль: аватар, рост • вес, тап — редактирование ── */}
+        { }
         <ProfileEditor />
 
-        {/* ── ПРЕМИУМ: планы, код активации, статус (решение Кати 23.11:
-               «усилить Premium» — раньше карточка была спрятана в модалках
-               ИИ-меню и разбора недели, а на странице оплаты обещан раздел
-               «Ещё → Премиум») ───────────────────────────────────── */}
+        { }
         <MenuGroup title="ПРЕМИУМ">
           <MenuRow
             icon="👑"
@@ -200,10 +137,7 @@ export default function MoreScreen() {
           </MenuRow>
         </MenuGroup>
 
-        {/* ── ЗДОРОВЬЕ: Цикл и Шаги — здоровье, а не настройка приложения
-               («Шаги и здоровье» переехало из ПРИЛОЖЕНИЯ; «Сон» и «Время
-               пинка» из ЗДОРОВЬЯ удалены — это напоминания, они в одном
-               блоке ниже; отзыв Кати 16.11) ─────────────────────────────── */}
+        { }
         <MenuGroup title="ЗДОРОВЬЕ">
           <MenuRow
             icon="🌸"
@@ -229,7 +163,7 @@ export default function MoreScreen() {
           </MenuRow>
         </MenuGroup>
 
-        {/* ── ПОМОЩНИК: выбор медведя-напарника ────────────────────── */}
+        { }
         <MenuGroup title="ПОМОЩНИК">
           <MenuRow
             icon="🐻"
@@ -241,10 +175,7 @@ export default function MoreScreen() {
           </MenuRow>
         </MenuGroup>
 
-        {/* ── НАПОМИНАНИЯ: всё в одном блоке (отзыв Кати 16.11:
-               «Время пинка, напоминание мишки, напоминание, стиль
-               пинков — объединить… компактно и все в одном месте») —
-               тренировка/вода/взвешивание/еда/сон + мишка и вибрация ── */}
+        { }
         <MenuGroup title="НАПОМИНАНИЯ">
           <MenuRow
             icon="🔔"
@@ -258,7 +189,7 @@ export default function MoreScreen() {
           </MenuRow>
         </MenuGroup>
 
-        {/* ── ДНЕВНИК ─────────────────────────────────────────────────── */}
+        { }
         <MenuGroup title="ДНЕВНИК">
           <MenuRow
             icon="🌅"
@@ -270,7 +201,7 @@ export default function MoreScreen() {
           </MenuRow>
         </MenuGroup>
 
-        {/* ── ПОДДЕРЖКА: тап по строке — сразу окно «Написать нам» ──── */}
+        { }
         <MenuGroup title="ПОДДЕРЖКА">
           <MenuRow
             icon="💬"
@@ -281,9 +212,7 @@ export default function MoreScreen() {
           />
         </MenuGroup>
 
-        {/* ── ПРИЛОЖЕНИЕ: Дневник питания + Приватность. «Вибрация»,
-               «Стиль пинков» и «Напоминание мишки» переехали в блок
-               НАПОМИНАНИЯ; стиль пинков вообще стал свойством медведя ── */}
+        { }
         <MenuGroup title="ПРИЛОЖЕНИЕ">
           <MenuRow
             icon="🍽"
@@ -311,12 +240,7 @@ export default function MoreScreen() {
           </MenuRow>
         </MenuGroup>
 
-        {/* ── ДОКУМЕНТЫ: один блок с выпадающим списком (отзыв Кати 16.11
-               + расширение по отзыву 18.11: «добавь „О приложении“ — тап
-               открыл документ, так же сделать соглашение и медицинский,
-               и если можно стереть все данные туда же»): о приложении,
-               приватность и данные, соглашение, дисклеймер + красная
-               строка «Стереть все данные» внутри блока ──────────── */}
+        { }
         <MenuGroup title="ДОКУМЕНТЫ">
           <MenuRow
             icon="📚"
@@ -344,16 +268,13 @@ export default function MoreScreen() {
                   </Text>
                 </Pressable>
               ))}
-              {/* Стереть все данные — в конце списка документов (отзыв
-                  Кати 18.11: «если можно стереть все данные туда же»);
-                  подтверждение — в диалоге как раньше */}
+              { }
               <DataActions embedded variant="wipe" />
             </View>
           </MenuRow>
         </MenuGroup>
 
-        {/* Версия и ID сборки — маленькой строкой внизу экрана, как в
-            стандартных приложениях (скрин Кати от 10.11) */}
+        { }
         <View className="items-center" style={{ gap: 2 }}>
           <Text maxFontSizeMultiplier={1.25} className="font-sans text-[13px] text-bear-dim">
             Версия {VERSION}
@@ -368,13 +289,13 @@ export default function MoreScreen() {
         </View>
       </ScrollView>
 
-      {/* Правовой документ: экран с названием в шапке и текстом */}
+      { }
       <LegalDocModal doc={legalDoc} onClose={() => setLegalDoc(null)} />
 
-      {/* Окно «Написать нам»: выбор темы, сообщение, отправка на почту */}
+      { }
       <SupportModal open={supportOpen} onClose={() => setSupportOpen(false)} />
 
-      {/* Конвертик ИИ-чата — на всех вкладках (просьба Кати от 11.11) */}
+      { }
       <AiChat />
     </View>
   )

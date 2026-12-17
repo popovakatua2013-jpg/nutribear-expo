@@ -1,14 +1,10 @@
-// Комбо — сохранённые наборы блюд одного приёма («Мой завтрак»):
-// добавляются одним тапом в хабе добавления еды. Хранится в AsyncStorage.
-// Каждое блюдо комбо — снимок записи дневника (граммовка + КБЖУ +
-// клетчатка/сахар + витамины/минералы), как в журнале истории.
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { makeId } from '@/lib/format'
 
-// Снимок записи дневника для комбо (те же поля, что foodFromRow читает)
 export function snapshotEntry(e) {
   return {
     name: e.name,
@@ -34,7 +30,7 @@ export function snapshotEntry(e) {
 export const useCombosStore = create(
   persist(
     (set) => ({
-      items: [], // [{id, name, emoji, items: [снимок…], createdAt}]
+      items: [],
 
       add: ({ name, emoji, items }) =>
         set((state) => ({
@@ -56,7 +52,7 @@ export const useCombosStore = create(
     {
       name: 'nutribear-combos-v1',
       version: 1,
-      migrate: (state) => state, // схема меняется — здесь появится миграция
+      migrate: (state) => state,
       storage: createJSONStorage(() => AsyncStorage),
     }
   )

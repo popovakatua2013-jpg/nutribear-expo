@@ -1,14 +1,4 @@
-// Выбор граммовки: поле ввода + быстрые кнопки (50/100/150/200/250 г).
-// Для сыпучих продуктов (сахар, мука, крупы, хлопья…) — пилюли ложек
-// «1 ч.л. / 2 ч.л. / 1 ст.л. / 2 ст.л.» (просьба Кати 28.11: «в 1 ч.л.
-// сахара ?кал?»): тап ставит граммы одной/двух ложек с горкой
-// (spoons.js → foods.js даёт tsp/tbsp), калории пересчитываются
-// сами из обычных КБЖУ на 100 г. Под пилюлями — подсказка, сколько
-// это граммов и ккал.
-// Для штучных продуктов (яйца, бананы, конфеты…) — пилюли «1/2/3/5 шт»
-// (просьба Кати 29.11: «добавь поштучно — 1 вар яйцо, 1 банан, 1 яблоко»):
-// pieces.js даёт граммы одной штуки, тап ставит граммы штуки/штук,
-// под пилюлями — «1 шт ≈ 55 г · ≈85 ккал».
+
 
 import { Text, TextInput, View } from 'react-native'
 import { QUICK_GRAMS, PIECE_COUNTS } from '@/lib/data/foods'
@@ -18,7 +8,6 @@ import { kcalForPortion } from '@/lib/data/foods'
 import { formatNum } from '@/lib/format'
 import { useThemeColors } from '@/lib/use-theme'
 
-// Варианты ложек: подпись × множитель граммов одной ложки
 const SPOON_OPTIONS = [
   { label: '1 ч.л.', mult: 1 },
   { label: '2 ч.л.', mult: 2 },
@@ -29,11 +18,9 @@ const SPOON_OPTIONS = [
 export function GramsPicker({ grams, onChange, food }) {
   const themeColors = useThemeColors()
   const gramsNum = Math.round(Number(grams) || 0)
-  // Ложки: граммы одной ч.л./ст.л. для этого продукта (сахар 8/25,
-  // мука 8/25, хлопья 6/12…) — null у продуктов, где ложки неуместны
+
   const sp = spoonsFor(food)
-  // Штуки: граммы одной штуки (яйцо 55, банан 120, конфета 6…) —
-  // null у продуктов, которые едят не поштучно
+
   const piece = piecesFor(food)
 
   return (
@@ -51,7 +38,7 @@ export function GramsPicker({ grams, onChange, food }) {
         <Text className="font-sans text-[22px] text-bear-sub">г</Text>
       </View>
 
-      {/* Штуки: тап — записать 1/2/3/5 штук (граммы одной штуки × N) */}
+      { }
       {piece ? (
         <>
           <View className="mt-2 flex-row flex-wrap gap-1.5">
@@ -78,7 +65,7 @@ export function GramsPicker({ grams, onChange, food }) {
               )
             })}
           </View>
-          {/* Сколько в штуке граммов и ккал: «1 яйцо ≈ 55 г · ≈85 ккал» */}
+          { }
           <Text
             maxFontSizeMultiplier={1.2}
             className="mt-1.5 font-sans text-[14.5px] text-bear-dim"
@@ -88,7 +75,7 @@ export function GramsPicker({ grams, onChange, food }) {
         </>
       ) : null}
 
-      {/* Ложки для сыпучих: тап — записать одну/две чайные или столовые */}
+      { }
       {sp ? (
         <>
           <View className="mt-2 flex-row flex-wrap gap-1.5">
@@ -114,7 +101,7 @@ export function GramsPicker({ grams, onChange, food }) {
               )
             })}
           </View>
-          {/* Сколько в ложке граммов и ккал: «1 ч.л. ≈ 8 г · ≈31 ккал» */}
+          { }
           <Text
             maxFontSizeMultiplier={1.2}
             className="mt-1.5 font-sans text-[14.5px] text-bear-dim"

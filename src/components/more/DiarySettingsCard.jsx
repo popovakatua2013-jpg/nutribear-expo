@@ -1,23 +1,4 @@
-// Карточка «Дневник питания» в разделе «Ещё» — настройки дневника.
-// Режим embedded (редизайн «Ещё» в групповое меню): без своей карточки
-// и шапки — содержимое встраивается в строку меню «Дневник питания»,
-// тумблер возврата калорий — в первой строке рядом с заголовком режима.
-// Первая настройка — режим остатка калорий (отзыв Кати: «строгий
-// остаток по умолчанию» + «переключатель в настройках дневника — сама
-// выбираешь режим»). ВЫКЛ (по умолчанию) — строгий остаток:
-// цель − съедено, сожжённое не возвращается — его оценка по шагам и
-// тренировкам часто завышена. ВКЛ — активность возвращается в остаток:
-// цель − съедено + сожжено, как в MyFitnessPal/Samsung Health.
-// Значение живёт в goals.countBurned (useGoalsStore) — сводка
-// «Съедено за сегодня» на Главной переключается мгновенно.
-// Ниже — «Особые дни» (отзыв Кати: корректировка калорий в дни цикла
-// «нигде не фиксируется», плюс «можно выбрать командировки и праздники —
-// в этот день делать перерасчёт»): прибавка ккал к норме на такой день.
-// Менструальные дни включаются сами из трекера цикла, командировку и
-// праздник отмечают на Главной — чип «Особый день» в сводке.
-// Компактный вид (отзыв Кати 10.11: «Дневник питания очень большой —
-// сделать компактно»): каждый особый день — одна строка «эмодзи +
-// название + степпер», шрифты и отступы ужаты, тексты не менялись.
+
 
 import { useState } from 'react'
 import { Pressable, Switch, Text, View } from 'react-native'
@@ -29,16 +10,14 @@ import { formatNum } from '@/lib/format'
 import { CollapsibleCard } from '../ui/CollapsibleCard'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function DiarySettingsCard({ embedded = false }) {
   const themeColors = useThemeColors()
   const countBurned = useGoalsStore((s) => Boolean(s.goals.countBurned))
   const setGoals = useGoalsStore((s) => s.setGoals)
-  // Прибавки особых дней: строка «эмодзи Тип − 150 ккал +»
+
   const deltas = useDayTypesStore((s) => s.deltas)
   const setDelta = useDayTypesStore((s) => s.setDelta)
-  // Простыня объяснений спрятана в раскрывашку (скрин Кати: три абзаца
-  // текста занимали пол-экрана — настройки выглядели как статья)
+
   const [moreOpen, setMoreOpen] = useState(false)
 
   const modeTitle = countBurned
@@ -48,8 +27,6 @@ export function DiarySettingsCard({ embedded = false }) {
     ? 'Сожгли 200 — можете съесть на 200 больше: активность возвращается в остаток на Главной.'
     : 'Считаем только съеденное: сожжённое не возвращается — так дефицит виден честнее.'
 
-  // Переключатель возврата калорий: в обычном режиме — в шапке (слот right
-  // вне нажимаемой области), во встроенном — рядом с заголовком режима
   const switchEl = (
     <Switch
       accessibilityLabel="Учитывать сожжённые калории в остатке"
@@ -68,8 +45,7 @@ export function DiarySettingsCard({ embedded = false }) {
           {switchEl}
         </View>
         <Text className="font-sans text-[13.5px] leading-snug text-bear-sub">{modeText}</Text>
-        {/* Коротко — сразу, подробно — по тапу (отзыв Кати: «написать
-            подсказку простым языком» без простыни текста) */}
+        { }
         <Pressable
           onPress={() => setMoreOpen((s) => !s)}
           accessibilityRole="button"
@@ -81,8 +57,7 @@ export function DiarySettingsCard({ embedded = false }) {
           <Text className="font-semibold text-[13px] text-bear-bright">
             {moreOpen ? 'Свернуть' : 'Как это работает'}
           </Text>
-          {/* Раскрыта — крестик (отзыв Кати: подсказки закрываются
-              крестиком); свернута — шеврон */}
+          { }
           {moreOpen ? (
             <X size={14} color={themeColors.accentSoft} />
           ) : (
@@ -102,14 +77,13 @@ export function DiarySettingsCard({ embedded = false }) {
           </View>
         )}
 
-        {/* ── Особые дни: прибавка ккал к норме ─────────────────────── */}
+        { }
         <View className="gap-2 rounded-2xl bg-bear-overlay p-3">
           <Text className="font-bold text-[15px] text-bear-text">🗓 Особые дни</Text>
           <Text className="font-sans text-[13px] leading-snug text-bear-sub">
             В такой день норма вырастает на прибавку. Повышенный колораж для менструации работает только по трекеру цикла (Ещё → Здоровье → Цикл) — он отмечает дни месячных сам. Командировку (на сколько дней — спросит само) и праздник отметьте чипом «Особый день» на Главной.
           </Text>
-          {/* Одна строка на день (отзыв Кати 10.11: блок «очень большой»):
-              эмодзи + название + степпер «− значение +» в одном ряду */}
+          { }
           {Object.keys(DAY_TYPES).map((t) => {
             const meta = DAY_TYPES[t]
             const val = deltas[t] || 0
@@ -177,8 +151,7 @@ export function DiarySettingsCard({ embedded = false }) {
     >
       <Text className="font-bold text-[15px] text-bear-text">{modeTitle}</Text>
       <Text className="mt-1 font-sans text-[13.5px] leading-snug text-bear-sub">{modeText}</Text>
-      {/* Раскрывашка с подробностями: сравнение с MFP/SC Health,
-          как читается «Цель: N/7 дн» в отчётах */}
+      { }
       <Pressable
         onPress={() => setMoreOpen((s) => !s)}
         accessibilityRole="button"
@@ -190,8 +163,7 @@ export function DiarySettingsCard({ embedded = false }) {
         <Text className="font-semibold text-[13px] text-bear-bright">
           {moreOpen ? 'Свернуть' : 'Как это работает'}
         </Text>
-        {/* Раскрыта — крестик (отзыв Кати: подсказки закрываются
-            крестиком); свернута — шеврон */}
+        { }
         {moreOpen ? (
           <X size={14} color={themeColors.accentSoft} />
         ) : (
@@ -211,14 +183,13 @@ export function DiarySettingsCard({ embedded = false }) {
         </View>
       )}
 
-      {/* ── Особые дни: прибавка ккал к норме ─────────────────────────── */}
+      { }
       <View className="mt-3 gap-2 rounded-2xl bg-bear-overlay p-3">
         <Text className="font-bold text-[15px] text-bear-text">🗓 Особые дни</Text>
         <Text className="font-sans text-[13px] leading-snug text-bear-sub">
           В такой день норма вырастает на прибавку. Повышенный колораж для менструации работает только по трекеру цикла (Ещё → Здоровье → Цикл) — он отмечает дни месячных сам. Командировку (на сколько дней — спросит само) и праздник отметьте чипом «Особый день» на Главной.
         </Text>
-        {/* Одна строка на день (отзыв Кати 10.11: блок «очень большой»):
-            эмодзи + название + степпер «− значение +» в одном ряду */}
+        { }
         {Object.keys(DAY_TYPES).map((t) => {
           const meta = DAY_TYPES[t]
           const val = deltas[t] || 0

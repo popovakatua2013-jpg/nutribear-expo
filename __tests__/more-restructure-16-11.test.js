@@ -1,31 +1,16 @@
-// Перестройка «Ещё» и «Особого дня» по отзыву Кати 16.11:
-//  1. Экран ошибки — человеческий язык (нет Expo Go / update.bat /
-//     «серого окна», есть перезапуск и почта поддержки).
-//  2. Напоминания в ОДНОМ блоке: тренировка/вода/взвешивание/еда/сон +
-//     мишка + вибро-отклик; дублей «Сон»/«Время пинка» в ЗДОРОВЬЕ нет,
-//     «Вибрация»/«Стиль пинков»/«Напоминание мишки» из ПРИЛОЖЕНИЯ ушли.
-//  3. Стиль пинков — свойство медведя (getPokeStyle), отдельного блока нет.
-//  4. Шаги по платформе: Android — Health Connect + шагомер (без Google
-//     Fit), iOS — Apple Health + шагомер.
-//  5. Особый день: менструация только из трекера цикла, командировка
-//     спрашивает «на сколько дней» и метит диапазон.
-//  6. Вибрация управляется тумблером во всём приложении (lib/haptics.js).
-//  7. Цикл: подпись «Включить трекер» и «Без медицины…» убраны.
+
 
 const fs = require('fs')
 const path = require('path')
 
 const ROOT = path.join(__dirname, '..')
-// Читаем исходник и снимаем комментарии (// …): проверяем ТО, что увидит
-// пользователь в рантайме — строки UI, подсказки и логику, а не исторические
-// заметки разработчика в шапке файла
+
 const read = (rel) =>
   fs
     .readFileSync(path.join(ROOT, rel), 'utf8')
     .replace(/^\s*\/\/.*$/gm, '')
-    .replace(/\{\/\*[\s\S]*?\*\//g, '') // JSX-блок-комментарии {/* … */}
+    .replace(/\{\/\*[\s\S]*?\*\//g, '')
 
-// ── 1. Экран ошибки без developer-языка ────────────────────────────────
 describe('Экран «Мишка споткнулся» — язык для обычного пользователя', () => {
   const src = read('app/_layout.jsx')
 
@@ -40,12 +25,11 @@ describe('Экран «Мишка споткнулся» — язык для о�
     expect(src).toMatch(/Полностью закройте NutriBear/)
     expect(src).toMatch(/Сбросить данные/)
     expect(src).toMatch(/whitelinepay@yandex\.ru/)
-    // сеть — человеческое объяснение
+
     expect(src).toMatch(/Проверьте Wi-Fi или мобильный интернет/)
   })
 })
 
-// ── 2. Напоминания в одном блоке ───────────────────────────────────────
 describe('«Ещё»: напоминания собраны в один блок', () => {
   const more = read('app/(tabs)/more.jsx')
   const notif = read('src/components/more/NotificationsSection.jsx')
@@ -59,7 +43,7 @@ describe('«Ещё»: напоминания собраны в один блок
   test('в ЗДОРОВЬЕ нет дублей «Сон»/«Время пинка», есть «Шаги и здоровье»', () => {
     expect(more).not.toMatch(/title="Время пинка"/)
     expect(more).toMatch(/title="Шаги и здоровье"/)
-    // строка «Сон» есть только в блоке напоминаний (NotificationsSection)
+
     const rows = more.match(/title="Сон"/g) || []
     expect(rows.length).toBe(0)
     expect(notif).toMatch(/title="Сон"/)
@@ -77,7 +61,6 @@ describe('«Ещё»: напоминания собраны в один блок
   })
 })
 
-// ── 3. Стиль пинков — у медведей ───────────────────────────────────────
 describe('Стиль пинков принадлежит медведю', () => {
   const { useCompanionStore } = require('@/store/useCompanionStore')
 
@@ -108,7 +91,6 @@ describe('Стиль пинков принадлежит медведю', () => 
   })
 })
 
-// ── 4. Шаги по платформе ───────────────────────────────────────────────
 describe('Шаги и здоровье: источники по платформе', () => {
   const sync = read('src/components/more/SyncCard.jsx')
   const perm = read('src/components/onboarding/ob/PermissionsStep.jsx')
@@ -119,7 +101,7 @@ describe('Шаги и здоровье: источники по платформ
     expect(sync).not.toMatch(/'gfit'/)
     expect(sync).not.toMatch(/Google Fit/)
     expect(sync).toMatch(/Health Connect/)
-    // шагомер скрыт на web
+
     expect(sync).toMatch(/!IS_WEB && /)
   })
 
@@ -130,13 +112,12 @@ describe('Шаги и здоровье: источники по платформ
   })
 })
 
-// ── 5. Особый день: менструация из трекера, командировка на N дней ─────
 describe('Особый день: связь с трекером цикла и длительность командировки', () => {
   const ds = read('src/components/home/DailySummary.jsx')
 
   test('ручных опций только две: командировка и праздник', () => {
     expect(ds).toMatch(/MANUAL_DAY_TYPES = \['trip', 'holiday'\]/)
-    // окно больше не рисует все типы через Object.keys(DAY_TYPES)
+
     expect(ds).not.toMatch(/Object\(keys\(DAY_TYPES\)\)|Object\.keys\(DAY_TYPES\)\.map\(\(t\) =>\s*\{[^}]*pickDayMark/)
   })
 
@@ -154,8 +135,7 @@ describe('Особый день: связь с трекером цикла и д
   })
 
   test('сдвиг ключа дня: локальная дата без UTC-сдвига', () => {
-    // функция из файла через require нельзя (компонент тянет RN) —
-    // проверяем формулу: конструктор с T00:00:00 и локальные геттеры
+
     expect(ds).toMatch(/new Date\(`\$\{key\}T00:00:00`\)/)
     expect(ds).toMatch(/d\.getFullYear\(\)-\$\{p\(d\.getMonth\(\) \+ 1\)\}|d\.getFullYear\(\)/)
   })
@@ -172,7 +152,6 @@ describe('Особый день: связь с трекером цикла и д
   })
 })
 
-// ── 6. Вибрация управляется тумблером ──────────────────────────────────
 describe('Вибро-отклик: единая точка и учёт тумблера', () => {
   test('lib/haptics.js проверяет настройку до вибрации', () => {
     const src = read('src/lib/haptics.js')
@@ -181,8 +160,7 @@ describe('Вибро-отклик: единая точка и учёт тумб�
   })
 
   test('плеер тренировок удалён вместе с модулем (чистка 19.11), его строки-тесты больше не нужны', () => {
-    // Модуль src/features/workouts (кроме theme.js) удалён как неиспользуемый:
-    // остаётся проверить только то, что files-сирот в нём нет
+
     expect(fs.existsSync(path.join(ROOT, 'src/features/workouts/player'))).toBe(false)
     expect(fs.existsSync(path.join(ROOT, 'src/features/workouts/components'))).toBe(false)
     expect(fs.existsSync(path.join(ROOT, 'src/features/workouts/theme.js'))).toBe(true)
@@ -195,7 +173,6 @@ describe('Вибро-отклик: единая точка и учёт тумб�
   })
 })
 
-// ── 7. Цикл без лишних подписей ────────────────────────────────────────
 describe('Цикл: компактная настройка', () => {
   const src = read('src/components/more/CycleCard.jsx')
 

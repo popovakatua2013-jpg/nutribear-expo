@@ -1,26 +1,16 @@
-// Разбор недели от напарника (Premium, этап 2 монетизации).
-//
-// Источник данных — журнал дневника (useFoodStore.history: {day, kcal,
-// p, f, c, name…}): считаем статистику за текущую неделю (Пн–Вс), отдаём
-// её медведю в промпт (askNutritionist — системный промпт берётся
-// автоматически по выбранному напарнику, поэтому разбор «от Кедра» и
-// «от Топаза» звучат по-разному). Сеть недоступна или ИИ молчит →
-// офлайн-разбор по правилам нутрициологии, помечается source: 'offline'.
-//
-// Все функции чистые, кроме generateWeekReview — тестируются без сети.
+
 
 import { askNutritionist } from './chat'
 
-export const REVIEW_MIN_DAYS = 2 // меньше дней с записями — разбирать нечестно
+export const REVIEW_MIN_DAYS = 2
 export const REVIEW_TIMEOUT_MS = 30000
 
 const pad = (n) => String(n).padStart(2, '0')
 
-/** Ключи дней текущей недели Пн–Вс в формате дневника 'YYYY-MM-DD'. */
 export function weekDayKeys(now = new Date()) {
   const d = new Date(now)
   d.setHours(12, 0, 0, 0)
-  const dow = (d.getDay() + 6) % 7 // 0 = понедельник
+  const dow = (d.getDay() + 6) % 7
   d.setDate(d.getDate() - dow)
   return Array.from({ length: 7 }, (_, i) => {
     const x = new Date(d)
@@ -31,8 +21,6 @@ export function weekDayKeys(now = new Date()) {
 
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 
-/** Статистика недели из журнала дневника. Чистая функция.
- * history — entries [{day, kcal, p, f, c, name}], dayKeys — 'YYYY-MM-DD'. */
 export function weekFoodStats(history = [], dayKeys = []) {
   const acc = dayKeys.map(() => ({ kcal: 0, p: 0, f: 0, c: 0, dishes: 0 }))
   const idx = new Map(dayKeys.map((k, i) => [k, i]))
@@ -65,8 +53,6 @@ export function weekFoodStats(history = [], dayKeys = []) {
   return { byDay, loggedDays, avgKcal: avg('kcal'), avgP: avg('p'), avgF: avg('f'), avgC: avg('c'), top }
 }
 
-// ── Промпт для ИИ ───────────────────────────────────────────────────
-/** Собирает сообщение пользователя с данными недели. Чистая функция. */
 export function buildReviewPrompt({ name = '', sex = '', goal = '', kcalGoal = 0, norms = {}, stats, weekdays = WEEKDAYS }) {
   const who = String(name).trim().split(/\s+/)[0] || 'Пользователь'
   const lines = [
@@ -86,8 +72,6 @@ export function buildReviewPrompt({ name = '', sex = '', goal = '', kcalGoal = 0
   return lines.filter(Boolean).join('\n')
 }
 
-// ── Офлайн-разбор по правилам (без ИИ) ──────────────────────────────
-/** Детерминированный текст разбора — сеть не нужна. */
 export function offlineWeekReview({ kcalGoal = 0, norms = {}, stats, weekdays = WEEKDAYS, who = '' }) {
   const lines = []
   if (!stats.loggedDays) {
@@ -106,10 +90,7 @@ export function offlineWeekReview({ kcalGoal = 0, norms = {}, stats, weekdays = 
   )
   if (kcalGoal > 0) {
     const ratio = stats.avgKcal / Math.max(1, kcalGoal)
-    // Правило Кати 05.12 («почему такие большие % — обычно до 100 максимум»):
-    // процент показываем только когда он ≤ 100 (недобор/выход в цель);
-    // при переборе вместо «(130%)» — «— выше цели», а СКОЛЬКО сверху,
-    // говорит следующая строка-совет. Большой процент в скобках пугал
+
     const pct = Math.round(ratio * 100)
     lines.push(
       pct <= 100
@@ -144,7 +125,6 @@ export function offlineWeekReview({ kcalGoal = 0, norms = {}, stats, weekdays = 
   return lines.join('\n\n')
 }
 
-// Уборка markdown-пришивок из ответа модели
 function cleanReview(text) {
   const s = String(text || '')
     .replace(/```[a-z]*\n?/gi, '')
@@ -154,16 +134,13 @@ function cleanReview(text) {
   return s.length >= 40 ? s : ''
 }
 
-/** Разбор недели: ИИ-ответ выбранного напарника или честный офлайн-разбор.
- * Возвращает { text, source: 'ai' | 'offline' }. Бросает, если данных мало. */
 export async function generateWeekReview(opts = {}) {
   const stats = opts.stats
   if (!stats || stats.loggedDays < REVIEW_MIN_DAYS) {
     throw new Error(`Мало данных: запишите еду хотя бы за ${REVIEW_MIN_DAYS} дня недели — тогда разбора не избежать 😉`)
   }
   try {
-    // askNutritionist без systemOverride сам подставит промпт выбранного
-    // медведя — «разбор от Кедра» и «от Топаза» звучат по-разному
+
     const reply = await askNutritionist(
       [{ role: 'user', content: buildReviewPrompt(opts) }],
       REVIEW_TIMEOUT_MS,

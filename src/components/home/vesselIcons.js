@@ -1,4 +1,4 @@
-// Иконка ёмкости по названию (перенос vesselIcons из веб-версии)
+
 import { Amphora, Coffee, Droplets, GlassWater, Milk } from 'lucide-react-native'
 
 export function vesselIcon(label) {

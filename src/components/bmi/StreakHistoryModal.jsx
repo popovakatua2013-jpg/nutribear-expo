@@ -1,12 +1,4 @@
-// Мини-история ИМТ по неделям: открывается тапом по бейджу
-// «В норме N недель» под кольцом. Для каждой из последних 8 недель —
-// снимок ИМТ на конец недели: последнее измерение «на тот день или
-// раньше»; недель до первой записи касаемся честно — «нет данных»,
-// никаких вымышленных значений. Цвет точки — по категории ИМТ.
-// Над списком — спарклайн тех же снимков: сглаженная кривая идёт только
-// по неделям с данными (до первой записи — разрыв), точки окрашены
-// по категории. Кнопка «Поделиться» отправляет историю текстом
-// через системное меню телефона.
+
 
 import { useState } from 'react'
 import { Modal, Pressable, ScrollView, Share, Text, View } from 'react-native'
@@ -19,8 +11,6 @@ import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
-// Короткие названия категорий — чтобы строка помещалась в один ряд
 const SHORT = {
   low: 'Дефицит',
   norm: 'Норма',
@@ -31,14 +21,10 @@ const SHORT = {
 
 const WEEKS = 8
 
-// Спарклайн снимков ИМТ: слева — самая старая неделя, справа — сегодняшняя.
-// Кривая идёт только по неделям с данными: до первой записи разрыв —
-// никаких вымышленных значений. Точки окрашены по категории ИМТ,
-// у последней — белая обводка (текущий снимок). Ширина меряется onLayout.
 function WeeksSparkline({ rows }) {
   const themeColors = useThemeColors()
   const [w, setW] = useState(0)
-  const chrono = [...rows].reverse() // старые слева, сегодняшняя справа
+  const chrono = [...rows].reverse()
   const valid = chrono.filter((r) => r.kg != null)
 
   if (!valid.length) {
@@ -57,7 +43,7 @@ function WeeksSparkline({ rows }) {
   const bmis = valid.map((r) => r.bmi)
   const max = Math.max(...bmis)
   const min = Math.min(...bmis)
-  // Ровная линия по центру, если ИМТ не менялся (иначе деление на ноль)
+
   const lo = min === max ? min - 0.6 : min
   const hi = min === max ? max + 0.6 : max
   const y = (v) => pad + ((H - pad * 2) * (hi - v)) / (hi - lo)
@@ -70,7 +56,6 @@ function WeeksSparkline({ rows }) {
   }))
   const lastIdx = pts.reduce((acc, p, i) => (p.valid ? i : acc), -1)
 
-  // Непрерывные отрезки из недель с данными — между ними честный разрыв
   const runs = []
   let cur = []
   for (const p of pts) {
@@ -93,7 +78,7 @@ function WeeksSparkline({ rows }) {
         {w > 0 && (
           <Svg width={w} height={H}>
             <Defs>
-              {/* свой id — чтобы не пересекаться с другими заливками вкладки */}
+              { }
               <LinearGradient id="nbsStreakFill" x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0" stopColor={themeColors.accentBright} stopOpacity={0.26} />
                 <Stop offset="1" stopColor={themeColors.accentBright} stopOpacity={0.02} />
@@ -140,17 +125,15 @@ function WeeksSparkline({ rows }) {
 }
 
 export function StreakHistoryModal({ open, onClose, weightKg, weights, heightCm }) {
-  // Отступ от полосы навигации — нижние кнопки окна всегда доступны
+
   const sheetPad = useSheetPad()
   const themeColors = useThemeColors()
   const { toast } = useToast()
 
-  // Измерения по возрастанию времени — для поиска «на тот день или раньше»
   const asc = (weights || [])
     .map((r) => ({ t: new Date(r.date).getTime(), kg: r.kg }))
     .sort((a, b) => a.t - b.t)
 
-  // Снимок на конец каждой недели: сегодня, неделю назад, две… (новые сверху)
   const rows = []
   for (let k = 0; k < WEEKS; k++) {
     const end = new Date()
@@ -167,8 +150,6 @@ export function StreakHistoryModal({ open, onClose, weightKg, weights, heightCm 
     rows.push({ label: shortDateNum(end), kg, bmi, cat })
   }
 
-  // Экспорт истории по неделям в системное «Поделиться» — текстом:
-  // старые недели сверху, свежие внизу, недели без данных пропускаем
   async function shareHistory() {
     const valid = [...rows].reverse().filter((r) => r.kg != null)
     if (!valid.length) {
@@ -193,7 +174,7 @@ export function StreakHistoryModal({ open, onClose, weightKg, weights, heightCm 
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
         <View className="max-h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
-          {/* Шапка */}
+          { }
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 pr-2">
               <Text className="font-bold text-[20px] text-bear-text">
@@ -216,7 +197,7 @@ export function StreakHistoryModal({ open, onClose, weightKg, weights, heightCm 
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16 }}>
-            {/* Спарклайн поверх списка недель */}
+            { }
             <WeeksSparkline rows={rows} />
 
             <View className="mt-2.5 gap-1.5">

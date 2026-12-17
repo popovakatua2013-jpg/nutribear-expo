@@ -1,4 +1,4 @@
-// Babel: expo-пресет с NativeWind JSX-трансформом + шимы + reanimated
+
 module.exports = function (api) {
   api.cache(true)
   return {

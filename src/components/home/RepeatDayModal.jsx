@@ -1,14 +1,4 @@
-// Модалка «Повторить день»: выбираешь любой из последних дней с записями
-// (новые сверху) — и его блюда копируются в сегодняшний дневник, каждый
-// в свой приём пищи. Замена старой кнопки «копировать вчера»:
-// теперь день виден списком, с числом записей и калориями.
-// Если в сегодняшнем дневнике уже есть еда — сначала спросим
-// «добавить к имеющимся?», а в тосте «День повторён» есть кнопка
-// «Отменить» — убирает только что скопированные блюда.
-// Отзыв Кати 03.12: у каждого продукта в раскрытом дне — кружок-отметка
-// СПРАВА (вместо картинок-эмодзи слева): тап по строке снимает/ставит
-// галочку, копируются только отмеченные (по умолчанию отмечены все;
-// свернутые строки «и ещё N» тоже отмечены и копируются).
+
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -23,21 +13,11 @@ import { formatNum, portionLabel } from '@/lib/format'
 import { MEALS } from '@/lib/data/meals'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
-// Русское склонение «N записей» — и медвежьи фразы не трогаем:
-// импорт ОБЯЗАТЕЛЕН — без него релизный Hermes падает с
-// «Property 'pluralRu' doesn't exist» при первом рендере шторки
-// (в дев-режиме было бы видно ReferenceError, а в релизе — краш
-// «Мишка споткнулся» на старте, APK v34/vc34, отзыв Кати 03.12)
+
 import { pluralRu } from '@/lib/bearPhrases'
 
-
-// Ключ дня «ГГГГ-ММ-ДД» — только такие попадают в список. Строки
-// журнала из совсем старых версий приложения могли не иметь поля day —
-// раньше они собирались под ключом undefined и ломали отрисовку списка
 const VALID_DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 
-// Имя приёма пищи по id: стандартные из MEALS, свои перекусы — их
-// название (customMeals), совсем неизвестные — «Приём»
 function mealLabelOf(mealId, customMeals) {
   const m = MEALS.find((x) => x.id === mealId)
   if (m) return m.name
@@ -47,12 +27,8 @@ function mealLabelOf(mealId, customMeals) {
 
 const DAY_MS = 86400000
 
-// Сколько записей дня показывать в раскрытом списке «что я ела» —
-// остальное сворачивается в «и ещё N» (все записи копируются при
-// повторе дня независимо от лимита показа)
 const MAX_SHOWN = 8
 
-// Ключ дня по ЛОКАЛЬНЫМ часам — как в useHistoryStore и журнале
 const dayKey = (date) => {
   const d = new Date(date)
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -72,29 +48,22 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
   const history = useFoodStore((s) => s.history)
   const entries = useFoodStore((s) => s.entries)
   const customMeals = useFoodStore((s) => s.customMeals)
-  const diaryDay = useFoodStore((s) => s.dayKey) // локальный день дневника
+  const diaryDay = useFoodStore((s) => s.dayKey)
   const addEntry = useFoodStore((s) => s.addEntry)
   const removeEntry = useFoodStore((s) => s.removeEntry)
   const { toast } = useToast()
-  // Отступ от полосы навигации — вся карточка выше системных кнопок
+
   const sheetPad = useSheetPad()
   const [picked, setPicked] = useState(null)
-  // Отмеченные записи выбранного дня (запрос Кати 03.12): Set id,
-  // по умолчанию ВСЕ строки дня отмечены — тап по строке снимает/ставит.
-  // При выборе другого дня отмечаем его строки заново
+
   const [checkedIds, setCheckedIds] = useState(() => new Set())
   useEffect(() => {
     setCheckedIds(new Set(rowsOfDay(picked).map((r) => r.id)))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
   }, [picked, history])
 
   const todayKey = dayKey(Date.now())
 
-  // Журнал читается из AsyncStorage с задержкой: если открыть модалку
-  // сразу после запуска приложения, список ещё пуст и выглядит как
-  // «записей нет», хотя они есть (отзыв Кати: «выбрать вчерашний день
-  // нет возможности хотя записи есть»). Ждём гидратацию — пустой
-  // список показываем только после неё
   const [hydrated, setHydrated] = useState(useFoodStore.persist.hasHydrated())
   useEffect(() => {
     if (hydrated) return
@@ -102,10 +71,6 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
     return off
   }, [hydrated])
 
-  // Записи конкретного дня: из журнала, а если в нём пусто — из живых
-  // entries дневника (день не сбросился после полуночи, или это
-  // «повторить сегодняшний набор» при пустом журнале). Для просмотра
-  // раскрываем в хронологическом порядке
   function rowsOfDay(key) {
     let rows = history.filter((h) => h.day === key)
     if (!rows.length && key === diaryDay) {
@@ -116,13 +81,6 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
     return rows
   }
 
-  // Дни с записями, новые сверху. Сегодня НЕ предлагаем (повторять день
-  // сам в себя бессмысленно), исключаем его из журнала. Если дневник ещё
-  // живёт вчерашним днём (день не сбросился — например, приложение не
-  // открывали после полуночи), его еда лежит в entries под ключом
-  // diaryDay ≠ сегодня: предлагаем и её. Если после всего список пуст,
-  // но в сегодняшнем дневнике есть блюда — предлагаем повторить
-  // сегодняшний набор
   const days = useMemo(() => {
     const map = new Map()
     for (const row of history) {
@@ -134,9 +92,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
       agg.kcal += row.kcal || 0
       if (agg.names.length < 4 && row.name) agg.names.push(row.name)
     }
-    // Дневник остался на прошлом дне: его записи — тоже «вчерашняя еда»,
-    // которую можно повторить (в журнале они есть, но сумма/число
-    // записей из entries полнее)
+
     if (diaryDay && VALID_DAY_RE.test(diaryDay) && diaryDay !== todayKey) {
       const own = Object.values(entries || {}).flat()
       if (own.length) {
@@ -165,17 +121,11 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
       .map(([key, agg]) => ({ key, ...agg }))
   }, [history, entries, diaryDay, todayKey])
 
-  // Скопировать ОТМЕЧЕННЫЕ записи выбранного дня (запрос Кати 03.12:
-  // кружки-отметки — копируются не все подряд, а отмеченные). Источник —
-  // тот же rowsOfDay, что рисует список (id строк совпадают с отметками).
-  // Если в сегодняшнем дневнике уже есть еда — сначала подтверждение:
-  // добавляем к имеющимся, ничего не затирая
   function repeatPicked() {
     const display = rowsOfDay(picked)
     const rows = display.filter((r) => checkedIds.has(r.id))
     if (!rows.length) return
 
-    // Записи из живого дневника «сегодня» получают свежие id при копировании
     const toCopy =
       picked === dayKey(Date.now())
         ? rows.map((e, i) => ({ ...e, id: `${e.id}-rp-${i}`, mealId: e.mealId || 'snack' }))
@@ -196,13 +146,11 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
     doCopy(toCopy)
   }
 
-  // Защита от двойного тапа — двойной тап по «Повторить день» успевал
-  // скопировать весь день второй раз (урок из отзывов конкурента)
   const copyOnce = useRef(tapGuard()).current
 
   function doCopy(rows) {
     copyOnce(() => {
-      // Собираем id только что добавленных записей — по ним работает «Отменить»
+
       const added = []
       rows.forEach((r) => {
         try {
@@ -210,8 +158,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
           if (e?.id) added.push({ mealId: r.mealId, id: e.id })
         } catch {}
       })
-      // Приёмы, куда пришла еда, — карточка раскроет их, чтобы результат
-      // был виден сразу (иначе всё спрятано в свёрнутых секциях)
+
       const mealIds = [...new Set(added.map((a) => a.mealId).filter(Boolean))]
       if (mealIds.length && typeof onCopied === 'function') onCopied(mealIds)
       toast({
@@ -226,8 +173,6 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
     })
   }
 
-  // «Отменить» в тосте: убираем только что скопированные блюда —
-  // и из дневника, и из журнала (removeEntry чистит обе стороны)
   function undoCopy(added) {
     added.forEach(({ mealId, id }) => {
       try {
@@ -242,10 +187,10 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Отступ от полосы навигации — вся карточка выше системных кнопок */}
+      { }
       <View className="flex-1 justify-end bg-black/60 px-3" style={{ paddingBottom: sheetPad }}>
         <View className="max-h-[80%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
-          {/* Шапка */}
+          { }
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 pr-2">
               <View className="flex-row items-center gap-2">
@@ -259,13 +204,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
             <ModalClose onPress={onClose} />
           </View>
 
-          {/* Список дней: новые сверху. flexShrink, а НЕ flex-1: у авторазмерной
-              шторки flex-1 (basis 0) СХЛОПЫВАЛ список в нулевую высоту — шапка
-              и кнопка оставались, а дней не видно (скрин Кати 02.12: шторка
-              «Повторить день» без списка, кнопка «Выбери день выше» не
-              реагирует — она disabled при пустом списке). flexShrink: 1 —
-              шторка под размер контента, длинный список ужимается до
-              max-h шторки и скроллится (так же живут шторки веса и дня) */}
+          { }
           <ScrollView
             showsVerticalScrollIndicator={false}
             style={{ flexShrink: 1 }}
@@ -285,9 +224,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
                   return (
                     <View
                       key={d.key}
-                      // Выбор подсвечен рамкой И заливкой — раньше только
-                      // слабая заливка, и выбранный день визуально не менялся
-                      // (отзыв Кати: «выбрать вчерашний день нет возможности»)
+
                       className={`rounded-xl border px-3 py-2.5 ${
                         isPicked
                           ? 'border-bear-accentSoft bg-bear-accentFaint2'
@@ -315,10 +252,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
                             {dayTitle(d.key)}
                             {isToday ? ' · сегодня' : ''}
                           </Text>
-                          {/* Что ела в этот день — первые названия блюд; полный
-                              список раскрывается тапом (отзыв Кати 02.12:
-                              «не видно что ела вчера, или пару тройку дней
-                              назад — добавить возможность») */}
+                          { }
                           <Text numberOfLines={1} className="font-sans text-[14.5px] text-bear-sub2">
                             {d.names.length > 0
                               ? d.names.join(' · ')
@@ -335,9 +269,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
                         </View>
                       </Pressable>
 
-                      {/* Раскрытый день: что именно ела — по приёмам пищи;
-                          кружки-отметки справа у каждого продукта (запрос
-                          Кати 03.12) — копируются только отмеченные */}
+                      { }
                       {isPicked && (
                         <DayEntries
                           rows={rowsOfDay(d.key)}
@@ -361,8 +293,7 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
             )}
           </ScrollView>
 
-          {/* Кнопка копирования — активна, когда день выбран и есть
-              хоть одна отмеченная запись */}
+          { }
           <View className="border-t border-bear-line px-4 pt-3">
             <Pressable
               onPress={repeatPicked}
@@ -392,14 +323,6 @@ export function RepeatDayModal({ visible, onClose, onCopied }) {
   )
 }
 
-// Раскрытый день — «что я ела»: записи дня по приёмам пищи в
-// хронологическом порядке (отзыв Кати 02.12: «не видно что ела вчера,
-// или пару тройку дней назад»). Больше MAX_SHOWN строк — сворачивается
-// в «и ещё N».
-// Отзыв Кати 03.12: вместо картинок-эмодзи — кружок-отметка СПРАВА у
-// каждого продукта: тап по строке снимает/ставит галочку, копируются
-// только отмеченные (по умолчанию — все; свернутые строки тоже
-// отмечены и копируются)
 function DayEntries({ rows, customMeals, checkedIds, onToggle }) {
   const themeColors = useThemeColors()
   const groups = useMemo(() => {
@@ -413,8 +336,7 @@ function DayEntries({ rows, customMeals, checkedIds, onToggle }) {
       ...MEALS.map((m) => m.id),
       ...(customMeals || []).map((c) => c.id),
     ]
-    // Стандартные приёмы по порядку дня, затем свои перекусы, затем
-    // неизвестные id (записи из старых версий)
+
     const ids = [
       ...knownIds.filter((id) => byMeal.has(id)),
       ...[...byMeal.keys()].filter((id) => !knownIds.includes(id)),
@@ -469,8 +391,7 @@ function DayEntries({ rows, customMeals, checkedIds, onToggle }) {
             <Text className="shrink-0 font-semibold text-[14px] text-bear-sub">
               {`${formatNum(Math.round(Number(r.kcal) || 0))} ккал`}
             </Text>
-            {/* Кружок-отметка справа (запрос Кати 03.12): тап по строке
-                снимает/ставит галочку */}
+            { }
             <View
               className={`h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border ${
                 isOn ? 'border-bear-accentSoft bg-bear-accentFaint3' : 'border-bear-line'

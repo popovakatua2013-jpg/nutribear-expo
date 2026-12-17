@@ -1,11 +1,4 @@
-// Тесты расширения брендовой базы и фастфуда (отзыв Кати 19.11,
-// «расширь базу продуктов по брендам на 300 позиций популярных, ещё
-// добавь в базу фастфуд — КФС, Вкусно и точка, Бургер Кинг и другие»).
-// Проверяем: объём (≥300 новых позиций), уникальные id, марка в
-// названии, алиасы, согласованность КБЖУ (Атуотер: 4Б/9Ж/4У, клетчатка
-// 2 ккал/г) и что сети реально находятся поиском findLocalFood.
-// expo-file-system / expo-image-manipulator / ai-config стабим —
-// food-ai импортирует их на уровне модуля.
+
 
 jest.mock('expo-file-system', () => ({
   File: class {
@@ -47,11 +40,8 @@ beforeAll(() => {
   foodAi = require('@/lib/food-ai')
 })
 
-// Новые позиции собираются лениво (переменные заполняются в beforeAll)
 const newFoods = () => [...FASTFOOD_FOODS, ...BRAND2_FOODS, ...BRAND3_FOODS]
 
-// Позиции без марки — честные генерики и марки-имена (газировки —
-// название и есть марка): обёртка «ёлочками» для них ничего не даёт
 const NO_BRAND = new Set([
   'Изюм',
   'Курага',
@@ -109,7 +99,7 @@ describe('foods-fastfood + foods-brands-2/3: объём и целостност�
       if (!f.al?.length) наруш.push(`${f.id}: пустые алиасы`)
       const calc = f.p * 4 + f.f * 9 + (f.c - f.fib) * 4 + f.fib * 2
       const dev = calc > 0 ? Math.abs(f.kcal - calc) / calc : f.kcal > 0 ? 1 : 0
-      // этикеточное округление — допуск 6% + 3 ккал (для нулевых водокалорийных — 0/0)
+
       if (dev > 0.06 + 3 / Math.max(calc, 1)) наруш.push(`${f.id} «${f.name}»: ккал ${f.kcal}, по БЖУ ${Math.round(calc)}`)
     }
     expect(наруш).toEqual([])
@@ -126,20 +116,20 @@ describe('фастфуд: сети присутствуют и находятс�
   })
 
   test('поиск по коротким голосовым запросам — офлайн и бесплатно', () => {
-    // «воппер» — только обычный (у «Двойного»/«Джуниора» свои алиасы)
+
     expect(foodAi.findLocalFood('воппер').kcal).toBe(192)
     expect(foodAi.findLocalFood('двойной воппер').kcal).toBe(224)
     expect(foodAi.findLocalFood('воппер джюниор').kcal).toBe(201)
-    // КФС и Вкусно и точка
+
     expect(foodAi.findLocalFood('твистер').kcal).toBe(173)
     expect(foodAi.findLocalFood('кфс крылышки').kcal).toBe(168)
     expect(foodAi.findLocalFood('биг хит').kcal).toBe(198)
     expect(foodAi.findLocalFood('чикен хит').kcal).toBe(193)
-    // Додо и Теремок
+
     expect(foodAi.findLocalFood('пепперони').kcal).toBe(272)
     expect(foodAi.findLocalFood('четыре сыра').kcal).toBe(284)
     expect(foodAi.findLocalFood('сырники теремок').kcal).toBe(223)
-    // голый алиас «наггетсы» — ровно одна позиция (Вкусно и точка)
+
     expect(foodAi.findLocalFood('наггетсы').name).toContain('Вкусно и точка')
   })
 
@@ -162,7 +152,7 @@ describe('брендовые позиции: популярные марки н�
     expect(foodAi.findLocalFood('мистраль гречка').kcal).toBe(332)
     expect(foodAi.findLocalFood('макфа спагетти').kcal).toBe(338)
     expect(foodAi.findLocalFood('сникерс').kcal).toBe(482)
-    // «колой» — склонённая «кола»: основа «коло» совпала с алиасом «кола»
+
     expect(foodAi.findLocalFood('колой').kcal).toBe(42)
     expect(foodAi.findLocalFood('кока кола').kcal).toBe(42)
     expect(foodAi.findLocalFood('кола ноль').kcal).toBe(0)
@@ -190,7 +180,7 @@ describe('preferBrandBase: этикеточные КБЖУ перекрываю�
     expect(r[0].p).toBe(17)
     expect(r[0].f).toBe(19)
     expect(r[0].source).toBe('brand')
-    expect(r[0].defaultGrams).toBe(100) // граммовка от ИИ сохраняется
+    expect(r[0].defaultGrams).toBe(100)
   })
 
   test('«Омлет с селёдкой в масле» НЕ перекрывается (лишнее слово «омлет»)', () => {

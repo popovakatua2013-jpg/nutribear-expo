@@ -1,16 +1,4 @@
-// Форма создания своего рецепта: название, состав продуктов с граммовками
-// (по нему кнопка «Посчитать КБЖУ» сама оценивает калории и БЖУ всего
-// выхода — бесплатно, без ИИ-запроса), общий выход (г), число порций,
-// калорийность и БЖУ всего веса, фото блюда (по желанию). БЖУ
-// необязательно — если не указать, они будут оценены по калорийности.
-// На выходе — значения на 100 г для дневника; порция по умолчанию
-// при добавлении в приём пищи равна выходу, делённому на число порций.
-// Серые подсказки в форме убраны (отзыв Кати от 10.11: «убрать все
-// подсказки») — остались только поля, расчёт «≈ ккал / 100 г» и кнопки.
-// 28.11: над КАЖДЫМ полем — маленькая подпись («Подписать все строки
-// над верхом»). Причина: плейсхолдер виден только пока поле пустое, и
-// после авторасчёта по составу в форме оставались голые числа (выход,
-// порции, ккал, белки, жиры, углеводы) — непонятно, где что.
+
 
 import { useState } from 'react'
 import { Image, Pressable, Text, TextInput, View } from 'react-native'
@@ -24,15 +12,11 @@ import { useToast } from '../ui/Toast'
 import { toastAndOpenSettings } from '@/lib/appSettings'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const num = (v) => Math.max(1, Math.round(Number(String(v).replace(',', '.')) || 0))
 
 const field =
   'rounded-2xl border border-bear-line bg-bear-overlay px-3 py-2.5 font-sans text-[19px] text-bear-text'
 
-// Подпись НАД полем: маленькая, приглушённая, в одну строку — остаётся
-// видной и после заполнения, когда плейсхолдер внутри уже исчез.
-// Не uppercase — «Углеводы, г» в узкой трети ряда без шринка не влезает.
 function FieldLabel({ children }) {
   return (
     <Text
@@ -46,10 +30,6 @@ function FieldLabel({ children }) {
   )
 }
 
-// Нераспознанные граммовки — отдельной строкой в тосте: если их молча
-// пропустить, в счёт войдёт не весь состав (скрин Кати 02.12: «протеин
-// конопляный 10 г, белок 100 г» выпадали — вес был на 110 г меньше,
-// а «ккал/100 г» задиран)
 function missedLine(missed) {
   if (!Array.isArray(missed) || !missed.length) return ''
   const parts = missed.map((m) => `${m.name} ${m.grams} г`).join(', ')
@@ -62,7 +42,6 @@ export function RecipeForm({ onDone, initial, onCancel }) {
   const update = useRecipesStore((s) => s.update)
   const { toast } = useToast()
 
-  // initial задан — редактируем существующий рецепт (поля предзаполнены)
   const editing = Boolean(initial && initial.id)
   const [name, setName] = useState(initial ? initial.name : '')
   const [grams, setGrams] = useState(initial ? String(initial.grams) : '')
@@ -79,12 +58,12 @@ export function RecipeForm({ onDone, initial, onCancel }) {
   const [c, setC] = useState(
     initial && initial.c100 ? String(Math.round((initial.c100 * initial.grams) / 100)) : ''
   )
-  // photo: null — «сниму фото при сохранении» (старое удалится), uri — новое
+
   const [photo, setPhoto] = useState(initial?.photo || null)
   const [photoBusy, setPhotoBusy] = useState(false)
-  // Состав — продукты с граммовками; по нему считаем КБЖУ всего выхода
+
   const [desc, setDesc] = useState('')
-  const [estBusy, setEstBusy] = useState(false) // идёт расчёт (ИИ)
+  const [estBusy, setEstBusy] = useState(false)
 
   const g = num(grams)
   const sv = Math.max(1, Math.min(24, Math.round(Number(servings.replace(',', '.')) || 1)))
@@ -99,7 +78,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
       if (!perm?.granted) {
-        // Тост + автоматический переход в настройки телефона
+
         toastAndOpenSettings(toast, {
           title: '📷 Нужно разрешение',
           description: 'Разрешите доступ к фото в настройках телефона',
@@ -113,7 +92,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
       })
       if (!res.canceled && res.assets?.[0]?.uri) {
         const uri = await saveRecipePhoto(res.assets[0].uri)
-        if (photo) await deletePhotoFile(photo) // прежний файл больше не нужен
+        if (photo) await deletePhotoFile(photo)
         setPhoto(uri)
       }
     } catch {
@@ -128,10 +107,6 @@ export function RecipeForm({ onDone, initial, onCancel }) {
     setPhoto(null)
   }
 
-  // «Посчитать КБЖУ по составу»: сначала бесплатный локальный разбор
-  // состава по базе продуктов; если база не узнала ни одного продукта —
-  // платный ИИ (ключ из .env), оценка которого кэшируется навсегда.
-  // Выход (г) трогаем, только если он ещё не введён.
   function fillTotals(totals, line, missed) {
     if (!grams) setGrams(String(totals.weight))
     setKcal(String(totals.kcal))
@@ -153,14 +128,14 @@ export function RecipeForm({ onDone, initial, onCancel }) {
       })
       return
     }
-    // 1) Бесплатно: локальная база продуктов и ингредиентов
+
     const est = estimateFromDescription(desc)
     const totals = toRecipeTotals(est)
     if (totals) {
       fillTotals(totals, recipeItemsLine(est.items), est.missed)
       return
     }
-    // 2) Платно, но с вечным кэшем: ИИ оценивает незнакомый состав
+
     setEstBusy(true)
     try {
       const ai = await estimateCompositionByAi(desc)
@@ -181,12 +156,12 @@ export function RecipeForm({ onDone, initial, onCancel }) {
 
   function handleSave() {
     if (!ready) return
-    // Пустое БЖУ остаётся пустым (оценится по калорийности), а не «1 грамм»
+
     const data = {
       name: name.trim(),
       grams: g,
       servings: sv,
-      photo, // uri нового фото | null — «без фото» | прежний uri
+      photo,
       totalKcal: total,
       totalP: p.trim() ? num(p) : 0,
       totalF: f.trim() ? num(f) : 0,
@@ -211,7 +186,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
 
   return (
     <View className="rounded-2xl border border-bear-accentBorder bg-bear-accentFaint p-4">
-      {/* Шапка: что делаем + крестик закрытия (только в режиме изменения) */}
+      { }
       <View className="mb-2 flex-row items-center justify-between">
         <Text className="font-semibold text-[15px] uppercase tracking-wide text-bear-link">
           {editing ? 'Изменение рецепта' : 'Новый рецепт'}
@@ -228,7 +203,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
         )}
       </View>
 
-      {/* Название + фото блюда */}
+      { }
       <FieldLabel>Название</FieldLabel>
       <View className="flex-row gap-2">
         <TextInput
@@ -268,7 +243,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
         </View>
       )}
 
-      {/* Состав продуктов с граммовками — по нему считаем КБЖУ */}
+      { }
       <View className="mt-2">
         <FieldLabel>Состав — продукты с граммовками</FieldLabel>
         <TextInput
@@ -295,7 +270,7 @@ export function RecipeForm({ onDone, initial, onCancel }) {
         </Pressable>
       </View>
 
-      {/* Общий выход + число порций */}
+      { }
       <View className="mt-2 flex-row gap-2">
         <View className="min-w-0 flex-[2]">
           <FieldLabel>Общий выход, г</FieldLabel>

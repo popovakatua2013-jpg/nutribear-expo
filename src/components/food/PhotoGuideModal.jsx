@@ -1,9 +1,4 @@
-// Обучающее окно «Как фотографировать еду» — по образцу окна конкурента
-// (скриншот Кати от 11.11 из приложения-дневника): 4 подсказки, как
-// снимать блюдо, чтобы ИИ точнее определил продукты и калории, плюс
-// пример хорошего фото. Показывается один раз при первом входе в
-// «Сканер еды»; вызвать снова — кнопка «Как фотографировать?» на пустом
-// экране режима (PhotoMode).
+
 
 import { Modal, Pressable, ScrollView, Text, View, Image } from 'react-native'
 import { ArrowDownToLine, Camera, Hand, Salad, Scan } from 'lucide-react-native'
@@ -11,8 +6,6 @@ import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Пример «хорошего» фото: вид сверху, всё блюдо в кадре, рука для масштаба
 const EXAMPLE = require('../../../assets/images/photo-guide-example.webp')
 
 const TIPS = [
@@ -42,8 +35,7 @@ export function PhotoGuideModal({ visible, onClose }) {
   const themeColors = useThemeColors()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Тап по тёмному фону тоже закрывает (отзыв Кати: окна закрываются
-          крестиком; фон — как дополнительный способ, крестик на месте) */}
+      { }
       <Pressable
         className="flex-1 items-center justify-center bg-black/70 px-4"
         onPress={onClose}
@@ -55,7 +47,7 @@ export function PhotoGuideModal({ visible, onClose }) {
           className="w-full max-w-[420px] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
         >
           <ScrollView bounces={false} contentContainerStyle={{ padding: 20 }}>
-            {/* Шапка: иконка камеры, заголовок, крестик */}
+            { }
             <View className="flex-row items-center gap-2">
               <Camera size={20} color={themeColors.accentSoft} />
               <Text className="min-w-0 flex-1 font-bold text-[20px] text-bear-text">
@@ -67,7 +59,7 @@ export function PhotoGuideModal({ visible, onClose }) {
               Чтобы мишка точнее определил блюдо и калории
             </Text>
 
-            {/* Четыре подсказки — как в окне конкурента */}
+            { }
             <View className="mt-4 gap-2">
               {TIPS.map((tip) => (
                 <View
@@ -89,7 +81,7 @@ export function PhotoGuideModal({ visible, onClose }) {
               ))}
             </View>
 
-            {/* Пример хорошего фото — как у конкурента реальный снимок блюда */}
+            { }
             <Image
               source={EXAMPLE}
               className="mt-4 h-[190px] w-full rounded-2xl border border-bear-line"
@@ -99,7 +91,7 @@ export function PhotoGuideModal({ visible, onClose }) {
               Пример: так калории посчитаются точнее всего
             </Text>
 
-            {/* Кнопка «Понятно» — фирменный градиент, как у «Распознать» */}
+            { }
             <Pressable
               onPress={onClose}
               accessibilityRole="button"

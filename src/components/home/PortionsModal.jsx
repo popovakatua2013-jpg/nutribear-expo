@@ -1,5 +1,4 @@
-// Модалка «Гид по порциям»: обучение ориентирам «на глаз» —
-// ладонь белка, горсть гарнира и т.д.
+
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import ModalClose from '../ui/ModalClose'
@@ -8,11 +7,9 @@ import { PORTIONS } from '@/lib/data/portions'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
 export function PortionsModal({ visible, onClose }) {
   const themeColors = useThemeColors()
-  // Отступ от полосы навигации — на уровне затемнения: вся карточка
-  // выше системных кнопок (скрин Кати 07.12)
+
   const sheetPad = useSheetPad()
 
   return (

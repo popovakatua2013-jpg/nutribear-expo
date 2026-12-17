@@ -1,7 +1,4 @@
-// Фото прогресса «до/после» во вкладке «Тело»: снимки тела хранятся
-// ТОЛЬКО на устройстве — в папке приложения (documentDirectory),
-// в AsyncStorage лежит только список с путями и датами.
-// Список ведётся от новых к старым: items[0] — самое свежее фото.
+
 
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
@@ -11,7 +8,7 @@ import { makeId } from '@/lib/format'
 export const useProgressPhotosStore = create(
   persist(
     (set) => ({
-      items: [], // [{ id, date (ISO), uri }] — новые сверху
+      items: [],
 
       addPhoto: (uri) =>
         set((s) => ({
@@ -29,7 +26,7 @@ export const useProgressPhotosStore = create(
     {
       name: 'nutribear-photos-v1',
       version: 1,
-      migrate: (state) => state, // схема меняется — здесь появится миграция
+      migrate: (state) => state,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ items: s.items }),
     }

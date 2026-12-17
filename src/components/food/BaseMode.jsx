@@ -1,8 +1,4 @@
-// Режим «База»: встроенная база продуктов + СВОИ продукты (запоминаются)
-// с поиском. Свои продукты можно добавлять, изменять и удалять —
-// они участвуют в поиске по всему приложению наравне с базой.
-// Если в встроенной базе нет нужного (редкий продукт, бренд) — кнопка
-// «Искать в Open Food Facts» (≈2.5 млн позиций, бесплатно, с кешем).
+
 
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
@@ -17,14 +13,12 @@ import { searchOFFCached } from '@/store/useOffCacheStore'
 import { useToast } from '../ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function BaseMode({ mealId, onPick }) {
   const themeColors = useThemeColors()
   const [query, setQuery] = useState('')
-  const [formOpen, setFormOpen] = useState(false) // создание нового
-  const [editItem, setEditItem] = useState(null) // свой продукт на изменении
-  // OFF-поиск: результаты, статус загрузки, была ли уже попытка (чтобы
-  // не показывать кнопку повторно, если пользователь уже искал)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editItem, setEditItem] = useState(null)
+
   const [offResults, setOffResults] = useState([])
   const [offLoading, setOffLoading] = useState(false)
   const [offSearched, setOffSearched] = useState(false)
@@ -34,9 +28,6 @@ export function BaseMode({ mealId, onPick }) {
 
   const q = query.trim().toLowerCase()
 
-  // Сброс OFF-поиска при изменении запроса — новый запрос, новый поиск
-  // (кеш в useOffCacheStore переживает смену запроса, поэтому повторный
-  // поиск по тому же слову будет мгновенным)
   const qKey = q
   const lastQRef = useState({ current: '' })[0]
   if (lastQRef.current !== qKey) {
@@ -44,12 +35,10 @@ export function BaseMode({ mealId, onPick }) {
     if (offSearched || offResults.length || offLoading) {
       setOffResults([])
       setOffSearched(false)
-      // offLoading не сбрасываем — если идёт запрос, пусть дойдёт
+
     }
   }
 
-  // Свои продукты: показываются отдельной секцией под поиском, но и в
-  // общий поиск по базе они тоже попадают (в результатах поиска — «мой продукт»)
   const mine = useMemo(
     () =>
       userFoods
@@ -65,20 +54,13 @@ export function BaseMode({ mealId, onPick }) {
           fib: f.fib,
           sug: f.sug,
           defaultGrams: f.defaultGrams,
-          pieceGrams: f.pieceGrams, // граммы одной штуки — поштучный учёт
+          pieceGrams: f.pieceGrams,
           source: 'user',
           sub: 'мой продукт',
         })),
     [userFoods, q]
   )
 
-  // Локальная база. При непустом запросе ищем по ВСЕЙ базе — без фильтра
-  // по приёму пищи (отзыв Кати 21.11: «батон» на Обеде не находился —
-  // «Батон нарезной» помечен только завтраком; а «йогуртов», «творожков»,
-  // «бургеров» не было вовсе — поиск был строгой подстрокой). Пустой
-  // запрос — каталог продуктов текущего приёма, как раньше.
-  // Формы слов и ё/е понимает foodMatchesQuery: «йогуртов» → «йогурт»,
-  // «творожков» → «творог», «вареная» → «варёная»
   const local = useMemo(
     () =>
       FOODS.filter(
@@ -89,10 +71,6 @@ export function BaseMode({ mealId, onPick }) {
     [mealId, q]
   )
 
-  // Поиск в Open Food Facts (≈2.5 млн позиций). Показываем кнопку,
-  // когда локальная база дала < 5 результатов и запрос ≥ 2 символа —
-  // это сигнал «нет в базе, ищи шире». Кеш в useOffCacheStore переживает
-  // повторные запросы — мгновенный ответ.
   const showOFFButton = q.length >= 2 && local.length + mine.length < 5 && !offSearched
   const showOFFResults = offSearched && offResults.length > 0
 
@@ -117,7 +95,7 @@ export function BaseMode({ mealId, onPick }) {
 
   return (
     <View style={{ flex: 1 }}>
-      {/* Поиск «тетрадная строка» + кнопка «свой продукт» */}
+      { }
       <View className="flex-row items-end gap-2">
         <View className="min-w-0 flex-1 flex-row items-center gap-2 border-b border-bear-line px-1 pb-1.5">
           <Search size={18} color={themeColors.dim} />
@@ -141,8 +119,7 @@ export function BaseMode({ mealId, onPick }) {
         </Pressable>
       </View>
 
-      {/* Свои продукты — сразу под поиском, чтобы их было видно: тап по строке
-          добавляет продукт в приём, карандаш — изменяет, корзина — удаляет */}
+      { }
       {mine.length > 0 && (
         <View className="mt-3">
           <View className="flex-row items-center gap-1.5 px-1">
@@ -205,7 +182,7 @@ export function BaseMode({ mealId, onPick }) {
         />
       </View>
 
-      {/* Кнопка «Искать в Open Food Facts» — когда локальной базы мало */}
+      { }
       {showOFFButton && (
         <Pressable
           onPress={runOFFSearch}
@@ -225,7 +202,7 @@ export function BaseMode({ mealId, onPick }) {
         </Pressable>
       )}
 
-      {/* Результаты OFF — отдельной секцией, пометка «📦 из OFF» */}
+      { }
       {showOFFResults && (
         <View className="mt-3">
           <View className="flex-row items-center gap-1.5 px-1">
@@ -244,14 +221,14 @@ export function BaseMode({ mealId, onPick }) {
         </View>
       )}
 
-      {/* Если OFF вернул 0 — мягкая подсказка */}
+      { }
       {offSearched && offResults.length === 0 && !offLoading && (
         <Text className="mt-2 px-1 text-center text-[14px] text-bear-sub2">
           В Open Food Facts «{q}» не нашлось. Добавьте свой продукт кнопкой +
         </Text>
       )}
 
-      {/* Форма своего продукта (создание / изменение) */}
+      { }
       {(formOpen || editItem) && (
         <UserFoodForm
           open

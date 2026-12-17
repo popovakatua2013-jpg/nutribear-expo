@@ -1,24 +1,4 @@
-// Окно «Вода»: hero-карточка «Выпито сегодня» (крупная цифра, цель,
-// полоса прогресса + кольцо «% цели»), «Быстро добавить» — плитки
-// ёмкостей 2×2, записи за сегодня (раскрываются сами, если записи
-// есть — отзыв Кати 28.11: «не видно историю, нет возможности
-// удалить»; тап по записи — правка мл/времени прямо в строке,
-// корзина — удаление). Защита от случайных нажатий (отзыв Кати):
-//  1) двойной тап по ёмкости быстрее 700 мс — игнорируется;
-//  2) после добавления в тосте есть кнопка «Отменить» — вода
-//     убирается одним тапом (медведь вернул полный стакан).
-// По отзыву Кати от 10.11 убрано: колокольчик и пилюли интервала
-// напоминаний (настройки уже есть в «Ещё → Уведомления») и блок
-// «Последние 7 дней» (дубль графика воды в «Отчётах» дневника).
-// Тосты внутри окна видны: в модалке отрисован свой слой ToastLayer
-// (нативное окно Modal перекрывает слой корня — раньше тост
-// «добавлено» всплывал ПОД окном и был не виден).
-// Строка правки записи — карточкой в два ряда: поля сверху, явные
-// кнопки «Сохранить»/«Отмена» снизу (отзыв Кати: галочка уезжала
-// за край, кнопку «Сохранить» было не видно); при старте правки
-// журнал докручивается к строке, клавиатура её не перекрывает.
-// Шторка не доходит до «шторы» телефона: зазор сверху — высота
-// статус-бара (notch не накрывает шапку окна, отзыв Кати 28.11).
+
 
 import { useEffect, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -39,14 +19,9 @@ import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
-
 const nowTime = () =>
   new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 
-// Цвет столба за день (отзыв Кати) — убран вместе с блоком
-// «Последние 7 дней» (дубль графика в «Отчётах»)
-
-// «14:30», «14.30», «1430», «9» → «ЧЧ:ММ»; не разобрали — null
 function normalizeTime(text) {
   const t = String(text).trim().replace(/[.,]/g, ':')
   const m = t.match(/^(\d{1,2}):?(\d{0,2})$/)
@@ -56,8 +31,6 @@ function normalizeTime(text) {
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
 
-// Кольцо «% цели»: голубая дуга поверх тёмного трека, в центре —
-// процент (крупно) и слово «цели» — как кольцо на макете
 function GoalRing({ pct }) {
   const themeColors = useThemeColors()
   const R = 33
@@ -70,8 +43,7 @@ function GoalRing({ pct }) {
       className="h-[84px] w-[84px] shrink-0"
     >
       <Svg width={84} height={84} viewBox="0 0 84 84">
-        {/* Трек — рамка темы (белый rgba был невидим на «Кремовой» —
-            кольцо воды «не отрисовывалось», отзыв Кати 25.11) */}
+        { }
         <Circle
           cx="42"
           cy="42"
@@ -123,11 +95,9 @@ function GoalRing({ pct }) {
 export function WaterModal({ open, onClose, goalMl, ml }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  // Клавиатура не накрывает поля на Android: окно Modal само не ужмётся —
-  // отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+
   const kb = useKeyboardGuard()
-  // Отступ от полосы навигации — нижние кнопки шторки не под системными;
-  // при открытой клавиатуре — от клавиатуры
+
   const sheetPad = useSheetPad(kb.padBottom)
   const vessels = useActivityStore((s) => s.vessels)
   const addWater = useActivityStore((s) => s.addWater)
@@ -137,19 +107,16 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
   const goals = useGoalsStore((s) => s.goals)
   const { toast } = useToast()
 
-  const [editingId, setEditingId] = useState(null) // запись журнала на изменении
+  const [editingId, setEditingId] = useState(null)
   const [editMl, setEditMl] = useState('')
   const [editTime, setEditTime] = useState('')
-  // Записи за сегодня: раскрыты сами, если записи есть (отзыв Кати
-  // 28.11: «не видно историю»), пустые — скрыты
+
   const [logOpen, setLogOpen] = useState(false)
   const scrollRef = useRef(null)
-  const editRowY = useRef(0) // Y строки правки в содержимом журнала
-  // Защита от случайного добавления: последний тап по ёмкости
+  const editRowY = useRef(0)
+
   const lastAddAt = useRef(0)
 
-  // Окно открыто — журнал сразу раскрыт, если есть записи; окно
-  // закрыто — черновик правки сбрасывается, журнал сворачивается
   useEffect(() => {
     if (open) {
       setLogOpen(useActivityStore.getState().waterLog.length > 0)
@@ -161,8 +128,6 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
     }
   }, [open])
 
-  // Старт правки — докручиваем журнал так, чтобы строка правки и
-  // кнопка «Сохранить» были на виду (и не уезжали под клавиатуру)
   useEffect(() => {
     if (!editingId) return
     const t = setTimeout(() => {
@@ -173,7 +138,6 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
 
   const pct = Math.min(100, Math.round((ml / Math.max(1, goalMl)) * 100))
 
-  // Ёмкости по 2 в ряд (на узком экране 4 в ряд не читаются)
   const vesselRows = vessels.reduce((rows, v) => {
     if (rows.length === 0 || rows[rows.length - 1].length === 2) rows.push([])
     rows[rows.length - 1].push(v)
@@ -181,9 +145,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
   }, [])
 
   function drink(v) {
-    // Защита от случайного нажатия: двойной тап быстрее 700 мс —
-    // второй тап игнорируется (отзыв Кати 28.11: «добавила воду
-    // несколько раз нечаянно»)
+
     const now = Date.now()
     if (now - lastAddAt.current < 700) {
       toast({
@@ -197,7 +159,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
     toast({
       title: `💧 ${v.label} — ${v.ml} мл · ${nowTime()}`,
       description: `${pct}% → ${Math.min(100, Math.round(((ml + v.ml) / Math.max(1, goals.waterMl)) * 100))}% нормы`,
-      // Кнопка «Отменить»: убирает случайно добавленную воду одним тапом
+
       action: {
         label: 'Отменить',
         onPress: () => {
@@ -208,7 +170,6 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
     })
   }
 
-  // Тап по записи журнала — править объём и время прямо в строке
   function startEdit(w) {
     setEditingId(w.id)
     setEditMl(String(w.ml))
@@ -242,15 +203,14 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      {/* Клавиатура не перекрывает журнал и кнопки правки: iOS —
-          behavior="padding", Android — ручной отступ useKeyboardGuard */}
+      { }
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         onLayout={kb.onLayout}
         style={{ flex: 1 }}
         pointerEvents="box-none"
       >
-      {/* Тап по затемнению закрывает окно, тап по самой шторке — нет */}
+      { }
       <Pressable
         className="flex-1 justify-end bg-black/60 px-3"
         style={{ paddingBottom: sheetPad }}
@@ -260,18 +220,13 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
         <Pressable
           onPress={() => {}}
           className="max-h-[88%] overflow-hidden rounded-3xl border border-bear-line"
-          // Шторка не уходит под «штору» телефона: зазор сверху —
-          // высота статус-бара (notch/вырез не накрывает шапку окна)
+
           style={{ marginTop: insets.top }}
         >
           <LinearGradient
             start={{ x: 0, y: 0 }}
             end={{ x: 0, y: 1 }}
-            // Фон шторки — ТОКЕНЫ ТЕМЫ (правка Кати 03.12: «вода — фон
-            // чужой теме»): раньше градиент был захардкожен тёмно-синими
-            // #16234A/#101A36 — на «Лайме» края шторки оставались синими.
-            // Теперь deep→pop→deep активной темы (в plain-теме deep/pop
-            // однотонные — градиент вырождается в ровный фон)
+
             colors={[themeColors.deep, themeColors.pop, themeColors.deep]}
           >
             <ScrollView
@@ -280,11 +235,9 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingBottom: 14 }}
             >
-              {/* Шапка: чип-иконка + название, крестик. Колокольчик и
-                  интервал напоминаний убраны (отзыв Кати от 10.11):
-                  настройки уведомлений — в «Ещё → Уведомления» */}
+              { }
               <View className="flex-row items-center justify-between border-b border-bear-line px-4 pb-2.5 pt-3.5">
-            {/* flex-1: крестик не выталкивается за край */}
+            { }
             <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
                   <BodyChip icon={<Droplets />} size={34} />
                   <Text className="font-bold text-[20px] text-bear-text">Вода</Text>
@@ -293,7 +246,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
               </View>
 
               <View className="px-4 pt-3">
-                {/* Hero: выпито сегодня, цель, полоса прогресса, кольцо «% цели» */}
+                { }
                 <View className="flex-row items-center gap-3 rounded-2xl border border-bear-bodyLine bg-bear-bodyCard px-3.5 py-3">
                   <View className="min-w-0 flex-1">
                     <Text className="font-sans text-[15px] text-bear-sub">Выпито сегодня</Text>
@@ -317,7 +270,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
                   <GoalRing pct={pct} />
                 </View>
 
-                {/* Быстро добавить: ёмкости по 2 в ряд, карандашик — правка */}
+                { }
                 <View className="mt-3 flex-row items-center gap-1.5">
                   <CirclePlus size={16} color={themeColors.mWater} />
                   <Text className="min-w-0 flex-1 font-semibold text-[16.5px] text-bear-text">
@@ -334,9 +287,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
                   ))}
                 </View>
 
-                {/* Журнал за сегодня: ВСЕГДА свёрнут при открытии окна
-                    (отзыв Кати от 10.11); тап по шапке — развернуть,
-                    тап по записи — правка в строке */}
+                { }
                 <Pressable
                   onPress={() => setLogOpen((v) => !v)}
                   accessibilityRole="button"
@@ -384,9 +335,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
                             }}
                             className="rounded-2xl border border-sky-400/40 bg-sky-400/10 px-2.5 py-2"
                           >
-                            {/* Поля: объём и время. Времени дали место —
-                                теперь поле объёма сужается, а не толкает
-                                кнопки за край экрана */}
+                            { }
                             <View className="flex-row items-center gap-1.5">
                               <TextInput
                                 value={editMl}
@@ -412,17 +361,14 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
                                 className="w-[58px] shrink-0 rounded-lg bg-bear-card2 px-1 py-1.5 text-center font-semibold text-[17.5px] text-bear-text"
                               />
                             </View>
-                            {/* «Сохранить» — явная кнопка на всю ширину
-                                половины: видна всегда, не уезжает за край
-                                и не прячется под клавиатурой (отзыв Кати) */}
+                            { }
                             <View className="mt-1.5 flex-row gap-1.5">
                               <Pressable
                                 onPress={saveEdit}
                                 accessibilityRole="button"
                                 accessibilityLabel="Сохранить изменения"
                                 className="min-w-0 flex-1 flex-row items-center justify-center gap-1 rounded-lg py-2 active:opacity-80"
-                                // good ТЕМЫ, а не чужой зелёный #22C55E
-                                // (правка Кати 03.12)
+
                                 style={{ backgroundColor: themeColors.good }}
                               >
                                 <Check size={16} color="#fff" strokeWidth={2.5} />
@@ -481,9 +427,7 @@ export function WaterModal({ open, onClose, goalMl, ml }) {
         </Pressable>
       </Pressable>
       </KeyboardAvoidingView>
-      {/* Слой тостов внутри окна: нативное окно Modal перекрывает
-          слой корня — без этого тост «добавлено» не виден
-          (отзыв Кати от 10.11) */}
+      { }
       <ToastLayer />
     </Modal>
   )

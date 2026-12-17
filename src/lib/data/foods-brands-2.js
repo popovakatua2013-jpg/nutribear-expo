@@ -1,12 +1,7 @@
-// Брендовая база, часть 2: молочка, сыры, мясо и колбасы (продолжение
-// просьбы Кати 19.11 — «расширь базу продуктов по брендам на 300
-// позиций популярных»). КФЖУ — на 100 г / 100 мл; значения типовые по
-// жирности марки (молочные продукты стандартизованы жирностью, у мяса
-// — справочник состава), ккал сходятся с уравнением 4Б + 9Ж + 4У.
-// al — короткие алиасы для поиска (голос/текст и фраза «по составу»).
+
 
 export const BRAND2_FOODS = [
-  // ---------- Молоко и молочные продукты ----------
+
   { id: 'brand2-prostokvashino-moloko25', emoji: '🥛', name: 'Молоко 2,5% «Простоквашино»', kcal: 53, p: 2.8, f: 2.5, c: 4.7, fib: 0, sug: 4.7, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['простоквашино молоко 2.5', 'молоко 2.5 простоквашино'] },
   { id: 'brand2-prostokvashino-moloko1', emoji: '🥛', name: 'Молоко 1% «Простоквашино»', kcal: 40, p: 3, f: 1, c: 4.7, fib: 0, sug: 4.7, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['простоквашино молоко 1', 'молоко 1 простоквашино'] },
   { id: 'brand2-prostokvashino-moloko4', emoji: '🥛', name: 'Молоко Отборное 4% «Простоквашино»', kcal: 68, p: 3.2, f: 4, c: 4.7, fib: 0, sug: 4.7, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['простоквашино отборное', 'молоко отборное простоквашино'] },
@@ -69,7 +64,6 @@ export const BRAND2_FOODS = [
 
   { id: 'brand2-brestlitovsk-kefir32', emoji: '🍶', name: 'Кефир 3,2% «Брест-Литовск»', kcal: 57, p: 3, f: 3.2, c: 4, fib: 0, sug: 4, defaultGrams: 250, tags: ['breakfast', 'snack', 'dinner'], al: ['брест литовск кефир'] },
 
-  // ---------- Сыры ----------
   { id: 'brand2-brestlitovsk-tilziter', emoji: '🧀', name: 'Сыр Тильзитер «Брест-Литовск»', kcal: 339, p: 24, f: 27, c: 0, fib: 0, sug: 0, defaultGrams: 40, tags: ['breakfast', 'snack'], al: ['брест литовск тильзитер', 'тильзитер'] },
   { id: 'brand2-brestlitovsk-poshehonskiy', emoji: '🧀', name: 'Сыр Пошехонский «Брест-Литовск»', kcal: 350, p: 25.5, f: 27.5, c: 0, fib: 0, sug: 0, defaultGrams: 40, tags: ['breakfast', 'snack'], al: ['брест литовск пошехонский', 'пошехонский'] },
   { id: 'brand2-brestlitovsk-rossiyskiy-molodoy', emoji: '🧀', name: 'Сыр Российский молодой «Брест-Литовск»', kcal: 321, p: 22, f: 25, c: 2, fib: 0, sug: 2, defaultGrams: 40, tags: ['breakfast', 'snack'], al: ['российский молодой', 'брест литовск российский молодой'] },
@@ -82,7 +76,6 @@ export const BRAND2_FOODS = [
   { id: 'brand2-president-camembert', emoji: '🧀', name: 'Сыр Камамбер «Президент»', kcal: 276, p: 18, f: 22, c: 1.5, fib: 0, sug: 1.5, defaultGrams: 40, tags: ['breakfast', 'snack'], al: ['камамбер'] },
   { id: 'brand2-president-maslo', emoji: '🧈', name: 'Масло сливочное 82% «Президент»', kcal: 749, p: 0.7, f: 82.5, c: 0.8, fib: 0, sug: 0.8, defaultGrams: 20, tags: ['breakfast', 'snack'], al: ['президент масло', 'масло президент'] },
 
-  // ---------- Колбасы, сосиски, мясо и птица ----------
   { id: 'brand2-vyazanka-servelat-zernistiy', emoji: '🥩', name: 'Сервелат Зернистый «Вязанка»', kcal: 240, p: 12.5, f: 20, c: 2.5, fib: 0, sug: 2.5, defaultGrams: 40, tags: ['breakfast', 'snack'], al: ['вязанка сервелат', 'сервелат зернистый'] },
   { id: 'brand2-vyazanka-vetchina-lyubitelskaya', emoji: '🥓', name: 'Ветчина Любительская «Вязанка»', kcal: 160, p: 11, f: 12, c: 2, fib: 0, sug: 2, defaultGrams: 50, tags: ['breakfast', 'snack'], al: ['вязанка ветчина любительская'] },
   { id: 'brand2-vyazanka-pelmeni', emoji: '🥟', name: 'Пельмени домашние «Вязанка»', kcal: 246, p: 11, f: 10, c: 28, fib: 1, sug: 2, defaultGrams: 250, tags: ['lunch', 'dinner'], al: ['вязанка пельмени', 'пельмени вязанка'] },

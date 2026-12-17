@@ -1,10 +1,4 @@
-// Карточка «Совет дня» на вкладке «Тело» — по макету пользователя:
-// лампочка в круге, заголовок и один совет на день (tipOfDay — по дню
-// года, советы про вес, замеры и регулярность). Справа — мягкое
-// неоновое свечение вместо фото с макета (единого стиля страниц).
-// Крестик в правом верхнем углу прячет совет до конца дня (отзыв
-// Кати: закрыть было невозможно) — назавтра приходит новый совет,
-// и карточка появляется снова (useUiPrefsStore.tipHiddenDay).
+
 
 import { Pressable, Text, View } from 'react-native'
 import { Lightbulb, X } from 'lucide-react-native'
@@ -15,23 +9,18 @@ import { SoftGlow } from '../ui/SoftGlow'
 import { NeonCard } from '../ui/NeonCard'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 export function TipOfDay() {
   const themeColors = useThemeColors()
   const tipHiddenDay = useUiPrefsStore((s) => s.tipHiddenDay)
   const dismissTipOfDay = useUiPrefsStore((s) => s.dismissTipOfDay)
 
-  // Совет уже закрыли крестиком сегодня — показываем снова только
-  // назавтра (вместе с новым советом дня)
   if (tipHiddenDay === dayKeyOf()) return null
 
   return (
-    // Правка Кати 25.11 (четвёртый круг: «тело ИМТ — блоки по оформлению
-    // не такие, сделать одинаково как на главной»): NeonCard вместо
-    // плоской bodyCard
+
     <NeonCard accessibilityLabel="Совет дня" className="p-4 overflow-hidden">
       <SoftGlow id="glowTipR" w={120} h={70} peak={0.22} color={themeColors.accent} style={{ top: -20, right: -30 }} />
-      {/* Крестик — правый верхний угол; прячет совет до конца дня */}
+      { }
       <Pressable
         onPress={() => dismissTipOfDay(dayKeyOf())}
         accessibilityRole="button"

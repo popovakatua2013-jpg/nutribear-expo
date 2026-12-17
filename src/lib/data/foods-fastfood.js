@@ -1,23 +1,7 @@
-// Фастфуд по сетям (просьба Кати 19.11: «добавь в базу фастфуд — КФС,
-// Вкусно и точка, Бургер Кинг и другие»). КФЖУ на 100 г, порции (dg) —
-// вес одной штуки/стандартной порции. Значения — средние по открытым
-// данным сетей (пищевая ценность на сайтах ресторанов, этикетки
-// упаковки) и по таблицам состава для типовых блюд; у позиции одной
-// сети ккал сходятся с энергетическим уравнением (4Б + 9Ж + 4У).
-//
-// Названия без апострофов и латиницы в марки («Ростикс», не «Ростик'с»;
-// «Бургер Кинг», не «Burger King») — поиск в BaseMode пословный по
-// подстроке, апостроф и латиница рвут поиск. КФС добавлено в название
-// позиций Ростикса: Катя ищет сеть как «кфс»/«киэфси».
-//
-// al — алиасы для голосового/текстового разбора (food-ai.js):
-// все основы алиаса должны быть во фразе. Голые короткие алиасы
-// («воппер») даём только одной позиции сети, иначе простой запрос
-// «воппер» побеждал бы «Двойной Воппер» (побеждает длиннейшее
-// название среди совпавших).
+
 
 export const FASTFOOD_FOODS = [
-  // ---------- Вкусно и точка ----------
+
   { id: 'ff-vit-big-hit', emoji: '🍔', name: 'Бургер Биг Хит «Вкусно и точка»', kcal: 198, p: 9.3, f: 10.7, c: 16.2, fib: 1.5, sug: 4.5, defaultGrams: 280, tags: ['lunch', 'dinner'], al: ['биг хит', 'бигхит', 'вкусно и точка биг хит'] },
   { id: 'ff-vit-big-hit-double', emoji: '🍔', name: 'Бургер Биг Хит Двойной «Вкусно и точка»', kcal: 239, p: 12.9, f: 13.4, c: 16.8, fib: 1.5, sug: 4.5, defaultGrams: 380, tags: ['lunch', 'dinner'], al: ['двойной биг хит', 'биг хит двойной'] },
   { id: 'ff-vit-grand', emoji: '🍔', name: 'Бургер Гранд «Вкусно и точка»', kcal: 201, p: 8.8, f: 11, c: 16.8, fib: 1.5, sug: 4.5, defaultGrams: 290, tags: ['lunch', 'dinner'], al: ['гранд вкусно и точка', 'вкусно и точка гранд'] },
@@ -34,7 +18,6 @@ export const FASTFOOD_FOODS = [
   { id: 'ff-vit-cone', emoji: '🍦', name: 'Мороженое Рожок «Вкусно и точка»', kcal: 191, p: 3.5, f: 9, c: 24, fib: 0.3, sug: 18, defaultGrams: 90, tags: ['snack'], al: ['рожок', 'мороженое рожок', 'рожок вкусно и точка'] },
   { id: 'ff-vit-latte', emoji: '☕', name: 'Латте «Вкусно и точка»', kcal: 57, p: 2.7, f: 2.5, c: 5.8, fib: 0, sug: 5.5, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['латте вкусно и точка', 'латте'] },
 
-  // ---------- Ростикс (быв. КФС / KFC) ----------
   { id: 'ff-rostiks-twister', emoji: '🌯', name: 'Твистер «Ростикс» (КФС)', kcal: 173, p: 8.8, f: 8.4, c: 15.6, fib: 1.6, sug: 2.5, defaultGrams: 320, tags: ['lunch', 'dinner'], al: ['твистер', 'twister', 'твистер кфс', 'твистер ростикс'] },
   { id: 'ff-rostiks-strips-3', emoji: '🍗', name: 'Стрипсы 3 шт «Ростикс» (КФС)', kcal: 300, p: 18.9, f: 15.6, c: 21.1, fib: 1.2, sug: 1, defaultGrams: 90, tags: ['lunch', 'dinner', 'snack'], al: ['стрипсы', 'стрипсы кфс', 'стрипсы ростикс'] },
   { id: 'ff-rostiks-strips-5', emoji: '🍗', name: 'Стрипсы 5 шт «Ростикс» (КФС)', kcal: 300, p: 18.9, f: 15.6, c: 21.1, fib: 1.2, sug: 1, defaultGrams: 150, tags: ['lunch', 'dinner', 'snack'], al: ['стрипсы 5', 'пять стрипс'] },
@@ -47,7 +30,6 @@ export const FASTFOOD_FOODS = [
   { id: 'ff-rostiks-club', emoji: '🥪', name: 'Сэндвич Клаб «Ростикс» (КФС)', kcal: 214, p: 10.5, f: 11.5, c: 17, fib: 1.5, sug: 3, defaultGrams: 240, tags: ['lunch', 'dinner'], al: ['сэндвич клаб', 'клаб сэндвич кфс'] },
   { id: 'ff-rostiks-corndog', emoji: '🌭', name: 'Корн-дог «Ростикс» (КФС)', kcal: 252, p: 8.5, f: 14, c: 23, fib: 1.2, sug: 4, defaultGrams: 160, tags: ['lunch', 'snack'], al: ['корн дог', 'корндог'] },
 
-  // ---------- Бургер Кинг ----------
   { id: 'ff-bk-whopper', emoji: '🍔', name: 'Воппер «Бургер Кинг»', kcal: 192, p: 7.3, f: 11.8, c: 14.2, fib: 1.5, sug: 4, defaultGrams: 330, tags: ['lunch', 'dinner'], al: ['воппер', 'whopper', 'воппер бургер кинг'] },
   { id: 'ff-bk-double-whopper', emoji: '🍔', name: 'Двойной Воппер «Бургер Кинг»', kcal: 224, p: 10.1, f: 14.3, c: 13.8, fib: 1.5, sug: 4, defaultGrams: 435, tags: ['lunch', 'dinner'], al: ['двойной воппер', 'воппер двойной'] },
   { id: 'ff-bk-whopper-junior', emoji: '🍔', name: 'Воппер Джуниор «Бургер Кинг»', kcal: 201, p: 7.6, f: 12.4, c: 14.8, fib: 1.5, sug: 4, defaultGrams: 210, tags: ['lunch', 'dinner', 'snack'], al: ['воппер джюниор', 'воппер юниор', 'джуниор воппер'] },
@@ -63,7 +45,6 @@ export const FASTFOOD_FOODS = [
   { id: 'ff-bk-cherry-pie', emoji: '🥧', name: 'Пирожок с вишней «Бургер Кинг»', kcal: 294, p: 4.5, f: 12, c: 42, fib: 1.2, sug: 14, defaultGrams: 85, tags: ['snack'], al: ['пирожок с вишней', 'вишнёвый пирожок'] },
   { id: 'ff-bk-mors', emoji: '🥤', name: 'Морс Клюквенный «Бургер Кинг»', kcal: 46, p: 0.1, f: 0, c: 11.5, fib: 0.2, sug: 11, defaultGrams: 300, tags: ['snack'], al: ['морс бургер кинг', 'клюквенный морс'] },
 
-  // ---------- Додо Пицца ----------
   { id: 'ff-dodo-pepperoni', emoji: '🍕', name: 'Пицца Пепперони «Додо»', kcal: 272, p: 11, f: 12, c: 30, fib: 2, sug: 3.5, defaultGrams: 300, tags: ['lunch', 'dinner'], al: ['додо пепперони', 'пепперони'] },
   { id: 'ff-dodo-margarita', emoji: '🍕', name: 'Пицца Маргарита «Додо»', kcal: 221, p: 8.5, f: 7, c: 31, fib: 2, sug: 3.5, defaultGrams: 280, tags: ['lunch', 'dinner'], al: ['додо маргарита', 'маргарита'] },
   { id: 'ff-dodo-four-cheese', emoji: '🍕', name: 'Пицца Четыре сыра «Додо»', kcal: 284, p: 11.5, f: 13.5, c: 29, fib: 2, sug: 3.5, defaultGrams: 280, tags: ['lunch', 'dinner'], al: ['четыре сыра', 'додо четыре сыра'] },
@@ -75,7 +56,6 @@ export const FASTFOOD_FOODS = [
   { id: 'ff-dodo-fries', emoji: '🍟', name: 'Картофель фри «Додо»', kcal: 313, p: 3.4, f: 15, c: 41, fib: 1.8, sug: 0.3, defaultGrams: 150, tags: ['lunch', 'dinner', 'snack'], al: ['фри додо'] },
   { id: 'ff-dodo-donut', emoji: '🍩', name: 'Пончик «Додо»', kcal: 335, p: 6.5, f: 13, c: 48, fib: 1.5, sug: 22, defaultGrams: 70, tags: ['snack'], al: ['пончик додо', 'донатс'] },
 
-  // ---------- Теремок ----------
   { id: 'ff-teremok-oat-berry', emoji: '🥣', name: 'Каша Овсяная с ягодами «Теремок»', kcal: 78, p: 2.2, f: 1.6, c: 13.8, fib: 2, sug: 5.5, defaultGrams: 280, tags: ['breakfast'], al: ['теремок овсянка', 'каша теремок', 'овсяная каша теремок'] },
   { id: 'ff-teremok-buckwheat-mushroom', emoji: '🥣', name: 'Каша Гречневая с грибами «Теремок»', kcal: 95, p: 3, f: 2.5, c: 15, fib: 2.5, sug: 1.5, defaultGrams: 280, tags: ['lunch', 'dinner'], al: ['гречка теремок', 'теремок гречка'] },
   { id: 'ff-teremok-rice-milk', emoji: '🥣', name: 'Каша Рисовая на молоке «Теремок»', kcal: 93, p: 2.5, f: 2.5, c: 15, fib: 0.5, sug: 6, defaultGrams: 280, tags: ['breakfast'], al: ['рисовая каша теремок'] },
@@ -85,24 +65,20 @@ export const FASTFOOD_FOODS = [
   { id: 'ff-teremok-noodle-soup', emoji: '🍲', name: 'Суп-лапша куриная «Теремок»', kcal: 40, p: 2.5, f: 1.5, c: 4.2, fib: 0.4, sug: 1, defaultGrams: 350, tags: ['lunch'], al: ['суп теремок', 'лапша куриная теремок'] },
   { id: 'ff-teremok-mors', emoji: '🥤', name: 'Морс Клюквенный «Теремок»', kcal: 46, p: 0.1, f: 0, c: 11.5, fib: 0.2, sug: 11, defaultGrams: 300, tags: ['snack'], al: ['морс теремок', 'теремок морс'] },
 
-  // ---------- Крошка Картошка ----------
   { id: 'ff-kroshka-classic', emoji: '🥔', name: 'Картофель с соусом «Крошка Картошка»', kcal: 121, p: 2, f: 5, c: 17, fib: 1.8, sug: 1.5, defaultGrams: 400, tags: ['lunch', 'dinner'], al: ['крошка картошка', 'картошка крошка'] },
   { id: 'ff-kroshka-chicken', emoji: '🥔', name: 'Картофель с курицей «Крошка Картошка»', kcal: 132, p: 3.5, f: 5.5, c: 17, fib: 1.8, sug: 1.5, defaultGrams: 400, tags: ['lunch', 'dinner'], al: ['крошка картошка с курицей'] },
   { id: 'ff-kroshka-mushroom', emoji: '🥔', name: 'Картофель с грибами «Крошка Картошка»', kcal: 123, p: 2.5, f: 5, c: 17, fib: 1.8, sug: 1.5, defaultGrams: 400, tags: ['lunch', 'dinner'], al: ['крошка картошка с грибами'] },
 
-  // ---------- Шоколадница ----------
   { id: 'ff-shoko-latte', emoji: '☕', name: 'Латте «Шоколадница»', kcal: 57, p: 2.7, f: 2.5, c: 5.8, fib: 0, sug: 5.5, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['латте шоколадница', 'шоколадница латте'] },
   { id: 'ff-shoko-cappuccino', emoji: '☕', name: 'Капучино «Шоколадница»', kcal: 45, p: 2.2, f: 2, c: 4.5, fib: 0, sug: 4.2, defaultGrams: 220, tags: ['breakfast', 'snack'], al: ['капучино шоколадница'] },
   { id: 'ff-shoko-cheesecake', emoji: '🍰', name: 'Чизкейк Нью-Йорк «Шоколадница»', kcal: 336, p: 7, f: 20, c: 32, fib: 0.6, sug: 24, defaultGrams: 120, tags: ['snack'], al: ['чизкейк нью йорк', 'чизкейк шоколадница'] },
   { id: 'ff-shoko-caesar', emoji: '🥗', name: 'Цезарь с курицей «Шоколадница»', kcal: 172, p: 11, f: 12, c: 5, fib: 1, sug: 1.5, defaultGrams: 230, tags: ['lunch', 'dinner'], al: ['цезарь шоколадница'] },
 
-  // ---------- Cofix ----------
   { id: 'ff-cofix-cappuccino', emoji: '☕', name: 'Капучино «Cofix»', kcal: 45, p: 2.2, f: 2, c: 4.5, fib: 0, sug: 4.2, defaultGrams: 220, tags: ['breakfast', 'snack'], al: ['капучино cofix', 'кофик капучино'] },
   { id: 'ff-cofix-latte', emoji: '☕', name: 'Латте «Cofix»', kcal: 57, p: 2.7, f: 2.5, c: 5.8, fib: 0, sug: 5.5, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['латте cofix', 'кофик латте'] },
   { id: 'ff-cofix-americano', emoji: '☕', name: 'Американо «Cofix»', kcal: 3, p: 0.2, f: 0, c: 0.5, fib: 0, sug: 0, defaultGrams: 200, tags: ['breakfast', 'snack'], al: ['американо cofix', 'кофик американо'] },
   { id: 'ff-cofix-donut', emoji: '🍩', name: 'Пончик глазированный «Cofix»', kcal: 384, p: 6, f: 16, c: 54, fib: 1.5, sug: 30, defaultGrams: 60, tags: ['snack'], al: ['пончик cofix', 'кофик пончик'] },
 
-  // ---------- Coffee Like ----------
   { id: 'ff-coffeelike-raf', emoji: '☕', name: 'Раф Ванильный «Coffee Like»', kcal: 104, p: 2.6, f: 6, c: 10, fib: 0, sug: 9.5, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['раф', 'раф ванильный', 'раф coffee like'] },
   { id: 'ff-coffeelike-latte', emoji: '☕', name: 'Латте «Coffee Like»', kcal: 57, p: 2.7, f: 2.5, c: 5.8, fib: 0, sug: 5.5, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['латте coffee like'] },
   { id: 'ff-coffeelike-cappuccino', emoji: '☕', name: 'Капучино «Coffee Like»', kcal: 45, p: 2.2, f: 2, c: 4.5, fib: 0, sug: 4.2, defaultGrams: 220, tags: ['breakfast', 'snack'], al: ['капучино coffee like'] },

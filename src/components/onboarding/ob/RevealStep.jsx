@@ -1,11 +1,4 @@
-// Этап 3. «Отлично!» — кульминация онбординга по макету: галочка в
-// градиентном кольце, карточка трёх главных цифр плана (калории,
-// тренировки, вода) и подробности по кнопке «Показать план» (БЖУ,
-// дата цели, прогноз веса). Кнопка «Далее» сохраняет план.
-// Медицинская подсказка (DISCLAIMER) отсюда убрана по отзыву Кати
-// («подсказку убрать, если разрешено законом»): юридически всё
-// покрыто разделом 3 «Медицинское предупреждение» Условий
-// использования (docs/terms.html), в приложении дублировать не нужно.
+
 
 import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -19,11 +12,10 @@ import { WATER_BY_ANSWER, WORKOUT_OPTIONS } from '@/lib/data/onboarding-options'
 import { formatNum } from '@/lib/format'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const SIZE = 92
 const R = 40
 const CIRC = 2 * Math.PI * R
-const ARC = 0.75 // кольцо заполнено на три четверти — как на макете
+const ARC = 0.75
 
 export function RevealStep({ onNext, onBack }) {
   const themeColors = useThemeColors()
@@ -50,7 +42,7 @@ export function RevealStep({ onNext, onBack }) {
       nextLabel="Далее"
     >
       <View className="items-center pt-2">
-        {/* Галочка в градиентном кольце */}
+        { }
         <View className="h-[92px] w-[92px] items-center justify-center">
           <Svg width={SIZE} height={SIZE}>
             <Defs>
@@ -85,7 +77,7 @@ export function RevealStep({ onNext, onBack }) {
         </Text>
       </View>
 
-      {/* Три главные цифры плана */}
+      { }
       <View className="mt-5 flex-row items-stretch rounded-3xl border border-bear-line bg-bear-card p-4">
         <Stat emoji="🔥" value={formatNum(plan.targetKcal)} caption="ккал/день" />
         <View className="w-px self-stretch bg-bear-overlay" />
@@ -98,7 +90,7 @@ export function RevealStep({ onNext, onBack }) {
         {planDoneText(plan)}
       </Text>
 
-      {/* Подробности — по кнопке, чтобы экран оставался лёгким */}
+      { }
       <Pressable
         onPress={() => setOpen((v) => !v)}
         accessibilityLabel={open ? 'Скрыть план' : 'Показать план'}
@@ -140,7 +132,7 @@ export function RevealStep({ onNext, onBack }) {
                   data={plan.projection}
                   series={[{ key: 'kg', color: '#a78bfa' }]}
                   height={140}
-                  dots="ends" /* точки только на краях: «Сейчас» и цель (отзыв Кати про пунктиры) */
+                  dots="ends"
                   yFmt={(v) => `${Math.round(v)}`}
                 />
               </View>

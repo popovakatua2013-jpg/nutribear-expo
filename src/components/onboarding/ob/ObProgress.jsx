@@ -1,4 +1,4 @@
-// Полоса прогресса онбординга: тонкая градиентная линия по числу шагов.
+
 
 import { View } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'

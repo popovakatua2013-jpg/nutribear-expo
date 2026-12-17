@@ -1,10 +1,4 @@
-// Карточка «Помощник» для вкладки «Ещё»: выбор медведя-напарника
-// и его характер. Доступность по уровню Premium: free всегда доступны,
-// premium/pro — при оплате или в триале. После смены помощника
-// пересчитываются пулы фраз в bearPhrases.js и системный промпт ИИ.
-//
-// Режим embedded: без своей шапки и карточки — содержимое встраивается
-// в строку меню «Помощник» (как CycleCard и прочие строки «Ещё»)
+
 
 import { Image, Pressable, Text, View } from 'react-native'
 import { Check, Lock } from 'lucide-react-native'
@@ -17,8 +11,6 @@ import { useProStore } from '@/store/useProStore'
 import { useToast } from '@/components/ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Триал активен, если pro=true и plan='trial'
 function isTrialActive(pro, plan) {
   return Boolean(pro) && plan === 'trial'
 }
@@ -70,7 +62,7 @@ export function CompanionCard({ embedded = false }) {
                     : 'border-bear-line bg-bear-overlay'
               }`}
             >
-              {/* Аватар */}
+              { }
               <View
                 className="h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl"
                 style={{ backgroundColor: `${c.color}22` }}
@@ -83,7 +75,7 @@ export function CompanionCard({ embedded = false }) {
                 />
               </View>
 
-              {/* Имя и описание */}
+              { }
               <View className="min-w-0 flex-1">
                 <View className="flex-row items-center gap-1.5">
                   <Text
@@ -95,8 +87,7 @@ export function CompanionCard({ embedded = false }) {
                     {c.name}
                   </Text>
                   {c.tier === 'pro' && (
-                    // Золотой бейдж (просьба Кати): белый PRO на тёмно-сером
-                    // был почти невидим на тёмном фоне карточки
+
                     <Text className="rounded-full bg-amber-400/15 px-1.5 py-0.5 font-bold text-[10.5px] text-amber-300">
                       PRO
                     </Text>
@@ -115,7 +106,7 @@ export function CompanionCard({ embedded = false }) {
                 </Text>
               </View>
 
-              {/* Состояние: галочка / замок */}
+              { }
               {active ? (
                 <View className="h-6 w-6 shrink-0 items-center justify-center rounded-full bg-bear-accent">
                   <Check size={15} color={themeColors.accentOn} strokeWidth={3} />
@@ -140,7 +131,6 @@ export function CompanionCard({ embedded = false }) {
     return <View accessibilityLabel="Помощник">{content}</View>
   }
 
-  // Не embedded — отдельной карточкой (например, на главной)
   return (
     <View
       accessibilityLabel="Помощник"

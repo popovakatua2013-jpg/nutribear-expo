@@ -1,22 +1,9 @@
-// Регрессия правки Кати 05.12: «почему такие большие % — обычно до 100%
-// максимум». Правило приложения: процент в тексте — 0…100. Превышение
-// нормы показываем ДРУГИМИ сигналами: словами («выше цели», «сверх
-// нормы»), граммами («Перебор +44 г»), цветом bad и полной полосой/дугой.
-// Вчерашняя правка (delta-display-0512) убрала большие Δ% в «Отчётах» —
-// эта закрывает оставшиеся места:
-//   1) «Нутриент · подробнее» — «190% от нормы» при переборе (bju.js);
-//   2) разбор недели без ИИ — «(130%)» при переборе (week-review.js);
-//   3) кольцо «Прогресс» в «Плане» — число в центре показывало реальный
-//      процент («130%») при переборе (PlanScreen.jsx);
-//   4) заодно «исправь недочёты»: бейдж цикла — жёсткий розовый
-//      #F472B6 → токены темы; сахар в рейтинге — пометка «перебор +N г».
+
 
 const fs = require('fs')
 const path = require('path')
 
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8')
-
-// ── 1. nutrientStatus: перебор — словами, процент — до 100 ──────────
 
 describe('nutrientStatus (bju.js): проценты до 100, перебор — словами', () => {
   const { nutrientStatus } = require('../src/lib/data/bju')
@@ -42,9 +29,9 @@ describe('nutrientStatus (bju.js): проценты до 100, перебор —
   })
 
   test('большой перебор (Катины «300%», «1309%») — тоже только словами', () => {
-    // тройная норма — раньше было бы «300% от нормы»
+
     expect(nutrientStatus(300, 100).sub).toBe('выше нормы')
-    // 13-кратная норма — раньше «1309% от нормы»
+
     const st = nutrientStatus(1309, 100)
     expect(st.title).toBe('Перебор +1209 г')
     expect(st.sub).toBe('выше нормы')
@@ -56,8 +43,6 @@ describe('nutrientStatus (bju.js): проценты до 100, перебор —
     expect(nutrientStatus(100, -5)).toBeNull()
   })
 })
-
-// ── 2. Разбор недели без ИИ: при переборе «— выше цели», без «(N%)» ──
 
 describe('offlineWeekReview (week-review.js): процент только ≤ 100', () => {
   const { offlineWeekReview, weekFoodStats } = require('../src/lib/week-review')
@@ -90,14 +75,12 @@ describe('offlineWeekReview (week-review.js): процент только ≤ 10
   })
 })
 
-// ── 3–5. Статический аудит исходников: остальные места ──────────────
-
 describe('аудит исходников: правило «проценты до 100» повсюду', () => {
   test('кольцо «Прогресс» в «Плане»: число в центре тоже ограничено 100', () => {
     const src = read('src/components/planner/PlanScreen.jsx')
-    // раньше: const target = Math.max(0, pct * 100) — центр показывал «130%»
+
     expect(src).toContain('const target = Math.min(100, Math.max(0, pct * 100))')
-    // перебор по-прежнему виден: оранжевая дуга
+
     expect(src).toContain('const over = pct > 1.05')
   })
 
@@ -106,7 +89,7 @@ describe('аудит исходников: правило «проценты д�
     expect(idx).toMatch(/const waterPct = Math\.min\(\s*\n\s*100,/)
     expect(idx).toMatch(/const minutesPct = Math\.min\(\s*\n\s*100,/)
     const summary = read('src/components/home/DailySummary.jsx')
-    // калорийное кольцо
+
     expect(summary).toMatch(/const pct = target > 0 \? Math\.min\(100,/)
   })
 
@@ -121,13 +104,11 @@ describe('аудит исходников: правило «проценты д�
 
   test('Δ% в «Отчётах» — по правилу deltaDisplay (вчерашняя правка на месте)', () => {
     const reports = read('src/lib/data/reports.js')
-    // рост выше +100% — словами («в N раза больше»), не сырым процентом
+
     expect(reports).toMatch(/pct > 100/)
     expect(reports).toContain("return { kind: 'percent', text: `${sign}${Math.abs(pct)}%`, pct }")
   })
 })
-
-// ── 6–7. «Исправь недочёты»: бейдж цикла и пометка сахара ───────────
 
 describe('CycleBadge: тема вместо жёсткого розового', () => {
   const src = read('src/components/home/CycleBadge.jsx')
@@ -147,7 +128,7 @@ describe('рейтинг питания: у сахара виден размер
   const src = read('src/components/home/NutritionRating.jsx')
 
   test('MetricRow умеет строку-пометку note под полосой (цвет bad)', () => {
-    // сборка #31: у MetricRow теперь и кликабельность (open/hint/onToggle)
+
     expect(src).toContain(
       'function MetricRow({ label, value, norm, score, over, note, open, hint, onToggle })',
     )

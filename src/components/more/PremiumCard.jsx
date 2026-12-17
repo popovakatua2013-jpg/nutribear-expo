@@ -1,16 +1,4 @@
-// Карточка «Премиум» для вкладки «Ещё»: выгоды подписки и активация
-// планов (триал 3 дня / месяц 299 ₽ / год 1 490 ₽ из useProStore).
-//
-// Схема оплаты (решение Кати 19.11 — вместо демо-кнопки «активировать
-// без оплаты»): тап на «Месяц»/«Год» открывает страницу оплаты
-// (PAY_PAGE_URL — карта/СБП через Ю-Kassa), после оплаты покупателю
-// высылается код активации, код вводится в поле ниже. Триал 3 дня
-// бесплатный — активируется сразу в приложении. Режимов demo/release
-// больше нет: активация всегда только по коду (src/lib/promo-codes.js,
-// в APK хэши, сами коды не хранятся).
-//
-// Режим embedded: содержимое встраивается в строку меню «Премиум»
-// (как CompanionCard, CycleCard и пр.).
+
 
 import { useState } from 'react'
 import { Linking, Pressable, Text, TextInput, View } from 'react-native'
@@ -21,7 +9,6 @@ import { matchPromoCodePlan, PAY_PAGE_URL } from '@/lib/promo-codes'
 import { useToast } from '@/components/ui/Toast'
 import { useThemeColors } from '@/lib/use-theme'
 
-// Подпись статуса для строки меню
 export function premiumStatusValue(pro, plan) {
   if (!pro) return '299 ₽/мес'
   if (plan === 'trial') return 'триал 3 дня'
@@ -29,7 +16,6 @@ export function premiumStatusValue(pro, plan) {
   return 'активна'
 }
 
-// Человекочитаемое название плана для строки «План: …»
 function planLabel(plan) {
   if (plan === 'trial') return 'триал 3 дня'
   if (plan === 'month') return 'месяц — 299 ₽'
@@ -41,25 +27,15 @@ export function PremiumCard({ embedded = false }) {
   const themeColors = useThemeColors()
   const pro = useProStore((s) => s.pro)
   const plan = useProStore((s) => s.plan)
-  // Аудит 12.12: триал даётся ОДИН раз — повторное включение после
-  // истечения (или после «Отключить Premium») раньше начинало новые
-  // 3 дня, и триал можно было продлевать бесконечно
+
   const trialUsedAt = useProStore((s) => s.trialUsedAt)
   const activate = useProStore((s) => s.activate)
   const deactivate = useProStore((s) => s.deactivate)
   const { toast } = useToast()
   const [code, setCode] = useState('')
-  // Выбранный тариф (правка Кати 26.11: «при оформлении премиума не
-  // дает переключать тариф» — раньше тап по «Месяц»/«Год» сразу
-  // уводил на страницу оплаты, и переключить тариф было негде).
-  // Тап по строке теперь ВЫБИРАЕТ тариф (галочка + рамка темы),
-  // а оформление — отдельная кнопка «Оформить» внизу; на страницу
-  // оплаты уходит хеш #plan=month|year, страница подсвечивает
-  // выбранный тариф и подставляет его в письмо
+
   const [selPlan, setSelPlan] = useState('year')
 
-  // Триал бесплатный — включается сразу, ОДИН раз (аудит 12.12);
-  // месяц/год — выбор + «Оформить»
   function pickPlan(id) {
     if (id === 'trial') {
       if (trialUsedAt) {
@@ -79,8 +55,6 @@ export function PremiumCard({ embedded = false }) {
     setSelPlan(id)
   }
 
-  // Оформление выбранного тарифа: страница оплаты с хешем выбранного
-  // плана — «переключать тариф» можно и в приложении, и на странице
   function checkout() {
     Linking.openURL(`${PAY_PAGE_URL}#plan=${selPlan}`).catch(() => {
       toast({
@@ -90,11 +64,6 @@ export function PremiumCard({ embedded = false }) {
     })
   }
 
-  // Код активации: после оплаты покупатель получает код и вводит его
-  // здесь. Код в APK не хранится — сравнивается SHA-256 хэш. Аудит 12.12:
-  // код сам определяет тариф — годовые коды дают план 'promo' (год),
-  // месячные (партия 2) — план 'month' (31 день); раньше любой код давал
-  // год и месячный тариф исполнить было нечем
   function redeemCode() {
     const value = code.trim()
     if (!value) return
@@ -131,7 +100,7 @@ export function PremiumCard({ embedded = false }) {
     <View className="gap-2" accessibilityLabel="Премиум">
       {pro ? (
         <>
-          {/* Активная подписка: статус и отключение */}
+          { }
           <View className="rounded-2xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-3">
             <Text className="font-bold text-[15.5px] text-amber-300">
               👑 Premium активна
@@ -155,7 +124,7 @@ export function PremiumCard({ embedded = false }) {
         </>
       ) : (
         <>
-          {/* Выгоды Premium */}
+          { }
           <View className="gap-1.5">
             {PREMIUM_PERKS.map((p) => (
               <View key={p.text} className="flex-row items-start gap-2.5 px-1 py-1">
@@ -173,11 +142,11 @@ export function PremiumCard({ embedded = false }) {
             ))}
           </View>
 
-          {/* Планы: тап ВЫБИРАЕТ тариф; триал включается сразу */}
+          { }
           <View className="mt-1 gap-2">
             {PRO_PLANS.map((p) => {
               const selected = p.id === selPlan
-              // Триал использован — строка приглушена и подпись меняется
+
               const trialUsed = p.id === 'trial' && Boolean(trialUsedAt)
               const noteShown = trialUsed ? 'Триал уже использован' : p.note
               return (
@@ -218,8 +187,7 @@ export function PremiumCard({ embedded = false }) {
                 </Pressable>
               )
             })}
-            {/* Оформление выбранного тарифа — одна кнопка внизу списка:
-                на страницу оплаты уходит выбранный план (#plan=…) */}
+            { }
             <Pressable
               onPress={checkout}
               accessibilityRole="button"
@@ -236,7 +204,7 @@ export function PremiumCard({ embedded = false }) {
             </Pressable>
           </View>
 
-          {/* Код активации: вводится после оплаты на странице */}
+          { }
           <View className="mt-1 gap-2">
             <TextInput
               value={code}
@@ -277,7 +245,6 @@ export function PremiumCard({ embedded = false }) {
     return <View accessibilityLabel="Премиум">{content}</View>
   }
 
-  // Не embedded — отдельной карточкой (например, на главной)
   return (
     <View
       accessibilityLabel="Премиум"

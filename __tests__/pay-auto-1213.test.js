@@ -1,14 +1,4 @@
-// Авто-выдача кодов Premium через ЮKassa (13.12, «Предложения делаем» —
-// выбор Кати). Проверяем fetch-уровень воркера на моках:
-//   • /pay/create создаёт платёж ЮKassa на точную сумму тарифа, пустой
-//     пул → 409 ДО оплаты, не настроено → 501;
-//   • /pay/webhook НЕ доверяет телу вебхука: перепроверяет платёж у
-//     ЮKassa сервер-с-сервер (статус, paid, точная сумма), идемпотентен;
-//   • /pay/get-code отдаёт код по paymentId или pending;
-//   • платёжные роуты открыты без NB_SECRET (их вызывает pay.html из
-//     браузера), а ИИ-роуты по-прежнему закрыты секретом;
-//   • pay.html: авто-режим (debounce кнопки, опрос кода, ?paid=).
-// KV мокается объектом с get/put, глобальный fetch — подменой.
+
 
 const worker = require('../server/cloudflare-worker')
 
@@ -75,7 +65,7 @@ describe('/pay/create: платёж ЮKassa на точную сумму тар�
     expect(sent.capture).toBe(true)
     expect(sent.metadata).toEqual({ plan: 'month' })
     expect(sent.confirmation.return_url).toContain('?paid={payment_id}&plan=month')
-    // Idempotence-Key: двойное создание не задвоит платёж
+
     expect(captured.init.headers['Idempotence-Key']).toBeTruthy()
   })
 
@@ -102,7 +92,7 @@ describe('/pay/create: платёж ЮKassa на точную сумму тар�
 
   test('пустой пул тарифа → 409 ДО приёма денег (продавать нечего)', async () => {
     const spy = jest.spyOn(global, 'fetch')
-    const env = makeEnv() // пулы не залиты
+    const env = makeEnv()
     const res = await worker.default.fetch(
       post('/pay/create', { plan: 'month' }),
       env
@@ -110,7 +100,7 @@ describe('/pay/create: платёж ЮKassa на точную сумму тар�
     expect(res.status).toBe(409)
     const data = await res.json()
     expect(data.error).toContain('закончились')
-    expect(spy).not.toHaveBeenCalled() // в ЮKassa не ходим
+    expect(spy).not.toHaveBeenCalled()
   })
 
   test('тариф не month/year → 400', async () => {
@@ -158,7 +148,7 @@ describe('/pay/webhook: перепроверка платежа и выдача 
   }
 
   test('успешный платёж: код из головы пула, пул ужимается', async () => {
-    // первый вызов fetch — перепроверка GET /v3/payments/pay-1
+
     jest
       .spyOn(global, 'fetch')
       .mockImplementation(async () => jsonResponse(succeeded))
@@ -190,12 +180,12 @@ describe('/pay/webhook: перепроверка платежа и выдача 
     )
     const data = await res.json()
     expect(data.already).toBe(true)
-    expect(env.__store['pool:month']).toBe('NB-1\nNB-2') // пул не тронут
+    expect(env.__store['pool:month']).toBe('NB-1\nNB-2')
     expect(JSON.parse(env.__store['code:pay-1']).code).toBe('NB-0')
   })
 
   test('подделка вебхука: перепроверка не подтвердила — кода нет', async () => {
-    // тело говорит succeeded, но ЮKassa отвечает pending (подделка/сбой)
+
     jest
       .spyOn(global, 'fetch')
       .mockImplementation(async () =>
@@ -211,7 +201,7 @@ describe('/pay/webhook: перепроверка платежа и выдача 
     const data = await res.json()
     expect(data.ok).toBe(false)
     expect(env.__store['code:pay-1']).toBeUndefined()
-    expect(env.__store['pool:month']).toBe('NB-1') // пул цел
+    expect(env.__store['pool:month']).toBe('NB-1')
   })
 
   test('сумма не совпала с тарифом — код не выдаётся', async () => {
@@ -246,7 +236,7 @@ describe('/pay/webhook: перепроверка платежа и выдача 
     jest
       .spyOn(global, 'fetch')
       .mockImplementation(async () => jsonResponse(succeeded))
-    const env = makeEnv() // pool:month не залит
+    const env = makeEnv()
     const res = await worker.default.fetch(
       post('/pay/webhook', { event: 'payment.succeeded', object: { id: 'pay-1' } }),
       env
@@ -295,10 +285,10 @@ describe('Изоляция платёжных роутов от секрета �
           confirmation: { confirmation_url: 'https://yoomoney.test/c' },
         })
       )
-    const env = makeEnv() // NB_SECRET задан
+    const env = makeEnv()
     env.__store['pool:month'] = 'NB-A'
     const res = await worker.default.fetch(
-      post('/pay/create', { plan: 'month' }), // заголовка секрета НЕТ
+      post('/pay/create', { plan: 'month' }),
       env
     )
     expect(res.status).toBe(200)

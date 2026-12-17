@@ -1,6 +1,4 @@
-// Тесты разбора недели от напарника (Premium, этап 2 монетизации):
-// статистика недели из журнала дневника, промпт, офлайн-разбор,
-// фолбэк при недоступном ИИ, guard «мало данных» и стор разборов.
+
 
 import {
   buildReviewPrompt,
@@ -12,16 +10,13 @@ import {
 } from '@/lib/week-review'
 import { useWeekReviewStore } from '@/store/useWeekReviewStore'
 
-// askNutritionist мокается целиком: в этих тестах сеть не нужна
 jest.mock('@/lib/chat', () => ({
   askNutritionist: jest.fn(),
 }))
 
-// ── weekDayKeys ──────────────────────────────────────────────────────
-
 describe('weekDayKeys — ключи текущей недели Пн–Вс', () => {
   test('7 уникальных ключей формата YYYY-MM-DD, начиная с понедельника', () => {
-    // 14.11.2026 — суббота; неделя начинается в понедельник 09.11.2026
+
     const keys = weekDayKeys(new Date(2026, 10, 14, 15, 0, 0))
     expect(keys).toHaveLength(7)
     expect(new Set(keys).size).toBe(7)
@@ -31,15 +26,13 @@ describe('weekDayKeys — ключи текущей недели Пн–Вс', (
   })
 
   test('середина ночи воскресенья не уводит неделю назад (полдень внутри)', () => {
-    const keys = weekDayKeys(new Date(2026, 10, 15, 0, 30, 0)) // воскресенье 00:30
+    const keys = weekDayKeys(new Date(2026, 10, 15, 0, 30, 0))
     expect(keys[0]).toBe('2026-11-09')
     expect(keys[6]).toBe('2026-11-15')
   })
 })
 
-// ── weekFoodStats ────────────────────────────────────────────────────
-
-const DAYS = weekDayKeys(new Date(2026, 10, 9, 12, 0, 0)) // Пн 09.11
+const DAYS = weekDayKeys(new Date(2026, 10, 9, 12, 0, 0))
 
 describe('weekFoodStats — статистика недели из дневника', () => {
   test('суммы по дням, средние и частые блюда', () => {
@@ -55,9 +48,9 @@ describe('weekFoodStats — статистика недели из дневни�
     expect(stats.byDay[1].kcal).toBe(0)
     expect(stats.byDay[2].kcal).toBe(2100)
     expect(stats.loggedDays).toBe(3)
-    expect(stats.avgKcal).toBe(1950) // (2250 + 2100 + 1500) / 3
-    expect(stats.avgP).toBe(88) // (100 + 95 + 70) / 3 ≈ 88
-    // Чужая неделя и пустые дни не считаются
+    expect(stats.avgKcal).toBe(1950)
+    expect(stats.avgP).toBe(88)
+
     expect(stats.byDay[4].kcal).toBe(0)
   })
 
@@ -81,8 +74,6 @@ describe('weekFoodStats — статистика недели из дневни�
     expect(stats.top).toContain('Борщ')
   })
 })
-
-// ── buildReviewPrompt ────────────────────────────────────────────────
 
 describe('buildReviewPrompt — промпт разбора', () => {
   const stats = weekFoodStats(
@@ -122,8 +113,6 @@ describe('buildReviewPrompt — промпт разбора', () => {
   })
 })
 
-// ── offlineWeekReview ────────────────────────────────────────────────
-
 describe('offlineWeekReview — разбор по правилам без сети', () => {
   const full = weekFoodStats(
     [0, 1, 2, 3, 4].map((i) => ({ day: DAYS[i], kcal: 1900, p: 90, f: 65, c: 190, name: 'Куриная грудка' })),
@@ -151,8 +140,7 @@ describe('offlineWeekReview — разбор по правилам без сет
 
   test('перебор и недобор получают разные советы', () => {
     const tOver = offlineWeekReview({ kcalGoal: 2000, norms: { p: 100 }, stats: over })
-    // Правило Кати 05.12 («до 100% максимум»): при переборе процента нет —
-    // «— выше цели» (раньше было «(130%)»)
+
     expect(tOver).toContain('2600 ккал при цели 2000 ккал — выше цели')
     expect(tOver).not.toContain('130%')
     expect(tOver).toContain('В среднем выше цели')
@@ -172,8 +160,6 @@ describe('offlineWeekReview — разбор по правилам без сет
     expect(text).not.toContain('NaN')
   })
 })
-
-// ── generateWeekReview ───────────────────────────────────────────────
 
 describe('generateWeekReview — ИИ с честным фолбэком', () => {
   const { askNutritionist } = require('@/lib/chat')
@@ -219,8 +205,6 @@ describe('generateWeekReview — ИИ с честным фолбэком', () =>
   })
 })
 
-// ── useWeekReviewStore ───────────────────────────────────────────────
-
 describe('useWeekReviewStore — хранение разборов', () => {
   test('set/get/remove по ключу недели', () => {
     useWeekReviewStore.setState({ reviews: {} })
@@ -232,7 +216,7 @@ describe('useWeekReviewStore — хранение разборов', () => {
     expect(r.at).toBeGreaterThan(0)
     useWeekReviewStore.getState().removeReview('2026-11-09')
     expect(useWeekReviewStore.getState().reviews['2026-11-09']).toBeUndefined()
-    // remove несуществующей недели — безопасно и честно возвращает false
+
     expect(useWeekReviewStore.getState().removeReview('2020-01-01')).toBe(false)
     useWeekReviewStore.getState().setReview('2020-01-01', 'x', 'ai')
     expect(useWeekReviewStore.getState().removeReview('2020-01-01')).toBe(true)

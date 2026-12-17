@@ -1,8 +1,4 @@
-// Вечерняя подсказка на главной: с 19:00 мягко напоминает, если что-то
-// из целей дня серьёзно отстаёт — вода или калории. Показываем только
-// одну подсказку (вода важнее), если обе в порядке — не показываем ничего.
-// Крестик справа сверху прячет подсказку до конца дня: дату закрытия
-// помним в AsyncStorage, на следующий вечер напоминание снова работает.
+
 
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -11,10 +7,8 @@ import { X } from 'lucide-react-native'
 import { formatNum } from '@/lib/format'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const HIDDEN_KEY = 'nutribear.evening-nudge.hidden-date'
 
-// Тикаем раз в минуту, чтобы карточка сама появлялась к вечеру
 function useNowMinute() {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -24,7 +18,6 @@ function useNowMinute() {
   return now
 }
 
-// Локальная дата «ГГГГ-ММ-ДД»: закрытие живёт до полуночи
 function todayStr(ms) {
   const d = new Date(ms)
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -45,7 +38,6 @@ export function EveningNudge({
   const now = useNowMinute()
   const hour = new Date(now).getHours()
 
-  // undefined — ещё читаем хранилище, строка — дата закрытия ('' — не закрывали)
   const [hiddenDate, setHiddenDate] = useState(undefined)
 
   useEffect(() => {
@@ -62,25 +54,21 @@ export function EveningNudge({
     }
   }, [])
 
-  // Крестик: спрятать до конца дня
   const close = () => {
     const today = todayStr(now)
     setHiddenDate(today)
     AsyncStorage.setItem(HIDDEN_KEY, today).catch(() => {})
   }
 
-  // Подсказка живёт с 19:00 до полуночи
   if (hour < 19) return null
 
-  // Пока читаем хранилище — рисуем ничего (нет мигания после закрытия)
   if (hiddenDate === undefined) return null
-  // Уже закрывали сегодня — не показываем до завтра
+
   if (hiddenDate === todayStr(now)) return null
 
   const waterLeft = Math.max(0, (waterGoalMl || 0) - (waterMl || 0))
   const kcalPct = kcalGoal > 0 ? Math.round(((kcal || 0) / kcalGoal) * 100) : 100
 
-  // Вода важнее: сначала догоняем её, потом говорим про еду
   let kind = null
   if (waterPct < 60 && waterLeft > 0) kind = 'water'
   else if (kcalPct < 50) kind = 'food'

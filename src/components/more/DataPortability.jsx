@@ -1,16 +1,4 @@
-// GDPR: экспорт всех данных пользователя (JSON), восстановление из
-// копии. Персональные данные о здоровье — особая категория:
-// пользователь имеет право на переносимость данных (экспорт + импорт)
-// и полное удаление (кнопка в «Данных»).
-//
-// Простыми словами (отзыв Кати 23.11: «это для разработчика или обычного
-// пользователя? — даже я не могу разобраться как это работает»): это
-// резервная копия для ОБЫЧНОГО пользователя. «Сохранить» — выгружает один
-// файл со всеми данными, его удобно отправить себе в облако/на почту.
-// «Восстановить» — читает такой файл и возвращает все данные обратно
-// (например, на новом телефоне). Никаких технических знаний не нужно.
-// Режим embedded (редизайн «Ещё» в групповое меню): без своей карточки
-// и шапки — содержимое встраивается в строку меню «Резервная копия».
+
 
 import { Alert, Pressable, Text, View } from 'react-native'
 import { FileDown, FileUp, ShieldCheck } from 'lucide-react-native'
@@ -26,11 +14,6 @@ export function DataPortability({ embedded = false }) {
   const themeColors = useThemeColors()
   const { toast } = useToast()
 
-  // Предупреждение перед выгрузкой (аудит 12.11, блокер 3): копия —
-  // открытый JSON со всеми данными о здоровье (профиль, замеры, цикл,
-  // фото). Пользователь должен знать об этом ДО того, как отправит
-  // файл в мессенджер или почту. Шифрование копии (пароль → AES) —
-  // отдельная задача после релиза, сейчас честное предупреждение
   function confirmExport() {
     Alert.alert(
       'Файл копии не зашифрован',
@@ -58,7 +41,6 @@ export function DataPortability({ embedded = false }) {
     }
   }
 
-  // Восстановление из копии: выбор файла → подтверждение → заливка в сторы
   async function importBackup() {
     try {
       const res = await DocumentPicker.getDocumentAsync({
@@ -66,7 +48,7 @@ export function DataPortability({ embedded = false }) {
         copyToCacheDirectory: true,
         type: ['application/json', 'text/plain', 'application/octet-stream'],
       })
-      // Новый API возвращает { canceled, assets: [{ uri }] }, старый — { type: 'success', uri }
+
       const asset = res?.assets?.[0] || (res?.type === 'success' ? res : null)
       if (!asset || res?.canceled) return
       if (!asset.uri) {
@@ -115,8 +97,7 @@ export function DataPortability({ embedded = false }) {
 
   const content = (
     <>
-      {/* Простое объяснение «что это и зачем» (отзыв Кати 23.11:
-          «даже я не могу разобраться как это работает») */}
+      { }
       <Text className="mt-2 font-sans text-[14.5px] leading-snug text-bear-sub">
         Резервная копия — один файл со всеми вашими данными: дневник, вода,
         вес и замеры, рецепты, свои продукты, фото. Сохраните файл в облако —
@@ -159,7 +140,6 @@ export function DataPortability({ embedded = false }) {
     </>
   )
 
-  // Встроено в строку меню — только содержимое
   if (embedded) {
     return <View accessibilityLabel="Резервная копия">{content}</View>
   }

@@ -1,23 +1,9 @@
-// Генератор партии кодов активации Premium NutriBear (месячный тариф).
-// Аудит 12.12: выяснилось, что месячный тариф невозможно исполнить —
-// все коды в promo-codes.js активируют план 'promo' (год). Эта партия —
-// месячные коды: активируют план 'month' (31 день).
-//
-// Формат NB-XXXXX-XXXXX, алфавит без I/O/0/1 (не путаются при вводе),
-// SHA-256 от нормализованной строки (без дефисов, верхний регистр) —
-// именно эти хэши попадают в src/lib/promo-codes.js. Сами коды НИКОГДА
-// не коммитятся: файл выдаётся владельцу отдельно.
-//
-// Запуск:  node scripts/gen-month-codes.js [кол-во] [партия]
-// Результат: /home/z/my-project/download/NutriBear-коды-месяц-<партия>.txt
-//            + хэши в stdout (для вставки в promo-codes.js)
+
 
 const crypto = require('crypto')
 
-// Тот же алфавит, что у партии 1 (без I/O/0/1 — не путаются при вводе)
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
-// Нормализация как в promo-codes.js: normalizePromoCode()
 function normalize(code) {
   return String(code)
     .replace(/[\s\u00A0-\u2013\u2014-]/g, '')

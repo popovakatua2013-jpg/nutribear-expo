@@ -1,9 +1,4 @@
-// Шапка карточки «Приёмы пищи»: фиолетовый чип-иконка BodyChip (стиль
-// вкладки «Тела») и заголовок. Кнопки «+ Добавить» больше нет —
-// добавление по тапу на плитку приёма (завтрак/обед/ужин/перекус),
-// дубли не нужны. «Повторить день» — ПОДПИСАННАЯ сиреневая кнопка
-// (отзыв Кати: серая иконка без подписи была не найти), «История» и
-// «Порции» — серые иконки; справа — ссылка «Все».
+
 
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
@@ -13,8 +8,6 @@ import { RepeatDayModal } from './RepeatDayModal'
 import { BodyChip } from '../ui/BodyChip'
 import { useThemeColors } from '@/lib/use-theme'
 
-
-// Серая иконка-кнопка без подписи; назначение — в accessibilityLabel
 function IconButton({ onPress, label, Icon }) {
   const themeColors = useThemeColors()
   return (
@@ -35,12 +28,9 @@ export function PlanHeader({ onViewAll, onHistory, onCopied }) {
   const [portionsOpen, setPortionsOpen] = useState(false)
   const [repeatOpen, setRepeatOpen] = useState(false)
 
-  // Повтор дня: кнопка копирования открывает RepeatDayModal — список
-  // последних дней с записями, тап по дню и «Скопировать в сегодня»
-
   return (
     <View className="mb-3">
-      {/* заголовок; добавление — тап по плитке приёма ниже */}
+      { }
       <View className="flex-row items-center justify-between gap-2">
         <View className="min-w-0 flex-row items-center gap-2">
           <BodyChip icon={<UtensilsCrossed size={17} />} />
@@ -50,11 +40,9 @@ export function PlanHeader({ onViewAll, onHistory, onCopied }) {
         </View>
       </View>
 
-      {/* служебная строка: «Повторить день» с подписью слева, «История»
-          и «Порции» — иконки рядом, «Все» справа */}
+      { }
       <View className="mt-2.5 flex-row items-center gap-1.5">
-        {/* Повторить день: с подписью, чтобы кнопку было видно сразу
-            (отзыв Кати: «не могу даже я найти!») */}
+        { }
         <Pressable
           onPress={() => setRepeatOpen(true)}
           accessibilityRole="button"
@@ -91,8 +79,7 @@ export function PlanHeader({ onViewAll, onHistory, onCopied }) {
       </View>
 
       <PortionsModal visible={portionsOpen} onClose={() => setPortionsOpen(false)} />
-      {/* onCopied — приёмы, куда пришла еда после копирования дня:
-          карточка раскрывает их, чтобы результат был виден сразу */}
+      { }
       <RepeatDayModal
         visible={repeatOpen}
         onClose={() => setRepeatOpen(false)}

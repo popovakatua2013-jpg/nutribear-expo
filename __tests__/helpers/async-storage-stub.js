@@ -1,4 +1,4 @@
-// Стаб AsyncStorage для тестов: zustand-persist читает null и пишет в Map.
+
 const store = new Map()
 const AsyncStorage = {
   getItem: async (k) => (store.has(k) ? store.get(k) : null),

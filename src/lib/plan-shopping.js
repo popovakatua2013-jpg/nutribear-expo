@@ -1,12 +1,8 @@
-// «Из плана» → список покупок: собираем блюда недельного меню,
-// одинаковые названия объединяем (каждая позиция в плане = 1 шт),
-// категорию определяем по названию (как при ручном добавлении).
-// Чистая функция — удобно тестировать; вызывается из экрана «Покупки».
+
 
 import { MEAL_IDS } from '@/store/useMealPlanStore'
 import { guessCategory, normName } from '@/store/useShoppingStore'
 
-/** plan — объект недели из useMealPlanStore (plans[weekKey]) */
 export function planToShopping(plan) {
   const byName = new Map()
   for (let dayIdx = 0; dayIdx < 7; dayIdx++) {

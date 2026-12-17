@@ -1,13 +1,7 @@
-// Второй большой набор (молочка и сыры, яйца и завтраки, хлеб и выпечка, сладкое и снеки): типовые справочные значения на 100 г / 100 мл (таблицы химсостава,
-// USDA/Скурихин). p/f/c — белки, жиры, углеводы в граммах, fib/sug — клетчатка
-// и сахара (для рейтинга питания), defaultGrams — реалистичная порция
-// (конфета ~20–50 г, масло ~10–15 г), tags — breakfast | lunch | dinner | snack.
-// Файл сгенерирован scripts/foods-xl-build.py — правки значений вносить там
-// или здесь аккуратно: ккал считается по правилу 4/9/4 от БЖУ (у алкоголя
-// калорийность табличная — из этанола).
+
 
 export const XL2_FOODS = [
-  // ---------- Молочка и сыры ----------
+
   { id: 'xl-kefir-0', emoji: '🥛', name: 'Кефир 0%', kcal: 31, p: 3, f: 0.1, c: 4.5, fib: 0, sug: 4.5, defaultGrams: 250, tags: ['breakfast', 'snack', 'dinner'] },
   { id: 'xl-kefir-25', emoji: '🥛', name: 'Кефир 2,5%', kcal: 53, p: 2.8, f: 2.5, c: 4.7, fib: 0, sug: 4.7, defaultGrams: 250, tags: ['breakfast', 'snack', 'dinner'] },
   { id: 'xl-snezhok', emoji: '🥛', name: 'Снежок', kcal: 74, p: 2.8, f: 2.5, c: 10, fib: 0, sug: 10, defaultGrams: 250, tags: ['snack'] },
@@ -33,7 +27,7 @@ export const XL2_FOODS = [
   { id: 'xl-coconut-milk', emoji: '🥥', name: 'Кокосовое молоко', kcal: 200, p: 2, f: 20, c: 3, fib: 0, sug: 2.5, defaultGrams: 60, tags: ['lunch', 'dinner'] },
   { id: 'xl-choco-milk', emoji: '🥛', name: 'Молоко шоколадное', kcal: 79, p: 3, f: 2.5, c: 11, fib: 0.5, sug: 10, defaultGrams: 250, tags: ['snack'] },
   { id: 'xl-condensed-boiled', emoji: '🥫', name: 'Сгущёнка варёная', kcal: 311, p: 6, f: 7, c: 56, fib: 0.2, sug: 54, defaultGrams: 35, tags: ['breakfast', 'snack'] },
-  // ---------- Яйца и завтраки ----------
+
   { id: 'xl-quail-egg', emoji: '🥚', name: 'Яйцо перепелиное', kcal: 168, p: 11.9, f: 13.1, c: 0.6, fib: 0, sug: 0.6, defaultGrams: 30, tags: ['breakfast', 'snack'] },
   { id: 'xl-egg-white', emoji: '🥚', name: 'Яичный белок', kcal: 48, p: 10.5, f: 0.2, c: 1, fib: 0, sug: 0.8, defaultGrams: 35, tags: ['breakfast', 'lunch', 'snack'] },
   { id: 'xl-omelet-ham', emoji: '🍳', name: 'Омлет с ветчиной', kcal: 160, p: 10.5, f: 12, c: 2.5, fib: 0.3, sug: 1, defaultGrams: 180, tags: ['breakfast', 'dinner'] },
@@ -44,7 +38,7 @@ export const XL2_FOODS = [
   { id: 'xl-cornflakes', emoji: '🥣', name: 'Кукурузные хлопья', kcal: 356, p: 7, f: 0.9, c: 80, fib: 1.5, sug: 8, defaultGrams: 40, tags: ['breakfast'] },
   { id: 'xl-protein-shake', emoji: '🥤', name: 'Протеиновый коктейль на воде', kcal: 49, p: 8, f: 1, c: 2, fib: 0.2, sug: 1, defaultGrams: 300, tags: ['breakfast', 'snack'] },
   { id: 'xl-protein-powder', emoji: '🥤', name: 'Протеин сывороточный (сухой)', kcal: 386, p: 75, f: 6, c: 8, fib: 2, sug: 4, defaultGrams: 30, tags: ['breakfast', 'snack'] },
-  // ---------- Хлеб и выпечка ----------
+
   { id: 'xl-pita', emoji: '🫓', name: 'Пита', kcal: 245, p: 8, f: 1, c: 51, fib: 2.5, sug: 3, defaultGrams: 90, tags: ['lunch', 'dinner'] },
   { id: 'xl-naan', emoji: '🫓', name: 'Наан', kcal: 308, p: 9, f: 8, c: 50, fib: 2.2, sug: 4, defaultGrams: 90, tags: ['lunch'] },
   { id: 'xl-baguette', emoji: '🥖', name: 'Багет', kcal: 268, p: 8.5, f: 2, c: 54, fib: 2.4, sug: 3, defaultGrams: 80, tags: ['breakfast', 'lunch'] },
@@ -63,7 +57,7 @@ export const XL2_FOODS = [
   { id: 'xl-vatrushka', emoji: '🧀', name: 'Ватрушка с творогом', kcal: 283, p: 10, f: 11, c: 36, fib: 1, sug: 12, defaultGrams: 100, tags: ['breakfast', 'snack'] },
   { id: 'xl-strudel', emoji: '🍎', name: 'Штрудель яблочный', kcal: 250, p: 5, f: 10, c: 35, fib: 1.5, sug: 14, defaultGrams: 130, tags: ['snack'] },
   { id: 'xl-muffin-choco', emoji: '🧁', name: 'Маффин шоколадный', kcal: 339, p: 6, f: 15, c: 45, fib: 1.6, sug: 24, defaultGrams: 90, tags: ['snack'] },
-  // ---------- Сладкое и снеки ----------
+
   { id: 'xl-nougat-bar', emoji: '🍫', name: 'Батончик с нугой и карамелью', kcal: 477, p: 5.5, f: 23, c: 62, fib: 1.8, sug: 45, defaultGrams: 50, tags: ['snack'] },
   { id: 'xl-iris', emoji: '🍬', name: 'Ирис', kcal: 405, p: 3.3, f: 8, c: 80, fib: 0.2, sug: 65, defaultGrams: 25, tags: ['snack'] },
   { id: 'xl-choco-zefir', emoji: '🍬', name: 'Зефир в шоколаде', kcal: 388, p: 2, f: 12, c: 68, fib: 0.8, sug: 55, defaultGrams: 45, tags: ['snack'] },

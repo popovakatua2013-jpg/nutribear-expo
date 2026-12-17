@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Генератор большой базы продуктов: foods-xl.js, foods-xl2.js, foods-xl3.js.
 
 - kcal считается по правилу Аттуэтера 4/9/4 и округляется (как в существующей базе);
@@ -21,7 +20,6 @@ def js_round(x):
     """Math.round как в JS: половина — вверх (для положительных)."""
     return int(math.floor(x + 0.5))
 
-# Работает и из репозитория (scripts/ рядом с src/), и из внешнего воркспейса.
 _LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'nutribear-expo', 'src', 'lib', 'data')
 _REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'lib', 'data')
 DATA_DIR = _LOCAL if os.path.isdir(_LOCAL) else _REPO
@@ -146,7 +144,6 @@ def main():
     n1 = emit(os.path.join(DATA_DIR, 'foods-xl.js'),
               'Первый большой набор продуктов (мясо/птица, рыба, супы, гарниры, овощи, фрукты)',
               'XL_FOODS', items1)
-    # вторая часть — разрезаем: молочка/яйца/хлеб/сладкое отдельно от фастфуда/напитков
     mid = None
     for idx, (kind, payload) in enumerate(items2):
         if kind == 'comment' and payload.startswith('---------- Фастфуд'):

@@ -1,5 +1,4 @@
-// Стор ИИ-чата: история диалога переживает закрытие экрана /ai-chat,
-// «Очистить чат» возвращает приветствие и чистит черновик.
+
 
 import { AI_GREETING, useAiChatStore } from '@/store/useAiChatStore'
 
@@ -73,14 +72,13 @@ describe('смена напарника — диалог начинается з
     expect(after.companionId).toBe('businka')
     expect(after.messages).toHaveLength(1)
     expect(after.messages[0].role).toBe('assistant')
-    // приветствие БУСИНКИ, а не реплика Фита («выбрала Бусинку —
-    // а сообщение от Фита»)
+
     expect(after.messages[0].content).toContain('Бусинка')
     expect(after.messages[0].content).not.toContain('Фит')
     expect(after.messages[0].greeting).toBe(true)
     expect(after.text).toBe('')
     expect(after.busy).toBe(false)
-    // номер диалога вырос — на него сверяется запоздалый ответ ИИ
+
     expect(after.conversation).toBe(s.conversation + 1)
   })
 

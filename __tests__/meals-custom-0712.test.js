@@ -1,17 +1,4 @@
-// Просьбы Кати 08.12: «свои» названия приёмов («Полдник» вместо
-// «Перекус 2») и «запоминать последний выбранный приём для рецептов,
-// чтобы не переключать каждый раз».
-//   1) renameCustomMeal в сторе: чистка имени (trim/пробелы/24 символа),
-//      пустое имя и чужой id — молча игнорируются; имя сразу видят
-//      дневник, история и повтор дня (читают customMeals).
-//   2) lastMealId: только встроенные приёмы — свой перекус могут удалить,
-//      и рецепт, записанный «в него» после удаления, потерялся бы из
-//      дневника (entries в несуществующей секции не видны). partialize
-//      сохраняет lastMealId в AsyncStorage — между сессиями.
-//   3) Проводка: PlanScreen открывает рецепт в lastMealId (фолбэк snack)
-//      и пишет выбор через setLastMealId; RenameMealModal подключён в
-//      «Все приёмы пищи» и в секциях Главной; у своих перекусов появился
-//      карандаш рядом с корзиной.
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -60,7 +47,7 @@ describe('стор: renameCustomMeal', () => {
     useFoodStore.getState().renameCustomMeal(meal.id, '   ')
     useFoodStore.getState().renameCustomMeal('custom-нет-такого', 'Полдник')
     expect(useFoodStore.getState().customMeals[0].name).toBe('Перекус 2')
-    // удалённый перекус переименовать нельзя
+
     useFoodStore.getState().renameCustomMeal(meal.id, 'Полдник')
     useFoodStore.getState().removeCustomMeal(meal.id)
     useFoodStore.getState().renameCustomMeal(meal.id, 'Другое')
@@ -119,7 +106,7 @@ describe('проводка: экраны и окно переименовани�
     const modal = read('src/components/food/RenameMealModal.jsx')
     expect(modal).toContain('renameCustomMeal(meal.id, clean)')
     expect(modal).toContain('MEAL_NAME_MAX = 24')
-    // пустое имя не сохраняется — тост с просьбой ввести название
+
     expect(modal).toContain("title: '✏️ Введите название'")
     expect(modal).toContain('onSubmitEditing={save}')
   })
@@ -142,7 +129,7 @@ describe('проводка: экраны и окно переименовани�
     const plan = read('src/components/planner/PlanScreen.jsx')
     expect(plan).toContain('setAddMealId(lastMealId || ')
     expect(plan).toContain('setLastMealId(id)')
-    // старого жёсткого дефолта больше нет
+
     expect(plan).not.toContain("setAddMealId('snack')")
   })
 })

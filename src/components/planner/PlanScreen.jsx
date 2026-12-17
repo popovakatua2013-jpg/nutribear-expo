@@ -1,26 +1,10 @@
-// Вкладка «План» — 1:1 с макетом Кати от 08.11 (IMG_20261108_230729):
-//   шапка        — аватар, «План», колокольчик с красной точкой, шестерёнка
-//   цели         — крупные чипы «эмодзи + название + подпись», активный —
-//                  лаймовый с галочкой (у нас 4 цели — сеткой 2×2)
-//   карусель     — как в Сбербанке (просьба Кати 27.11): «Разбор недели»
-//                  (первая — запрос Кати 02.12) → свайп влево →
-//                  «Меню на неделю» (MealPlanScreen)
-//   блоки        — «Интервальное питание», «Прогресс», «Прогноз цели»,
-//                  «Список покупок», «Добавить рецепт» — обычные карточки
-//                  под каруселью, высота по контенту (разбор Кати 03.12
-//                  «переделай эти блоки полностью (не карусель)», скрины:
-//                  в карусели они тянулись на высоту ряда меню — 320 —
-//                  и пустовали на треть)
-// Данные — только реальные, из сторов приложения. Палитра — planPalette.js
-// (макет), типографика и сетка — общая дизайн-система (theme.js).
+
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import Svg, {
   Circle, Defs, Line, LinearGradient, Path, Stop,
-  // В react-native-svg v15 алиас SvgText удалён — элемент называется
-  // Text; импорт несуществующего SvgText давал undefined и ронял вкладку
-  // («Cannot read property 'displayName' of undefined» внутри css-interop)
+
   Text as SvgText,
 } from 'react-native-svg'
 import {
@@ -61,13 +45,9 @@ import { useThemeColors, useThemePlain } from '@/lib/use-theme'
 
 const BEAR = require('../../../assets/images/bear.webp')
 const SHOP_BAG = require('../../../assets/images/shop-bag.webp')
-// Обложка блока «Интервальное питание» (просьба Кати 30.11: «сгенерируй
-// обложки для блоков») — медвежонок с часами «вилка-ложка», вместо
-// плитки-иконки в шапке карточки
+
 const FAST_COVER = require('../../../assets/images/cover-fasting.webp')
 
-// Подписи чипов целей — как в макете («Дефицит калорий», «Рельеф и тонус»,
-// «Профицит калорий»); у четвёртой цели — «Норма калорий»
 const GOAL_HINTS = {
   lose: 'Дефицит калорий',
   cut: 'Рельеф и тонус',
@@ -82,8 +62,6 @@ const dayKeyOfDate = (d) =>
 
 const fmtClock = (h) => `${pad(((h % 24) + 24) % 24)}:00`
 
-// «3 ч 20 мин» / «42 мин» — прогресс идущего таймера голодания в подписи
-// под кольцом (кольцо стало живым — отзыв Кати 19.11)
 const fmtDurShort = (ms) => {
   const total = Math.max(0, Math.floor(ms / 60000))
   const h = Math.floor(total / 60)
@@ -91,25 +69,20 @@ const fmtDurShort = (ms) => {
   return h > 0 ? `${h} ч ${pad(m)} мин` : `${m} мин`
 }
 
-// Показатели недельного графика: калории / клетчатка / сахар
 const METRICS = [
   ['kcal', 'Калории'],
   ['fib', 'Клетчатка'],
   ['sug', 'Сахар'],
 ]
-// Цвета метрик графика — из палитры ТЕМЫ (правка Кати 25.11): функция,
-// чтобы график перекрашивался при смене темы (константа на модуле была
-// всегда из «Классики»)
+
 const METRIC_COLORS = (P) => ({ kcal: P.accent, fib: P.green, sug: P.pink })
 const METRIC_UNIT = { kcal: 'ккал', fib: 'г', sug: 'г' }
 
-// Месяцы в родительном падеже — дата прогноза цели («20 декабря»)
 const MONTHS_GEN = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
 ]
 
-// Тексты блока прогноза цели (данные — goalForecast из lib/data/forecast.js)
 function forecastTexts(f) {
   if (f.reason === 'ok') {
     const d = f.date
@@ -153,29 +126,14 @@ function forecastTexts(f) {
   }
 }
 
-// Кольцо прогресса — анимация как у колец «Главной» (KcalRing):
-// дуга «заливается» от нуля до процента, число в центре отсчитывается
-// вверх; при возврате на вкладку (runId растёт) заливка повторяется.
-// centerText — вместо процентов («16:8» в карточке голодания),
-// sub — подпись под числом («от цели», как в макете).
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 
-// toneOver — красить ли дугу «сверх нормы» оранжевым. Оставлен для
-// кольца «Прогресса» (перебор калорий — сигнал «Жиры/перебор нормы»);
-// кольцу голодания передаём false (просьба Кати: «заполненное кольцо
-// интервальное голодание оранжевое — сделай по теме»): и до, и сверх
-// цели дуга — акцент активной темы. ОДНОТОННОСТЬ бесплатной «Классики»
-// (plain): свечение под дугой не рисуется вовсе
 function Ring({ pct, runId, size = 64, stroke = 7, sub, centerText, toneOver = true }) {
   const { P } = usePlanPalette()
   const plain = useThemePlain()
   const styles = makeStyles(P)
   const over = pct > 1.05
-  // Дуга И число в центре — до 100% максимум (правило Кати 05.12:
-  // «проценты — обычно до 100 максимум»; раньше число показывало
-  // реальный процент и при переборе выходило «130%»). Перебор виден
-  // по оранжевой дуге (toneOver) и точным цифрам «съедено / норма»
-  // в легенде рядом
+
   const frac = Math.max(0, Math.min(1, pct))
   const target = Math.min(100, Math.max(0, pct * 100))
   const rc = (size - stroke) / 2
@@ -219,16 +177,13 @@ function Ring({ pct, runId, size = 64, stroke = 7, sub, centerText, toneOver = t
 
   const dashOffset = arcVal.interpolate({ inputRange: [0, 1], outputRange: [cc, 0] })
   const centerFs = Math.round(size * (centerText ? 0.21 : 0.25))
-  // Идентификатор градиента — по размеру: на вкладке два кольца (56 и 88),
-  // id в одном SVG-дереве должны быть уникальны
+
   const gradId = `planRingGrad${size}`
 
   return (
     <View style={styles.ringWrap}>
       <Svg width={size} height={size}>
-        {/* Градиент дуги — цвет темы (bright → accent): кольцо светится
-            цветом темы, как кольца «Главной» (просьба Кати 27.11:
-            «интервальное питание круг — градиент и свечение добавить») */}
+        { }
         <Defs>
           <LinearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={P.accentBright} />
@@ -236,10 +191,7 @@ function Ring({ pct, runId, size = 64, stroke = 7, sub, centerText, toneOver = t
           </LinearGradient>
         </Defs>
         <Circle cx={size / 2} cy={size / 2} r={rc} stroke={withAlpha(P.text, 0.14)} strokeWidth={stroke} fill="none" />
-        {/* Свечение — мягкий ореол под дугой: та же анимация, шире штрих,
-            полупрозрачный bright (работает на обеих платформах — тени
-            Android не красятся). plain-темы («Классика») — без ореола:
-            «однотонная без эффектов и свечения» */}
+        { }
         {pct > 0 && !plain && (
           <AnimatedCircle
             cx={size / 2}
@@ -279,11 +231,6 @@ function Ring({ pct, runId, size = 64, stroke = 7, sub, centerText, toneOver = t
   )
 }
 
-// Линия тренда недели — как в макете: плавная кривая с точками и
-// мягкой заливкой; пунктир нормы; сегодняшний день — крупная точка и
-// акцентная подпись; дни без данных — серые точки. Тап по дню — значение.
-// Высота 76 (правка Кати 30.11: «данные не читаются» — график недели
-// был сплющен до 58 в половинном ряду карусели; ряд снова высокий)
 const CHART_H = 76
 
 function TrendChart({ values, norm, max, color, todayIdx, onPickDay }) {
@@ -378,36 +325,19 @@ export function PlanScreen({ onOpenFasting }) {
   const styles = makeStyles(P)
   const { toast } = useToast()
   const router = useRouter()
-  // Цвета активной темы (Premium 23.11) — поверхности карточек целей и разбора недели
+
   const themeColors = useThemeColors()
 
-  // Карусель «разбор ↔ меню» — как в Сбербанке (просьба Кати 27.11:
-  // «меню на неделю и листать/смахнуть влево»; первая карточка «Разбор
-  // недели» — запрос 02.12): слева большая карточка, справа выглядывает
-  // край следующей; свайп влево — и меню встаёт во всю ширину.
-  // Ширины — от окна и боковых отступов вкладки (spacing.xl)
   const { width: winW } = useWindowDimensions()
   const CAR_GAP = 12
   const CAR_PEEK = 56
   const menuCardW = winW - spacing.xl * 2 - CAR_PEEK
   const fastCardW = winW - spacing.xl * 2
-  // Правка Кати 28.11 («блоки карусели в два раза меньше по высоте»):
-  // фиксированная высота ряда карусели. 30.11 Катя вернулась с обратной
-  // стороной: «данные меню на неделю не читаются, дни недели добавить» —
-  // вдобавок к мелким шрифтам полоса дней и приёмы пищи вообще не
-  // рисовались (внутренний ScrollView схлопывался — фикс в
-  // MealPlanScreen). Ряд поднят 196 → 320: полоса дней, шапка дня и
-  // приёмы пищи видны сразу, внутри карточки остаётся короткий доскролл.
-  // С 03.12 высоту ряда делят только «Разбор недели» и «Меню» — остальные
-  // блоки переехали под карусель и живут по контенту (разбор Кати 03.12)
+
   const CAR_H = 320
-  // ДВЕ карточки карусели (разбор Кати 03.12: «переделай эти блоки
-  // полностью (не карусель)» — «Список покупок», «Интервальное питание»
-  // и «Прогресс» снова обычные карточки под каруселью, высота по
-  // контенту): первая — с выглядывающим краем следующей (menuCardW),
-  // «Меню на неделю» — во всю ширину (fastCardW)
+
   const CARDS_W = [menuCardW, fastCardW]
-  // Точки снапа — накопленные ширины + зазоры: граница второй карточки
+
   const CAR_SNAP_OFFSETS = useMemo(() => {
     const out = []
     let acc = 0
@@ -417,14 +347,9 @@ export function PlanScreen({ onOpenFasting }) {
     }
     return out
   }, [menuCardW, fastCardW])
-  // Снап — граница второй карточки: «Разбор недели» → «Меню на неделю»
-  // (03.12: покупки/голодание/прогресс переехали под карусель — высота
-  // по контенту, разбор Кати «переделай эти блоки полностью»)
 
-  // Счётчик возвратов на вкладку — перезапускает заливку кольца
   const [runId, setRunId] = useState(0)
-  // Текущее время для живого кольца голодания: без тика кольцо
-  // застывало бы между возвратами на вкладку
+
   const [fastNow, setFastNow] = useState(() => Date.now())
   useFocusEffect(
     useCallback(() => {
@@ -433,40 +358,27 @@ export function PlanScreen({ onOpenFasting }) {
     }, [])
   )
 
-  // «Добавить рецепт» — блок в правой колонке под «Интервальным
-  // питанием» (просьба Кати 09.11: вынести из карточки меню в пустое
-  // место справа): окно своих рецептов — создание, список, правка;
-  // «Записать» рецепта открывает окно добавления еды (экран порции)
   const [recipesOpen, setRecipesOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [addMealId, setAddMealId] = useState('snack')
   const [recipePick, setRecipePick] = useState(null)
-  // Окно «Разбор недели» — Premium-функция этапа 2 монетизации
+
   const [reviewOpen, setReviewOpen] = useState(false)
-  // Разбор недели — ПЕРВАЯ карточка карусели (запрос Кати 02.12:
-  // «добавь в карусель первым — разбор недели от напарника»); данные
-  // разбора и дни недели считаются ниже — рядом с weekNow/days
+
   const pro = useProStore((s) => s.pro)
 
-  // — Данные: всё из сторов приложения, никаких заглушек —
   const goalId = useFoodStore((s) => s.goal)
   const entries = useFoodStore((s) => s.entries)
   const history = useFoodStore((s) => s.history)
-  // Возраст дневника — чтобы подсказка «N из 7 дней» не читалась как
-  // «всего N дней веду дневник» (скрин Кати 08.12: на второй день недели
-  // она прочитала «Записи еды есть за 2 из 7 дней» как «веду дневник
-  // всего 2 дня», хотя дневник шёл 9-й день)
+
   const savedDays = useHistoryStore((s) => s.days)
   const diaryAge = useMemo(() => diaryAgeDays(savedDays), [savedDays])
-  // Последний приём, выбранный в окне добавления (просьба Кати 08.12:
-  // «запоминать последний выбранный приём для рецептов») — рецепт из
-  // окна «Рецепты» открывается сразу в нём, а не всегда в перекусе
+
   const lastMealId = useFoodStore((s) => s.lastMealId)
   const setLastMealId = useFoodStore((s) => s.setLastMealId)
   const kcalGoal = useGoalsStore((s) => s.goals.kcal)
   const macroNorms = useGoalsStore((s) => s.goals.macroNorms)
-  // Прогноз цели по весу (просьба Кати 10.11): вес и цель — из профиля,
-  // дефицит — из дневника; показывается в карточке «Прогресс»
+
   const weightKg = useProfileStore((s) => s.weightKg)
   const goalWeightKg = useProfileStore((s) => s.goalWeightKg)
   const shopItems = useShoppingStore((s) => s.items)
@@ -475,20 +387,7 @@ export function PlanScreen({ onOpenFasting }) {
   const fastStartedAt = useFastingStore((s) => s.startedAt)
   const fastHours = useFastingStore((s) => s.fastHours)
   const reminder = useActivityStore((s) => s.reminder)
-  // Тик раз в 15 с, только пока идёт сеанс голодания: кольцо и
-  // подпись «Идёт таймер…» ползут вперёд сами, без тапов.
-  // Тик же доводит сеанс до конца (просьба Кати 09.12: «таймер по
-  // истечении времени не останавливается»): когда таймер дошёл до
-  // цели, store.completeAtGoal завершает сеанс и пишет его в историю —
-  // карточка сама возвращается в режим «Режим N/M», без визита на
-  // экран голодания. На тике «Плана» (15 с) остановка происходит не
-  // позже четверти минуты после цели; точнее — на тике самого экрана
-  // Эффект стоит ПОСЛЕ объявления fastStartedAt: раньше он висел выше
-  // и в массиве зависимостей читал ещё не объявленную const — на web
-  // (нативные ES-модули, честная TDZ) это роняло вкладку «План» целиком
-  // («Cannot access 'Me' before initialization»), на Android Babel
-  // превращает const в var и ошибка была невидимой (зависимости при
-  // первом рендере читались как undefined)
+
   useEffect(() => {
     if (!fastStartedAt) return undefined
     setFastNow(Date.now())
@@ -500,24 +399,19 @@ export function PlanScreen({ onOpenFasting }) {
     return () => clearInterval(t)
   }, [fastStartedAt])
 
-  // Сегодня: суммы по живому дневнику (все приёмы, включая доп. перекусы)
   const todaySum = useMemo(
     () => sumNutrition(Object.values(entries || {}).flat()),
     [entries],
   )
 
-  // Прогноз цели по весу: дефицит по дневнику (за 2 недели) → темп
-  // кг/нед → дата цели. Пересчёт — при смене дневника/нормы/веса/цели
   const forecast = useMemo(
     () => goalForecast({ history, kcalGoal, weightKg, goalWeightKg }),
     [history, kcalGoal, weightKg, goalWeightKg],
   )
   const forecastText = useMemo(() => forecastTexts(forecast), [forecast])
 
-  // Нормы: свои из целей (0 = авто) или авто от нормы ккал — те же доли,
-  // что в плане онбординга (macroNormsFor)
   const norms = useMemo(() => {
-    // вес — для потолка белка 2,2 г/кг в авто-нормах (см. macroNormsFor)
+
     const auto = macroNormsFor(kcalGoal, goalId, weightKg)
     const n = macroNorms || {}
     return {
@@ -528,14 +422,12 @@ export function PlanScreen({ onOpenFasting }) {
     }
   }, [kcalGoal, macroNorms, goalId, weightKg])
 
-  // Текущая неделя (Пн–Вс): съедено по дням из журнала дневника
   const weekNow = useMemo(() => weekKeyOf(new Date()), [])
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => dayKeyOfDate(dayDate(weekNow, i))),
     [weekNow],
   )
-  // Разбор недели — статус для ПЕРВОЙ карточки карусели: готовый разбор
-  // текущей недели + сколько дней с записями (для подсказки)
+
   const review = useWeekReviewStore((s) => s.reviews[weekNow])
   const reviewLoggedDays = useMemo(
     () => weekFoodStats(history, days).loggedDays,
@@ -560,7 +452,6 @@ export function PlanScreen({ onOpenFasting }) {
     }))
   }, [history, days])
 
-  // Показатель недельного графика: калории / клетчатка / сахар
   const [metric, setMetric] = useState('kcal')
   const weekValues = weekStats.map((d) => d[metric])
   const weekNorm = metric === 'kcal' ? kcalGoal : metric === 'fib' ? norms.fib : SUGAR_LIMIT
@@ -568,10 +459,6 @@ export function PlanScreen({ onOpenFasting }) {
   const metricColor = METRIC_COLORS(P)[metric]
   const fmtVal = (v) => (metric === 'kcal' ? formatNum(v) : String(Math.round(v * 10) / 10))
 
-  // Выбор цели — вариант 3 (выбор Кати): план «хранит» выбор цели, а
-  // норму калорий НЕ меняем — её считает калькулятор (Тело/онбординг).
-  // goalId и норма меняются вместе (applyGoalChoice), поэтому передаём
-  // текущую норму kcalOverride — она остаётся прежней
   const pickGoal = (id) => {
     if (id === goalId) return
     applyGoalChoice(id, kcalGoal)
@@ -582,17 +469,12 @@ export function PlanScreen({ onOpenFasting }) {
     })
   }
 
-  // Покупки: для карточки карусели — некупленные сверху, КУПЛЕННЫЕ
-  // следом; в карточке вертикальный скролл — длинный список больше не
-  // растягивает вкладку (запрос Кати 02.12: «список покупок очень
-  // растянулся — добавь тоже в карусель»)
   const shopRows = useMemo(() => {
     const undone = shopItems.filter((i) => !i.done)
     const done = shopItems.filter((i) => i.done)
     return [...undone, ...done]
   }, [shopItems])
 
-  // Колокольчик: красная точка, пока не включено ни одного напоминания
   const remCount = [
     reminder?.enabled,
     reminder?.meals?.enabled,
@@ -601,14 +483,6 @@ export function PlanScreen({ onOpenFasting }) {
     reminder?.sleep?.enabled,
   ].filter(Boolean).length
 
-  // Голодание: кольцо стало ЖИВЫМ (отзыв Кати 19.11: «на вкладке план
-  // интервальное питание всегда отображается полузаполненный круг» —
-  // раньше была застывшая доля плана fastGoal/24 ≈ 2/3, её читали как
-  // прогресс). Теперь: идёт таймер — кольцо заполняется реальным
-  // прогрессом до цели и СВЕРХ цели остаётся цветом темы (просьба
-  // Кати: «заполненное кольцо интервальное голодание оранжевое —
-  // сделай по теме»); таймер не идёт — кольцо пустое, в центре
-  // режим плана
   const fastGoalH = 24 - fastWindow
   const fastPlan = `${fastGoalH}/${fastWindow}`
   const fastGoalMs = (fastHours || fastGoalH) * 3600000
@@ -617,7 +491,6 @@ export function PlanScreen({ onOpenFasting }) {
   const fastEatFrom = fmtClock(fastStart)
   const fastEatTo = fmtClock(((fastStart + fastWindow) % 24 + 24) % 24)
 
-  // Тап по дню на линии тренда — точное значение
   const pickDay = (i, v) => {
     toast({
       title: `${WEEKDAYS[i]}${i === todayIdx ? ' · сегодня' : ''} — ${fmtVal(v)} ${METRIC_UNIT[metric]}`,
@@ -625,9 +498,6 @@ export function PlanScreen({ onOpenFasting }) {
     })
   }
 
-  // Легенда «Прогресса» — 4 строки в одну линию: точка + название +
-  // значения справа (компактнее — отзыв Кати 10.11: «очень громоздкие
-  // блоки»)
   const legend = [
     { key: 'kcal', label: 'Калории', color: P.accent, value: formatNum(todaySum.kcal), norm: formatNum(kcalGoal), unit: 'ккал' },
     { key: 'p', label: 'Белки', color: P.blue, value: String(Math.round(todaySum.p)), norm: String(norms.p), unit: 'г' },
@@ -641,8 +511,7 @@ export function PlanScreen({ onOpenFasting }) {
       contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: 48 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Шапка — как в макете: аватар, заголовок, колокольчик с точкой,
-          шестерёнка; иконки без подложек */}
+      { }
       <View style={styles.header}>
         <Pressable
           onPress={() => router.navigate('/more')}
@@ -689,12 +558,7 @@ export function PlanScreen({ onOpenFasting }) {
         </Pressable>
       </View>
 
-      {/* 1. Цели — крупные чипы: эмодзи + название + подпись (сетка 2×2).
-          ОФОРМЛЕНИЕ (правка Кати 25.11, пятый круг: «вкладка план —
-          вообще не оформлена! Ни рамок ни свечения ни градиента»):
-          неактивный чип — GradientTile (градиентная поверхность + кайма
-          темы), активный — сплошной акцент с галочкой (выбор видно и
-          в неонах, и на «Кремовой») */}
+      { }
       <View style={styles.goalGrid}>
         {GOALS.map((g) => {
           const active = goalId === g.id
@@ -739,18 +603,8 @@ export function PlanScreen({ onOpenFasting }) {
         })}
       </View>
 
-      {/* 2. КАРУСЕЛЬ Плана — как в Сбербанке (просьба Кати 27.11), с 03.12
-          ДВЕ карточки: «Разбор недели» (первой — запрос Кати 02.12) →
-          «Меню на неделю». «Список покупок», «Интервальное питание» и
-          «Прогресс» — обычные карточки под каруселью (разбор Кати 03.12:
-          «переделай эти блоки полностью (не карусель)» — в ряду они
-          пустовали на треть высоты). Слева большая карточка, справа
-          из-за края выглядывает край следующей; свайп влево ставит её
-          во всю ширину (snapToOffsets, без точек-индикаторов — как в
-          Сбере). paddingVertical — место для ореолов свечения NeonCard,
-          иначе горизонт ScrollView их обрежет */}
-      {/* Карусель: marginTop 8 — отступ от чипов целей (просьба Кати 27.11:
-          «между блоками по всему приложению нет отступов» — раньше было 2) */}
+      { }
+      { }
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -764,10 +618,7 @@ export function PlanScreen({ onOpenFasting }) {
         }}
         style={{ marginTop: 8 }}
       >
-        {/* Первая карточка — «Разбор недели от напарника» (запрос Кати
-            02.12: «добавь в карусель первым — разбор недели»): статус —
-            сниппет готового разбора или подсказка, тап открывает окно
-            разбора (для free внутри — честный paywall) */}
+        { }
         <Pressable
           onPress={() => setReviewOpen(true)}
           style={{ width: menuCardW }}
@@ -815,19 +666,14 @@ export function PlanScreen({ onOpenFasting }) {
           </NeonCard>
         </Pressable>
 
-        {/* Меню — вторая и последняя карточка: во всю ширину при снапе */}
+        { }
         <View style={{ width: fastCardW }}>
           <MealPlanScreen compact />
         </View>
 
       </ScrollView>
 
-      {/* Интервальное питание — обычная карточка под каруселью (разбор
-          Кати 03.12 «переделай эти блоки полностью (не карусель)»: в
-          карусели карточка тянулась на высоту ряда меню — 320 — и
-          пустовала на треть; теперь высота по контенту): обложка,
-          живое кольцо режима, окна питания и голодания, чип идущего
-          таймера, кнопка «Подробнее» */}
+      { }
       <Pressable
         onPress={onOpenFasting}
         accessibilityRole="button"
@@ -856,9 +702,7 @@ export function PlanScreen({ onOpenFasting }) {
             )}
           </View>
           <View style={styles.fastBody}>
-            {/* toneOver={false} — просьба Кати: заполненное кольцо
-                голодания не красится оранжевым сверх цели, всегда цвет
-                темы */}
+            { }
             <Ring
               pct={fastPct}
               runId={runId}
@@ -892,11 +736,7 @@ export function PlanScreen({ onOpenFasting }) {
         </NeonCard>
       </Pressable>
 
-      {/* Прогресс — обычная карточка (разбор Кати 03.12 «переделай эти
-          блоки полностью (не карусель)»: в карусели нижняя треть
-          карточки пустовала): кольцо дня + легенда, переключатель
-          калории/клетчатка/сахар и линия тренда недели; «За 7 дней»
-          ведёт в «Отчёты» */}
+      { }
       <NeonCard radius={20} style={styles.card} innerStyle={styles.cardInner}>
         <View style={styles.cardHead}>
           <View style={styles.iconTile}>
@@ -935,7 +775,7 @@ export function PlanScreen({ onOpenFasting }) {
           </View>
         </View>
 
-        {/* Переключатель показателя графика: калории / клетчатка / сахар */}
+        { }
         <View style={styles.segRow}>
           {METRICS.map(([id, label]) => {
             const active = metric === id
@@ -963,9 +803,7 @@ export function PlanScreen({ onOpenFasting }) {
         />
       </NeonCard>
 
-      {/* Прогноз цели по весу — дефицит считается по дневнику (просьба
-          Кати 10.11): «при твоём текущем дефиците −0,5 кг/нед, к цели
-          по весу придёшь ~20 декабря» */}
+      { }
       <View style={styles.forecast}>
         <View style={styles.forecastIcon}>
           <Target size={14} color={P.accentText} />
@@ -976,11 +814,7 @@ export function PlanScreen({ onOpenFasting }) {
         </View>
       </View>
 
-      {/* Список покупок — обычная карточка (разбор Кати 03.12 «переделай
-          эти блоки полностью (не карусель)»: в карусели пустой список —
-          это 320 пустоты; теперь высота по контенту, а пустое состояние —
-          иллюстрация с подсказкой): чек-лист в скролле слева, пакет и
-          кнопка справа; тап по карточке открывает полный экран */}
+      { }
       <Pressable
         onPress={() => router.push('/shopping')}
         accessibilityRole="button"
@@ -1052,11 +886,7 @@ export function PlanScreen({ onOpenFasting }) {
         </NeonCard>
       </Pressable>
 
-      {/* «Добавить рецепт» — заметный блок под каруселью (просьба Кати
-          08.12: «сделать крупнее блок» — прежний компактный формат
-          26.11 терялся внизу экрана): плитка-иконка 44, название 16.5,
-          паддинг 16. Окно своих рецептов — создание, список, правка;
-          «Записать» рецепта открывает окно добавления еды (экран порции) */}
+      { }
       <Pressable
         onPress={() => setRecipesOpen(true)}
         accessibilityRole="button"
@@ -1081,29 +911,21 @@ export function PlanScreen({ onOpenFasting }) {
         </NeonCard>
       </Pressable>
 
-      {/* Окно рецептов: монтируется только открытым — каждый раз
-          стартует со списка (или формы, если рецептов ещё нет) */}
+      { }
       {recipesOpen && (
         <RecipesModal
           onClose={() => setRecipesOpen(false)}
           onLogRecipe={(item) => {
             setRecipesOpen(false)
             setRecipePick(item)
-            // Приём по умолчанию — последний выбранный (просьба Кати
-            // 08.12: «запоминать последний выбранный приём для рецептов»,
-            // чтобы не переключать каждый раз); фолбэк — перекус
+
             setAddMealId(lastMealId || 'snack')
             setAddOpen(true)
           }}
         />
       )}
 
-      {/* Запись рецепта в дневник — то же окно добавления еды, что и на
-          Главной: открывается сразу на экране порции рецепта. Приём пищи
-          по умолчанию — ПОСЛЕДНИЙ ВЫБРАННЫЙ (просьба Кати 08.12: «не
-          переключать каждый раз»), и его видно пилюлями на экране порции —
-          завтрак/обед/ужин/перекус (просьба Кати 07.12: раньше рецепт
-          молча уходил в перекус) */}
+      { }
       <AddFoodModal
         open={addOpen}
         onClose={() => {
@@ -1112,7 +934,7 @@ export function PlanScreen({ onOpenFasting }) {
         }}
         mealId={addMealId}
         onMealIdChange={(id) => {
-          // Смена приёма запоминается — следующий рецепт откроется в нём
+
           setAddMealId(id)
           setLastMealId(id)
         }}
@@ -1120,8 +942,7 @@ export function PlanScreen({ onOpenFasting }) {
         onPickConsumed={() => setRecipePick(null)}
       />
 
-      {/* Разбор недели от напарника — Premium (этап 2 монетизации):
-          для free внутри честный paywall с кодом активации */}
+      { }
       <WeekReviewModal open={reviewOpen} onClose={() => setReviewOpen(false)} />
 
     </ScrollView>
@@ -1129,7 +950,7 @@ export function PlanScreen({ onOpenFasting }) {
 }
 
 const makeStyles = (P) => ({
-  // Шапка: аватар + заголовок + иконки без подложек (как в макете)
+
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: spacing.l },
   avatarWrap: {
     width: 54,
@@ -1160,19 +981,13 @@ const makeStyles = (P) => ({
     backgroundColor: P.red,
   },
 
-  // Цели — чипы 2×2 (как в макете, но 4 цели)
   goalGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
     marginTop: spacing.l,
   },
-  // Чип цели: ПЛОСКАЯ ширина ~48% — два в ряд. Раньше обёртка была
-  // flex:1 + minWidth, а на плитке висел flex:1 по высоте — чип
-  // растягивался в высокий прямоугольник с контентом, прилипшим к
-  // верхнему краю, и пустым полем снизу («Похудение/Сушка уехали»,
-  // скрин Кати 25.11). Теперь высота — по контенту с minHeight,
-  // содержимое отцентрировано вертикально (alignItems в строке)
+
   goalChipWrap: {
     width: '48%',
   },
@@ -1214,20 +1029,15 @@ const makeStyles = (P) => ({
     justifyContent: 'center',
   },
 
-  // Карточка раздела: фон/кайма/градиент даёт NeonCard, здесь — только
-  // отступ и внутренний паддинг (cardInner)
   card: {
     marginTop: spacing.l,
   },
-  // Карточка в КАРУСЕЛИ («Прогресс», правка Кати 27.11): без marginTop
-  // (он сдвигал бы карточку вниз — карточки вставали разной высоты) и
-  // с flex: 1 — тянется на высоту ряда, как карточки меню/гололания
+
   cardC: { flex: 1, marginTop: 0 },
   cardInner: {
     padding: spacing.l,
   },
-  // «Прогресс» в карусели: кольцо 44/6, легенда 12/11, сегменты 22 —
-  // всё умещается в половинную высоту ряда (правка Кати 28.11)
+
   cardInnerC: { paddingHorizontal: spacing.m, paddingVertical: 10 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   cardHeadC: { gap: 8 },
@@ -1245,11 +1055,6 @@ const makeStyles = (P) => ({
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   headLink: { fontSize: 12.5, fontWeight: '600', fontFamily: F[600], color: P.text3 },
 
-  // Прогресс: кольцо + легенда (строки в одну линию — компактнее,
-  // отзыв Кати 10.11). С 03.12 карточка снова по контенту (разбор
-  // Кати «переделай эти блоки полностью») — компакт-варианты C сняты.
-  // Уплотнение 10.12 («много пустого места в блоках»): зазоры внутри
-  // карточек ужаты на 2–4pt — воздух ушёл, читаемость та же
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 10 },
   legend: { flex: 1, minWidth: 0, gap: 4 },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -1282,7 +1087,6 @@ const makeStyles = (P) => ({
   ringPct: { fontWeight: '800', fontFamily: F[800], color: P.text, letterSpacing: -0.5 },
   ringSub: { fontSize: 10.5, fontWeight: '600', fontFamily: F[600], color: P.text3, marginTop: -1 },
 
-  // Прогноз цели по весу — строка под графиком недели
   forecast: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1305,7 +1109,6 @@ const makeStyles = (P) => ({
   forecastTitle: { fontSize: 13.5, fontWeight: '700', fontFamily: F[700], color: P.text },
   forecastSub: { fontSize: 11.5, fontWeight: '400', fontFamily: F[400], color: P.text3, marginTop: 1 },
 
-  // Переключатель показателя графика
   segRow: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
@@ -1334,12 +1137,6 @@ const makeStyles = (P) => ({
     flexDirection: 'row',
   },
 
-  // Покупки — обычная карточка (разбор Кати 03.12 «переделай эти блоки
-  // полностью (не карусель)»): чек-лист в вертикальном скролле слева
-  // (потолок высоты — вкладку не растягивает), иллюстрация и кнопка
-  // справа; пустое состояние — иллюстрация с подсказкой
-  // Уплотнение 10.12: пустой список — плашка, а не витрина — картинка
-  // 56 вместо 72, потолок чек-листа ниже, колонка уже
   shopBody: { flexDirection: 'row', gap: 12, marginTop: 10, minHeight: 104, alignItems: 'stretch' },
   shopListScroll: { flex: 1, minWidth: 0, maxHeight: 148 },
   shopSide: { width: 96, alignItems: 'center', justifyContent: 'space-between' },
@@ -1388,20 +1185,10 @@ const makeStyles = (P) => ({
   },
   shopBtnText: { fontSize: 11, fontWeight: '800', fontFamily: F[800], color: P.accentInk },
 
-  // «Интервальное питание» — обычная карточка под каруселью (разбор
-  // Кати 03.12 «переделай эти блоки полностью (не карусель)» — в
-  // карусели карточка пустовала на треть высоты ряда): высота по
-  // контенту, равные зазоры между шапкой/кольцом/кнопкой (gap).
-  // Кольцо 72 — компакт 02.12 («по прежнему очень громоздкий»),
-  // подписи легенды остаются крупными. фон/кайма/градиент — NeonCard
   fastCard: { marginTop: spacing.m },
-  // Уплотнение 10.12: паддинг 12 и зазор 10 вместо 14/12 — карточка
-  // подросла по контенту, без воздушных полей (просьба Кати 09.12:
-  // «много пустого места в блоках»)
+
   fastInner: { padding: 12, gap: 10 },
-  // Живой чип «Идёт · 3 ч 20 мин» в шапке: ход таймера виден на самой
-  // карточке, а не только на кольце и экране голодания (кольцо живое —
-  // отзыв Кати 19.11)
+
   fastLive: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1442,11 +1229,6 @@ const makeStyles = (P) => ({
   },
   fastMoreText: { fontSize: 13, fontWeight: '800', fontFamily: F[800], color: P.accentInk },
 
-  // «Разбор недели» — первая карточка карусели: сниппет готового разбора
-  // или подсказка между шапкой и кнопкой (запрос Кати 02.12). Правка
-  // 03.12 («блоки выглядят не красиво»): текст центрируется в средней
-  // зоне карточки — раньше он прилипал к шапке, а между текстом и
-  // кнопкой оставалось пустое поле в полкарточки
   reviewInner: { flex: 1, gap: 8 },
   revBodyC: { flex: 1, justifyContent: 'center', gap: 6 },
   revSnippet: {
@@ -1465,11 +1247,6 @@ const makeStyles = (P) => ({
     lineHeight: 17,
   },
 
-  // «Добавить рецепт» — заметная строка-кнопка под каруселью: плитка
-  // 44, название 16.5, паддинг 16 (просьба Кати 08.12: «сделать крупнее
-  // блок» — прежний сжатый формат 26.11 терялся; растягивать по высоте
-  // всё равно не нужно — блок остался одной строкой). marginTop 16 —
-  // единый отступ между блоками (правка Кати 27.11: было 10)
   recipeCard: {
     marginTop: 16,
   },

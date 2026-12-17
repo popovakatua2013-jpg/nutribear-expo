@@ -1,6 +1,4 @@
-// Тесты рейтинга питания: своя норма клетчатки из целей «Съедено
-// за сегодня» (macroNorms.fib) переопределяет стандартные 25 г/день —
-// и в балле клетчатки, и в подписи (parts.fiber.norm).
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -21,7 +19,7 @@ describe('nutritionRating: своя норма клетчатки', () => {
   test('по умолчанию — 25 г/день (ВОЗ)', () => {
     const r = nutritionRating(rows(20))
     expect(r.fiber.norm).toBe(25)
-    expect(r.fiber.score).toBe(80) // 20 из 25 г
+    expect(r.fiber.score).toBe(80)
   })
 
   test('своя норма 20 г: 20 г клетчатки — балл 100', () => {

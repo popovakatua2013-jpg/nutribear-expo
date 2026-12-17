@@ -1,15 +1,4 @@
-// Карточка «Цикл» на «Ещё» (редизайн по шаблону Катиного референса:
-// кольцо «7 дней / до след. цикла» слева, подписи справа, тап раскрывает
-// настройку). Внутри — тумблер, пресеты длины цикла, отметка начала
-// последних месячных (степперы −/+ + «Началось сегодня»).
-// Отзыв Кати 16.11: подпись «Включить трекер» и сноска «Без медицины…»
-// убраны (очевидно из тумблера; медицина — в дисклеймере), пилюля
-// «Включить» при выключенном трекере удалена — включение тумблером.
-// Без медицинских рекомендаций — только фазы, прогноз и мягкие подсказки.
-// Данные хранятся только на устройстве.
-// Режим embedded (редизайн «Ещё» в групповое меню): без своей карточки и
-// шапки-заголовка — кольцо слева, пресеты длины справа, настройки в
-// свёрнутой строке «Настройки цикла» (компактно — отзыв Кати 16.11).
+
 
 import { useEffect, useState } from 'react'
 import { Pressable, Switch, Text, View } from 'react-native'
@@ -21,13 +10,11 @@ import { BodyChip } from '../ui/BodyChip'
 import { fontFamilies } from '../home/ring-font'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const MONTHS_RU = [
   'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
   'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
 ]
 
-// 'ГГГГ-ММ-ДД' → «21 октября» (+ год, если не текущий)
 function formatDateRu(key) {
   const d = new Date(`${key}T00:00:00`)
   if (Number.isNaN(d.getTime())) return '—'
@@ -35,14 +22,12 @@ function formatDateRu(key) {
   return d.getFullYear() === new Date().getFullYear() ? base : `${base} ${d.getFullYear()}`
 }
 
-// Что показать в кольце: { value, caption, progress }
-// progress — доля пройденного цикла (0…1) для дуги
 function ringState(enabled, lastStart, length) {
   if (!enabled) return { value: '—', caption: 'выключен', progress: 0 }
   if (!lastStart) return { value: '—', caption: 'отметьте начало', progress: 0 }
   const ph = phaseOf(lastStart, length)
   const left = daysToNext(lastStart, length)
-  // Задержка: следующее начало уже позади — дни считаем от него
+
   if (left != null && left < 0) {
     return { value: `${Math.abs(left)} дн`, caption: 'задержка', progress: 1 }
   }
@@ -56,7 +41,6 @@ function ringState(enabled, lastStart, length) {
   }
 }
 
-// Кольцо цикла: дорожка + фиолетово-розовая дуга пройденной части цикла
 function CycleRing({ value, caption, progress }) {
   const themeColors = useThemeColors()
   const SIZE = 96
@@ -72,14 +56,12 @@ function CycleRing({ value, caption, progress }) {
       <Svg width={SIZE} height={SIZE} viewBox="0 0 96 96">
         <Defs>
           <SvgGradient id="cycleRing" x1="0" y1="0" x2="1" y2="1">
-            {/* Градиент темы (accentBright → accent): раньше половина дуги
-                была розовым #F472B6 — на «Кремовой» и неонах выглядело
-                чужим цветом (отзыв Кати 25.11: «кольца и графики — по темам») */}
+            { }
             <Stop offset="0" stopColor={themeColors.accentBright} />
             <Stop offset="1" stopColor={themeColors.accent} />
           </SvgGradient>
         </Defs>
-        {/* Трек — рамка темы: белый rgba был невидим на светлой теме */}
+        { }
         <Circle cx="48" cy="48" r={R} fill="none" stroke={themeColors.line} strokeWidth="7" />
         {arc > 0 && (
           <Circle
@@ -120,7 +102,6 @@ function CycleRing({ value, caption, progress }) {
   )
 }
 
-// Степпер: подпись слева, значение + кнопки −/+ справа
 function Stepper({ label, value, onMinus, onPlus, disabled }) {
   const btn =
     'h-8 w-8 items-center justify-center rounded-full bg-bear-overlay active:bg-bear-overlay2'
@@ -156,8 +137,7 @@ function Stepper({ label, value, onMinus, onPlus, disabled }) {
 
 export function CycleCard({ embedded = false }) {
   const themeColors = useThemeColors()
-  // Единый акцент всех переключателей (унификация цвета по отзыву
-  // Кати от 11.11) — теперь акцент активной темы
+
   const switchColors = { true: themeColors.accent, false: themeColors.overlay2 }
   const enabled = useCycleStore((s) => s.enabled)
   const lastStart = useCycleStore((s) => s.lastStart)
@@ -171,10 +151,7 @@ export function CycleCard({ embedded = false }) {
   const { toast } = useToast()
 
   const [open, setOpen] = useState(false)
-  // Компактный режим (отзыв Кати 16.11: «сделай вкладку цикл компактно»):
-  // настройки (тумблер, даты, длительность) свёрнуты в строку «Настройки
-  // цикла»; сама раскрывается, когда трекер выключен — чтобы тумблер
-  // был на виду, и сворачивается после включения
+
   const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
     setSettingsOpen(!enabled)
@@ -196,10 +173,6 @@ export function CycleCard({ embedded = false }) {
     toast({ title: 'Данные цикла удалены', description: 'Всё стёрто с этого телефона' })
   }
 
-  // Настройка трекера: тумблер + степперы + удаление. В обычном режиме —
-  // по тапу на шапку, во встроенном — в свёрнутой строке «Настройки
-  // цикла» (отзыв Кати 16.11: «сделай компактно»). Тумблер с подписью
-  // в одной строке (раньше тумблер висел один, без названия)
   const settingsBlock = (
     <View>
       <View className="flex-row items-center justify-between rounded-2xl border border-bear-line bg-bear-card2 px-4 py-3">
@@ -264,8 +237,6 @@ export function CycleCard({ embedded = false }) {
     </View>
   )
 
-  // Статусная колонка: во встроенном режиме без заголовка «Цикл» —
-  // он уже в строке меню
   const statusCol = (
     <View className="min-w-0 flex-1">
       {!embedded && (
@@ -295,9 +266,6 @@ export function CycleCard({ embedded = false }) {
     </View>
   )
 
-  // Шапка: при включённом трекере — кольцо «N дней до след. цикла»
-  // (как на шаблоне), при выключенном — компактный чип 🌙 вместо
-  // мёртвого кольца (скрин Кати: карточка выглядела полупустой)
   const headerInner = (
     <View className="flex-row items-center gap-3.5">
       {enabled ? (
@@ -309,10 +277,6 @@ export function CycleCard({ embedded = false }) {
     </View>
   )
 
-  // Пилюли — как на шаблоне: быстрые пресеты длины цикла (активная
-  // подсвечена; точная подгонка — степпером внутри настроек). Сам ряд
-  // без отступа — отступ даёт обёртка: в обычной карточке он под
-  // колонкой текста (кольцо 96px), во встроенном — справа от кольца
   const pills = enabled
     ? [24, 28, 32].map((v) => {
         const active = v === length
@@ -342,11 +306,6 @@ export function CycleCard({ embedded = false }) {
     <View className="mt-2.5 flex-row flex-wrap items-center gap-1.5 pl-[126px]">{pills}</View>
   ) : null
 
-  // Встроено в строку меню — КОМПАКТНО (отзыв Кати 16.11): кольцо слева,
-  // пресеты длины справа; вся настройка (тумблер, даты, длительность,
-  // удаление) — в одной свёрнутой строке «Настройки цикла». Строка сама
-  // раскрыта, когда трекер выключен (тумблер на виду), и сворачивается
-  // после включения — см. settingsOpen в шапке компонента
   if (embedded) {
     return (
       <View accessibilityLabel="Цикл">

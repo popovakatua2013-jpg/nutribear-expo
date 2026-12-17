@@ -1,16 +1,4 @@
-// Карточка «Фото прогресса» во вкладке «Тело»: снимки тела до/после —
-// видеть прогресс глазами, а не только цифрой на весах. Фото хранятся
-// только на устройстве (папка приложения), попадают в резервную копию
-// и стираются кнопкой «Стереть все данные».
-// Фото свёрнуты по умолчанию (запрос: постоянно висящие снимки
-// раздражают) — вместо них строка «N фото скрыто · последнее …» с
-// крошечным превью-квадратиком последнего снимка слева от текста:
-// сразу понятно, что именно скрыто (запрос пользователя); тап по
-// заголовку или строке разворачивает ленту. При добавлении
-// нового снимка лента разворачивается сама — видно результат.
-// Кнопка «+» предлагает камеру или галерею; снимок обрезается в квадрат
-// (ровное сравнение) и ужимается до 720 px. Удаление — двойным тапом
-// по кнопке в просмотре (без Alert-окна).
+
 
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -25,13 +13,10 @@ import { toastAndOpenSettings } from '@/lib/appSettings'
 import { withAlpha } from '@/lib/themes'
 import { useThemeColors } from '@/lib/use-theme'
 
-
 const MAX = 1.25
 
-// Сколько секунд кнопка удаления ждёт второй тап, прежде чем сброситься
 const DELETE_CONFIRM_MS = 2600
 
-// «24.10» из ISO-даты
 const shortDay = (iso) =>
   new Date(iso).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })
 
@@ -41,12 +26,10 @@ export function ProgressPhotos() {
   const addPhoto = useProgressPhotosStore((s) => s.addPhoto)
   const removePhoto = useProgressPhotosStore((s) => s.removePhoto)
   const { toast } = useToast()
-  const [preview, setPreview] = useState(null) // фото в полноэкранном просмотре
-  // Лента свёрнута по умолчанию: снимки не висят на виду постоянно.
-  // Разворачивается тапом по заголовку/строке-сводке и при добавлении фото
+  const [preview, setPreview] = useState(null)
+
   const [expanded, setExpanded] = useState(false)
-  // Удаление двойным тапом вместо Alert: первый тап — кнопка просит
-  // «нажмите ещё раз», второй — удаляет. Смена фото/закрытие — сброс
+
   const [confirmDel, setConfirmDel] = useState(false)
   const delTimer = useRef(null)
 
@@ -54,14 +37,14 @@ export function ProgressPhotos() {
   const oldest = items.length > 1 ? items[items.length - 1] : null
 
   async function pick(source) {
-    // Разрешения просим заранее — с человеческим объяснением
+
     try {
       const perm =
         source === 'camera'
           ? await ImagePicker.requestCameraPermissionsAsync()
           : await ImagePicker.requestMediaLibraryPermissionsAsync()
       if (!perm?.granted) {
-        // Тост + автоматический переход в настройки телефона
+
         toastAndOpenSettings(toast, {
           title: 'Нужно разрешение',
           description:
@@ -72,7 +55,7 @@ export function ProgressPhotos() {
         return
       }
     } catch {
-      // запрос не поддерживается (например, веб) — пробуем открыть как есть
+
     }
     const opts = {
       mediaTypes: ['images'],
@@ -92,7 +75,7 @@ export function ProgressPhotos() {
         try {
           const saved = await savePhoto(uri)
           addPhoto(saved)
-          setExpanded(true) // только что снятое видно сразу — лента разворачивается
+          setExpanded(true)
           toast({
             title: '📸 Фото добавлено',
             description: items.length === 0 ? 'Это ваше фото «до» — продолжайте!' : undefined,
@@ -112,7 +95,6 @@ export function ProgressPhotos() {
     ])
   }
 
-  // Смена фото в просмотре — сбрасываем состояние «нажмите ещё раз»
   useEffect(() => {
     setConfirmDel(false)
     return () => {
@@ -123,7 +105,7 @@ export function ProgressPhotos() {
   function removePreview() {
     if (!preview) return
     if (!confirmDel) {
-      // Первый тап: предупреждаем на самой кнопке и даём пару секунд
+
       setConfirmDel(true)
       if (delTimer.current) clearTimeout(delTimer.current)
       delTimer.current = setTimeout(() => setConfirmDel(false), DELETE_CONFIRM_MS)
@@ -138,12 +120,10 @@ export function ProgressPhotos() {
   }
 
   return (
-    // Правка Кати 25.11 (четвёртый круг: «тело ИМТ — блоки по оформлению
-    // не такие, сделать одинаково как на главной»): NeonCard вместо
-    // плоской bodyCard
+
     <NeonCard accessibilityLabel="Фото прогресса" className="p-5 overflow-hidden">
       <View className="flex-row items-center justify-between gap-2">
-        {/* Заголовок — тап разворачивает/сворачивает ленту (когда есть фото) */}
+        { }
         <Pressable
           onPress={() => items.length > 0 && setExpanded((v) => !v)}
           disabled={items.length === 0}
@@ -167,8 +147,7 @@ export function ProgressPhotos() {
               <ChevronRight size={18} color={themeColors.dim} />
             ))}
         </Pressable>
-        {/* Крупная цветная кнопка фотоаппарата — заметная, как главная
-            кнопка карточки (раньше была серой 28px и терялась) */}
+        { }
         <Pressable
           onPress={onAdd}
           accessibilityLabel="Добавить фото прогресса"
@@ -191,8 +170,7 @@ export function ProgressPhotos() {
         </Pressable>
       </View>
 
-      {/* Свёрнуто: вместо снимков — тихая строка-сводка с крошечным
-          превью последнего снимка: понятно, что именно скрыто */}
+      { }
       {items.length > 0 && !expanded ? (
         <Pressable
           onPress={() => setExpanded(true)}
@@ -200,7 +178,7 @@ export function ProgressPhotos() {
           accessibilityLabel="Показать фото прогресса"
           className="mt-3 flex-row items-center gap-2.5 rounded-2xl border border-bear-line bg-bear-card2 px-3 py-2 active:opacity-70"
         >
-          {/* Крошечный превью-квадратик последнего снимка (34 px) */}
+          { }
           <Image
             source={{ uri: newest.uri }}
             accessibilityLabel="Превью последнего фото"
@@ -220,7 +198,7 @@ export function ProgressPhotos() {
         </Pressable>
       ) : items.length > 0 ? (
         <>
-          {/* Сравнение до/после: самое старое и самое свежее фото */}
+          { }
           {oldest && newest && oldest.id !== newest.id ? (
         <View className="mt-3 flex-row gap-2.5">
           <View className="min-w-0 flex-1">
@@ -248,7 +226,7 @@ export function ProgressPhotos() {
         </View>
       ) : null}
 
-          {/* Вся лента снимков: тап — просмотр и удаление */}
+          { }
           <View className="mt-3 flex-row flex-wrap" style={{ gap: 6 }}>
             {items.map((p) => (
               <Pressable
@@ -271,7 +249,7 @@ export function ProgressPhotos() {
         </Text>
       )}
 
-      {/* Полноэкранный просмотр снимка */}
+      { }
       <Modal visible={Boolean(preview)} transparent animationType="fade" onRequestClose={() => setPreview(null)}>
         <View className="flex-1 bg-black/90 px-5 pt-12 pb-8">
           <View className="flex-row items-center justify-between">
@@ -299,8 +277,7 @@ export function ProgressPhotos() {
               confirmDel ? 'Нажмите ещё раз, чтобы удалить фото' : 'Удалить фото'
             }
             accessibilityRole="button"
-            // Тон кнопки удаления — «плохо» активной темы (четвёртый круг:
-            // «все значки/рамки — согласно темам»), вместо чужой розы
+
             className="mt-4 flex-row items-center justify-center gap-2 rounded-2xl py-3 active:opacity-80"
             style={{
               borderWidth: 1,

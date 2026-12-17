@@ -1,7 +1,5 @@
-// Тесты updateCustom: правка своей тренировки (название, иконка,
-// интенсивность) — id сохраняется, чужие записи не трогаются.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 

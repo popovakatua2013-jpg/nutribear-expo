@@ -1,6 +1,4 @@
-// Полный редактор уже добавленной записи (открывается из «Все приёмы за день»):
-// название, вес, калории и БЖУ за порцию, комментарий. Вес меняете — ккал и БЖУ
-// пересчитываются пропорционально, пока вы не впишете свои значения вручную.
+
 
 import { useState } from 'react'
 import {
@@ -24,8 +22,6 @@ import { useThemeColors } from '@/lib/use-theme'
 import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
-// Строка инпута → число (запятая тоже работает), с запасным значением
 function parseNum(text, fallback, min, max) {
   const n = Number(String(text).trim().replace(',', '.'))
   if (!Number.isFinite(n)) return fallback
@@ -36,9 +32,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
   const themeColors = useThemeColors()
   const updateEntry = useFoodStore((s) => s.updateEntry)
   const { toast } = useToast()
-  // Отступ от клавиатуры (Android: RN-высота клавиатуры не включает
-  // полосу навигации) и от самой полосы — иначе «Сохранить» уезжает
-  // под системные кнопки (скрин Кати 07.12)
+
   const kb = useKeyboardGuard()
   const sheetPad = useSheetPad(kb.padBottom)
 
@@ -48,9 +42,9 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
   const [p, setP] = useState(String(entry?.p ?? 0))
   const [f, setF] = useState(String(entry?.f ?? 0))
   const [c, setC] = useState(String(entry?.c ?? 0))
-  const [fib, setFib] = useState(entry?.fib ?? 0) // клетчатка/сахар — только пересчёт от граммовки
+  const [fib, setFib] = useState(entry?.fib ?? 0)
   const [sug, setSug] = useState(entry?.sug ?? 0)
-  // витамины/минералы — тоже только пересчёт от граммовки
+
   const [micro, setMicro] = useState({
     fe: entry?.fe ?? 0,
     ca: entry?.ca ?? 0,
@@ -60,21 +54,18 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
     vita: entry?.vita ?? 0,
   })
   const [desc, setDesc] = useState(entry?.desc ?? '')
-  // Комментарий пользователя («без масла», «с солью») — отдельное поле:
-  // в desc живёт состав от ИИ, его комментарием не затираем
+
   const [note, setNote] = useState(entry?.note ?? '')
-  // Поля, которые пользователь вписал руками (при смене веса не трогаем)
+
   const [manual, setManual] = useState({ kcal: false, p: false, f: false, c: false })
 
   if (!entry) return null
 
   const gramsN = Math.max(1, Math.min(2000, Math.round(Number(String(grams).replace(',', '.')) || 0)))
-  // Штучный учёт (просьба Кати 29.11): у записи с известным весом штуки —
-  // пилюли «1 яйцо / 2 яйца…» и синхронизация штук с граммовкой при сохранении
+
   const pieceGrams = Number(entry.pieceGrams) > 0 ? Number(entry.pieceGrams) : 0
   const pw = entry.pw || ['шт', 'шт', 'шт']
 
-  // Пропорциональный пересчёт от исходной записи (как в дневнике)
   function changeGrams(text) {
     setGrams(text)
     const g = Math.round(Number(String(text).replace(',', '.')) || 0)
@@ -84,8 +75,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
     setP((prev) => (manual.p ? prev : String(round1((entry.p || 0) * k))))
     setF((prev) => (manual.f ? prev : String(round1((entry.f || 0) * k))))
     setC((prev) => (manual.c ? prev : String(round1((entry.c || 0) * k))))
-    // клетчатка/сахар и витамины/минералы пересчитываем всегда (полей
-    // ручного ввода нет) — иначе в рейтинге останутся значения от старой граммовки
+
     setFib(round1((entry.fib || 0) * k))
     setSug(round1((entry.sug || 0) * k))
     setMicro({
@@ -101,9 +91,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
   function save() {
     const next = {
       name: name.trim() || entry.name,
-      // «Только калории» (grams: 0, MealPlanCard): вес не выдумываем —
-      // пересчитывать не от чего, а раньше при сохранении запись
-      // молча становилась «1 г» с прежними ккал (аудит 08.12)
+
       grams: entry.grams > 0 ? gramsN : 0,
       kcal: parseNum(kcal, entry.kcal, 0, 9999),
       p: parseNum(p, entry.p || 0, 0, 999),
@@ -120,9 +108,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
       desc: desc.trim(),
       note: note.trim().slice(0, 200),
     }
-    // Штуки держим синхронно с весом: 110 г яйца = 2 яйца,
-    // некратный вес — ближайшее целое (порцию правят руками —
-    // штуки отражаем как подсчиталось; 0 = штук не показываем)
+
     if (pieceGrams > 0) {
       const n = exactPieces({ pieceGrams }, gramsN)
       next.pieceGrams = pieceGrams
@@ -146,12 +132,9 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
         style={{ paddingBottom: sheetPad }}
       >
         <View className="max-h-[92%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop">
-          {/* Шапка */}
+          { }
           <View className="flex-row items-center justify-between border-b border-bear-line px-5 pb-3 pt-4">
-            {/* flex-1 у блока названия: без него вложенный flex-1
-                (процентная база в авторазмерном ряду) раздувает блок
-                на всю ширину шапки и выталкивает крестик за край
-                (скрин Кати 07.12: крестик наполовину за границей) */}
+            { }
             <View className="min-w-0 flex-1 flex-row items-center gap-2 pr-2">
               <Pencil size={20} color={themeColors.link} />
               <View className="min-w-0 flex-1">
@@ -168,7 +151,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
             contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 20 }}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Название */}
+            { }
             <Text className="font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Название
             </Text>
@@ -180,7 +163,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
               className="mt-1.5 rounded-2xl border border-bear-line bg-bear-overlay px-4 py-2.5 text-[19px] text-bear-text"
             />
 
-            {/* Описание — своими словами */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Описание (необязательно)
             </Text>
@@ -195,9 +178,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
               className="mt-1.5 min-h-[70px] rounded-2xl border border-bear-line bg-bear-overlay px-4 py-2.5 text-[19px] leading-[21px] text-bear-text"
             />
 
-            {/* Комментарий — как у конкурента (отзыв Кати 20.11: «с
-                возможностью добавить комментарий»); показывается в
-                дневнике с 📝 и повторяется из «Истории» */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Комментарий (необязательно)
             </Text>
@@ -212,7 +193,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
               className="mt-1.5 min-h-[52px] rounded-2xl border border-bear-line bg-bear-overlay px-4 py-2.5 text-[19px] leading-[21px] text-bear-text"
             />
 
-            {/* Вес порции */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Вес порции
             </Text>
@@ -246,7 +227,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
               ))}
             </View>
 
-            {/* Пилюли штук — у штучных записей (яйцо, банан, конфеты…) */}
+            { }
             {pieceGrams > 0 && (
               <View className="mt-2 flex-row flex-wrap gap-1.5">
                 {PIECE_COUNTS.map((n) => {
@@ -273,7 +254,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
               </View>
             )}
 
-            {/* Итого за порцию: калории */}
+            { }
             <Text className="mt-3.5 font-sans text-[15px] font-semibold uppercase text-bear-sub">
               Итого за порцию
             </Text>
@@ -292,7 +273,7 @@ export function EditEntryModal({ open, onClose, mealId, entry, mealName }) {
               <Text className="shrink-0 font-sans text-[19px] text-bear-sub">ккал</Text>
             </View>
 
-            {/* Итого за порцию: БЖУ */}
+            { }
             <View className="mt-2 flex-row gap-2">
               {[
                 { label: 'Б, г', value: p, set: setP, key: 'p' },

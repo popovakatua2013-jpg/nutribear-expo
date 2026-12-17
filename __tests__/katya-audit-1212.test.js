@@ -1,20 +1,4 @@
-// Исправления по итогам QA/ИБ-аудита 12.12 (запрос Кати «аудит кода,
-// особенно модуль приёма платежей»; контекст: приложение только в RuStore).
-//
-// Найдено и исправлено:
-//   🔴 1. Открытые названия старых промокодов в комменте публичного
-//        promo-codes.js — Premium активировался бесплатно. Названия
-//        удалены (в истории git они остаются — рекомендация по ротации
-//        в отчёте аудита).
-//   🔴 2. Месячный тариф нельзя было исполнить: любой код давал год.
-//        Теперь месячные коды (партия 2) активируют план 'month'.
-//   🟡 3. Бесконечный триал: activate('trial') после истечения начинал
-//        новые 3 дня. Теперь триал — один раз (trialUsedAt).
-//   🟡 4. Срок Premium гас только после перезапуска приложения —
-//        rollover теперь вызывает refresh() каждую минуту и по возврату
-//        из фона.
-//   🟡 5. chat.js не проверял res.ok — HTML-ответ воркера падал
-//        криптичной SyntaxError.
+
 
 const fs = require('fs')
 const path = require('path')
@@ -41,9 +25,11 @@ describe('аудит 12.12: секреты промокодов', () => {
     expect(src).toContain('MONTH_CODE_HASHES')
   })
 
-  test('комментарий с правилом безопасности присутствует', () => {
+  test('комментарии в promo-codes удалены (17.12), секреты не светятся', () => {
     const src = read('lib/promo-codes.js')
-    expect(src).toContain('НАЗВАНИЯ КОДОВ никогда не пишем')
+    // 17.12: комментарии удалены из кода — правило живёт в git-истории
+    expect(src).not.toContain('НАЗВАНИЯ КОДОВ никогда не пишем')
+    expect(src).not.toMatch(/^\s*\/\//m)
   })
 })
 
@@ -85,12 +71,12 @@ describe('аудит 12.12: триал — один раз', () => {
   test('повторное включение в живом окне НЕ перезапускает срок', () => {
     useProStore.getState().activate('trial')
     const first = useProStore.getState().trialUsedAt
-    // Пользователь отключил Premium посреди триала и снова тапнул триал
+
     useProStore.getState().deactivate()
     useProStore.getState().activate('trial')
     const s = useProStore.getState()
     expect(s.pro).toBe(true)
-    expect(s.activatedAt).toBe(first) // срок от ПЕРВОЙ активации
+    expect(s.activatedAt).toBe(first)
     expect(s.trialUsedAt).toBe(first)
   })
 

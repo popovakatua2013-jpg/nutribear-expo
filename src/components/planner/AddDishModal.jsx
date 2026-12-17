@@ -1,13 +1,4 @@
-// Окно «Добавить блюдо» в план меню: поиск по базе продуктов приложения
-// (та же база, что в добавлении еды) + «своё блюдо» (название и ккал).
-// По отзыву Кати тап по продукту больше не добавляет сразу и молча:
-// открывается ЭТАП ПОРЦИИ — граммовка правится, ккал считаются
-// автоматически (ккал/100 г × граммы), а галочка «Добавить в покупки»
-// сразу кладёт блюдо в список покупок (например, «Бутерброд с сыром» —
-// сыра дома нет, галочка — и он в покупках). Подпись без «нет дома» —
-// отзыв Кати 09.11: осталась только галочка + корзина + «Добавить в
-// покупки». Стиль — дизайн-система вкладки «Тренировок» (theme.js):
-// тёмные карточки, лаймовый акцент.
+
 
 import { useMemo, useState } from 'react'
 import { Alert, FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
@@ -16,9 +7,7 @@ import ModalClose from '../ui/ModalClose'
 import { FOODS, kcalForPortion } from '@/lib/data/foods'
 import { buildFood } from '@/lib/data/pick'
 import { useShoppingStore } from '@/store/useShoppingStore'
-// Палитра — planPalette (цвета приложения): вкладка «План» одного
-// цвета с остальным приложением, включая кнопки (просьба Кати 09.11).
-// Ключи те же, что у design-системы «Тренировок», значения — bear.*
+
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 import { usePlanPalette } from './planPalette'
 import { useSheetPad } from '@/lib/useSheetPad'
@@ -26,27 +15,22 @@ import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 
 const MAX_RESULTS = 40
 
-/** Нормализация для поиска: нижний регистр, ё → е */
 const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е')
 
-// «72,5» → 72.5; NaN → 0
 const parseNum = (v) => Number(String(v).trim().replace(',', '.')) || 0
 
 export function AddDishModal({ open, onClose, onPick }) {
   const colors = usePlanPalette().C
   const styles = makeStyles(colors)
-  // Отступ от полосы навигации: снизу шторки всегда зазор — системные
-  // кнопки не накрывают поля и кнопку добавления (скрин Кати 07.12);
-  // при открытой клавиатуре — от клавиатуры (аудит клавиатуры Кати 09.12)
+
   const kb = useKeyboardGuard()
   const sheetPad = useSheetPad(kb.padBottom)
   const [query, setQuery] = useState('')
   const [customName, setCustomName] = useState('')
   const [customKcal, setCustomKcal] = useState('')
-  // Этап порции: { raw, grams, kcal, manualKcal } — граммовку и ккал
-  // можно править, ккал пересчитываются от калорийности на 100 г
+
   const [picked, setPicked] = useState(null)
-  // Галочка «Добавить в покупки»: блюдо уйдёт в список покупок
+
   const [toShop, setToShop] = useState(false)
 
   const results = useMemo(() => {
@@ -55,8 +39,6 @@ export function AddDishModal({ open, onClose, onPick }) {
     return pool.slice(0, MAX_RESULTS)
   }, [query])
 
-  // Тап по продукту — этап порции (не мгновенное добавление, отзыв Кати:
-  // «не видно кал — автоматический подсчёт с возможностью редактировать»)
   const openPortion = (raw) => {
     const grams = raw.defaultGrams || 100
     setPicked({
@@ -68,7 +50,6 @@ export function AddDishModal({ open, onClose, onPick }) {
     setToShop(false)
   }
 
-  // Граммы изменились — ккал пересчитываются сами, пока их не правили вручную
   const changeGrams = (v) => {
     setPicked((p) => {
       if (!p) return p
@@ -86,9 +67,6 @@ export function AddDishModal({ open, onClose, onPick }) {
     setPicked((p) => (p ? { ...p, kcal: v, manualKcal: true } : p))
   }
 
-  // Добавить в план с этапа порции; ккал/100 г выводим из введённой
-  // пары «граммы · ккал» — правка порции позже (GramsModal) будет
-  // пересчитывать честно от этой калорийности
   const confirmPortion = () => {
     const g = Math.round(parseNum(picked?.grams))
     const kcal = Math.round(parseNum(picked?.kcal))
@@ -158,9 +136,9 @@ export function AddDishModal({ open, onClose, onPick }) {
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={close}>
       <Pressable style={styles.backdrop} onPress={close} onLayout={kb.onLayout}>
-        {/* + отступ от полосы навигации поверх базового paddingBottom темы */}
+        { }
         <Pressable style={[styles.sheet, { paddingBottom: sheetPad + spacing.xxl + 8 }]} onPress={() => {}}>
-          {/* Шапка */}
+          { }
           <View style={styles.head}>
             <Text style={styles.title}>Добавить блюдо</Text>
             <ModalClose onPress={close} label="Закрыть окно" />
@@ -168,7 +146,7 @@ export function AddDishModal({ open, onClose, onPick }) {
 
           {picked ? (
             <>
-              {/* ── Этап порции: продукт + граммы + ккал + «в покупки» ── */}
+              { }
               <View style={styles.stageCard}>
                 <View style={styles.stageHead}>
                   <View style={styles.stageHeadText}>
@@ -220,8 +198,7 @@ export function AddDishModal({ open, onClose, onPick }) {
                     : 'Ккал считаются автоматически — можно исправить вручную'}
                 </Text>
 
-                {/* Галочка «в покупки»: корзина и подпись без «нет дома»
-                    (отзыв Кати 09.11) */}
+                { }
                 <Pressable
                   onPress={() => setToShop((v) => !v)}
                   style={styles.shopRow}
@@ -248,7 +225,7 @@ export function AddDishModal({ open, onClose, onPick }) {
             </>
           ) : (
             <>
-              {/* Поиск по базе продуктов */}
+              { }
               <View style={styles.searchWrap}>
                 <Search size={16} color={colors.text3} />
                 <TextInput
@@ -285,7 +262,7 @@ export function AddDishModal({ open, onClose, onPick }) {
                 )}
               />
 
-              {/* Своё блюдо */}
+              { }
               <Text style={styles.customLabel}>Своё блюдо</Text>
               <View style={styles.customRow}>
                 <TextInput
@@ -308,7 +285,7 @@ export function AddDishModal({ open, onClose, onPick }) {
                 </Pressable>
               </View>
 
-              {/* Галочка «в покупки» — работает и для своего блюда */}
+              { }
               <Pressable
                 onPress={() => setToShop((v) => !v)}
                 style={styles.shopRow}
@@ -330,7 +307,6 @@ export function AddDishModal({ open, onClose, onPick }) {
   )
 }
 
-// Стили зависят от темы (colors) — собираем функцией (см. ShoppingListScreen)
 const makeStyles = (colors) => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: {
@@ -377,7 +353,6 @@ const makeStyles = (colors) => ({
   rowName: { ...type.body, color: colors.text, flex: 1, fontWeight: '600', fontFamily: F[600] },
   rowMeta: { ...type.caption, color: colors.text3 },
 
-  // ── Этап порции ──
   stageCard: {
     backgroundColor: colors.card,
     borderColor: colors.accentBorder,

@@ -1,20 +1,4 @@
-// Экспорт отчёта периода в HTML-файл (Premium-фича, задача Кати
-// 23.11: «усилить Premium — экспорт отчётов в файл»). Файл открывается
-// в любом браузере на телефоне и компьютере — удобно отправить врачу,
-// тренеру или себе в облако; из браузера при желании сохраняется в PDF
-// через «Печать». Никаких персональных данных в файле нет: только
-// обезличенные цифры (ккал, БЖУ, вода, шаги, вес, дисциплина).
-//
-// Математика — та же, что на вкладке «Отчёты» (src/lib/data/reports.js):
-// средние делятся только на ведённые дни, нулевой показатель в ведённый
-// день — честный ноль. Параметр rows — дневные строки периода
-// (history(days, today), старые раньше), nutrients — карта «день →
-// ккал/БЖУ» из nutrientsByDay (журнал приёмов), weightMap — карта
-// «день → кг» из weightByDay (журнал взвешиваний).
-//
-// Файл чистый (без react-native), except shareReportFile — копия
-// паттерна shareBackupFile/shareCsv (expo-file-system/legacy +
-// expo-sharing). Тесты: __tests__/report-export.test.js
+
 
 import * as FileSystem from 'expo-file-system/legacy'
 import * as Sharing from 'expo-sharing'
@@ -23,36 +7,31 @@ import { localDayKey } from './history-access'
 
 const DAY_MS = 86400000
 
-// «ГГГГ-ММ-ДД» → «ДД.ММ» (для подписей недельных корзин)
 const shortDate = (key) => {
   const [, m, d] = String(key || '').split('-')
   return m && d ? `${d}.${m}` : ''
 }
 
-// «ГГГГ-ММ-ДД» → «ДД.ММ.ГГГГ»
 const fullDate = (key) => {
   const [y, m, d] = String(key || '').split('-')
   return y ? `${d}.${m}.${y}` : ''
 }
 
 const num = (x) => String(Math.round(Number(x) || 0))
-// Одно десятичное с запятой (русская локаль): 74.25 → «74,3»
+
 const num1 = (x) => (Math.round((Number(x) || 0) * 10) / 10).toFixed(1).replace('.', ',')
 const liters = (ml) => num1((Number(ml) || 0) / 1000)
-// Минуты → «7 ч 12 мин» (0 → «—»)
+
 const sleepLabel = (min) => {
   const m = Math.round(Number(min) || 0)
   if (m <= 0) return '—'
   return `${Math.floor(m / 60)} ч ${m % 60} мин`
 }
 
-// Среднее показателя только по ведённым дням (как dailyAverage)
 function avgOver(rows, key) {
   return dailyAverage(rows, key)
 }
 
-// Вес за период: первая и последняя запись по ключам дня.
-// { has, first, last, change } — change со знаком, кг
 export function weightChange(weightMap, fromKey, toKey) {
   const keys = Object.keys(weightMap || {})
     .filter((k) => k >= fromKey && k <= toKey)
@@ -63,8 +42,6 @@ export function weightChange(weightMap, fromKey, toKey) {
   return { has: true, first, last, change: Math.round((last - first) * 10) / 10 }
 }
 
-// Недельные корзины периода: от начала периода, по 7 дней; последняя
-// корзина может быть короче (30 дней → 7+7+7+7+2)
 export function weeklyBuckets(rows) {
   const out = []
   for (let i = 0; i < (rows || []).length; i += 7) {
@@ -85,9 +62,6 @@ export function weeklyBuckets(rows) {
   return out
 }
 
-// Главный сборщик: возвращает полный HTML-документ отчёта.
-// rows — дневные строки периода (старые раньше); today — живой «сегодня»
-// (уже подмешан вызывающей стороной в rows); now — точка отсчёта периода.
 export function buildReportHtml({ days, rows, now, goals, weightMap, nutrients }) {
   const list = rows || []
   const nowDate = now || new Date()
@@ -118,7 +92,6 @@ export function buildReportHtml({ days, rows, now, goals, weightMap, nutrients }
       })`
     : 'записей веса за период нет'
 
-  // Дневник пуст целиком — честно сообщаем, остальное скрыто
   const emptyNote =
     disc.recorded === 0
       ? '<p class="note">За период нет ни одной записи — отчёт построить не на чем. Ведите дневник, и файлы будут наполняться.</p>'
@@ -211,8 +184,6 @@ export function buildReportHtml({ days, rows, now, goals, weightMap, nutrients }
 </html>`
 }
 
-// Записать HTML во временный файл и открыть системное меню «Поделиться»:
-// «Сохранить в файл», мессенджеры, почта — как у резервной копии
 export async function shareReportFile(html) {
   const stamp = localDayKey(new Date())
   const filename = `nutribear-report-${stamp}.html`
@@ -221,7 +192,7 @@ export async function shareReportFile(html) {
     encoding: FileSystem.EncodingType.UTF8,
   })
   if (!(await Sharing.isAvailableAsync())) {
-    // Крайне редкий случай: шаринга нет — хотя бы вернём файл
+
     return fileUri
   }
   await Sharing.shareAsync(fileUri, {
@@ -229,7 +200,7 @@ export async function shareReportFile(html) {
     dialogTitle: 'Отчёт NutriBear',
     UTI: 'public.html',
   })
-  // Чистим кэш за собой (файл уже сохранён/отправлен)
+
   try {
     await FileSystem.deleteAsync(fileUri, { idempotent: true })
   } catch {}

@@ -1,17 +1,10 @@
-// Обучающее окно «Как снимать этикетку» — по образцу окон «Как
-// фотографировать еду» и «Как сканировать штрихкод» (просьба Кати
-// 16.11: «похожую подсказку как с тарелкой и штрихкодом сделай для
-// этикетки»). 4 подсказки + пример: нарисованная таблица пищевой
-// ценности — как настоящая этикетка крупным планом. Показывается один
-// раз при первом входе в режим «Этикетка»; вернуть — ссылка «Как
-// снимать этикетку?» под описанием режима.
+
 
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { ArrowDownToLine, ScanSearch, Sun, Zap } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 const TIPS = [
   {
@@ -36,8 +29,6 @@ const TIPS = [
   },
 ]
 
-// Мок этикетки: белая карточка с таблицей «Пищевая ценность» — как
-// настоящий ярлык на упаковке крупным планом
 function LabelMock() {
   const ROWS = [
     ['Энергетическая ценность', '240 ккал'],
@@ -75,7 +66,7 @@ export function LabelGuideModal({ visible, onClose }) {
   const themeColors = useThemeColors()
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Тап по тёмному фону тоже закрывает — как в соседних подсказках */}
+      { }
       <Pressable
         className="flex-1 items-center justify-center bg-black/70 px-4"
         onPress={onClose}
@@ -87,7 +78,7 @@ export function LabelGuideModal({ visible, onClose }) {
           className="w-full max-w-[420px] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
         >
           <ScrollView bounces={false} contentContainerStyle={{ padding: 20 }}>
-            {/* Шапка: иконка этикетки, заголовок, крестик */}
+            { }
             <View className="flex-row items-center gap-2">
               <ScanSearch size={20} color={themeColors.accentSoft} />
               <Text className="min-w-0 flex-1 font-bold text-[20px] text-bear-text">
@@ -99,7 +90,7 @@ export function LabelGuideModal({ visible, onClose }) {
               Чтобы мишка точно прочитал пищевую ценность
             </Text>
 
-            {/* Четыре подсказки — как в окнах конкурента */}
+            { }
             <View className="mt-4 gap-2">
               {TIPS.map((tip) => (
                 <View
@@ -121,7 +112,7 @@ export function LabelGuideModal({ visible, onClose }) {
               ))}
             </View>
 
-            {/* Пример: таблица пищевой ценности крупным планом */}
+            { }
             <View className="mt-4">
               <LabelMock />
             </View>
@@ -129,7 +120,7 @@ export function LabelGuideModal({ visible, onClose }) {
               Пример: этикетка крупным планом, все строки читаются
             </Text>
 
-            {/* Кнопка «Понятно» — фирменный градиент, как у «Распознать» */}
+            { }
             <Pressable
               onPress={onClose}
               accessibilityRole="button"

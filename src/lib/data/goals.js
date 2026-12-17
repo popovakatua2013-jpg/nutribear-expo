@@ -1,5 +1,4 @@
-// Цели пользователя: похудение, сушка, поддержка, набор веса.
-// Для каждой цели — свои ориентиры калорий по приёмам пищи (ккал).
+
 
 export const GOALS = [
   {
@@ -16,7 +15,7 @@ export const GOALS = [
     hint: 'сохранить мышцы, убрать жир',
     icon: 'zap',
     emoji: '⚡',
-    // Пресет чуть строже «Похудения» (1700 ккал) — дефицит с упором на белок
+
     targets: { breakfast: 420, lunch: 580, dinner: 500, snack: 200 },
   },
   {
@@ -43,19 +42,15 @@ export function getGoal(goalId) {
   return GOALS.find((g) => g.id === goalId) || GOALS[1]
 }
 
-// Ориентиры по приёмам пищи для выбранной цели
 export function getTargets(goalId) {
   return getGoal(goalId).targets
 }
 
-// Суммарная дневная цель
 export function getDailyTarget(goalId) {
   const t = getTargets(goalId)
   return Object.values(t).reduce((sum, n) => sum + n, 0)
 }
 
-// Ориентиры по приёмам для произвольной дневной нормы:
-// пропорции берём от пресета «Поддержка» (550/760/650/220 из 2180)
 const RATIO_BASE = getDailyTarget('maintain')
 
 export function targetsFromKcal(kcal) {

@@ -1,9 +1,5 @@
-// Тесты трекера сна (ввод «лёг/встал»): разбор времени, длительность ночи
-// через полночь, форматирование, средний сон и ночи в норме, запись
-// sleepMin в дневную историю и её видимость в отчётах (history,
-// periodTotals), «ведённый день» дисциплины и цели по сну.
 
-// RN-стабы должны встать до импортов сторов (dayKeyOf живёт рядом с ними)
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
@@ -23,7 +19,6 @@ const { history } = require('@/lib/data/activity')
 const { discipline, dayHasRecords, periodTotals } = require('@/lib/data/reports')
 const { foodInsight, weightStands } = require('@/lib/data/insights')
 
-// Ключ дня со сдвигом: keyAt(0) — сегодня, keyAt(-1) — вчера
 function keyAt(offsetDays) {
   const d = new Date()
   d.setDate(d.getDate() + offsetDays)
@@ -201,7 +196,7 @@ describe('Сон в отчётах: итоги, дисциплина, «ведё
   })
 
   test('уровень дня теплокарты по цели сна: 8 ч — met, 5 ч — mid, 1 ч — low', () => {
-    // dayLevel(key, value, goal) — цель по сну 420 мин
+
     const { dayLevel } = require('@/lib/data/reports')
     expect(dayLevel('sleepMin', 480, 420)).toBe('met')
     expect(dayLevel('sleepMin', 300, 420)).toBe('mid')
@@ -214,13 +209,11 @@ describe('Подсказка «мало сна» в персональных п�
   const now = new Date()
   const iso = (offsetDays) => new Date(now.getTime() - offsetDays * 86400000).toISOString()
 
-  // Вес стоит: два свежих взвешивания с разницей ≤ 0,3 кг (weightStands)
   const standingWeights = [
     { kg: 70.0, date: iso(0) },
     { kg: 70.2, date: iso(3) },
   ]
 
-  // Ночь короткая/долгая — для компактности строк
   const night = (min) => ({ kcal: 0, waterMl: 0, p: 0, fib: 0, sleepMin: min })
 
   test('3 короткие ночи + вес стоит → «Мало сна — и вес стоит»', () => {
@@ -259,14 +252,13 @@ describe('Подсказка «мало сна» в персональных п�
   })
 
   test('правило сна работает БЕЗ дневника питания (вести еду не обязательно)', () => {
-    // ни один день не ведён по еде/воде, но 3 ночи записаны
+
     const hint = foodInsight({ rows: [night(300), night(300), night(300)], goals: null, weights: [] })
     expect(hint.id).toBe('sleep-low')
   })
 
   test('пищевые правила не срабатывают по 2 дням при 3 коротких ночах', () => {
-    // 2 ведённых дня с низким белком + 3 короткие ночи → про сон,
-    // а не про белок (белок считается только по трём ведённым дням)
+
     const rows = [
       { kcal: 1500, waterMl: 1500, p: 20, fib: 5, sleepMin: 0 },
       { kcal: 1500, waterMl: 1500, p: 20, fib: 5, sleepMin: 0 },
@@ -314,8 +306,8 @@ describe('Пинок «пора спать»: настройки в сторе �
     useActivityStore.getState().setReminder({ sleep: { enabled: true, time: '23:00' } })
     const r = useActivityStore.getState().reminder
     expect(r.sleep).toEqual({ enabled: true, time: '23:00' })
-    expect(r.exercise).toEqual(before) // соседние пинки не задеты
-    // вернуть как было
+    expect(r.exercise).toEqual(before)
+
     useActivityStore.getState().setReminder({ sleep: { enabled: false, time: '22:30' } })
   })
 })

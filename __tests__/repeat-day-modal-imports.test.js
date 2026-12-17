@@ -1,10 +1,4 @@
-// Регрессия краша v34 (versionCode 34, отзыв Кати 03.12: «Мишка
-// споткнулся — Property 'pluralRu' doesn't exist»): шторка «Повторить
-// день» использовала pluralRu() и MAX_SHOWN БЕЗ импорта/определения.
-// В дев-режиме Metro это ReferenceError, а в релизном Hermes — краш
-// приложения на старте («Property 'X' doesn't exist»). Тест читает
-// исходник и требует: каждая функция, используемая в файле, импортирована,
-// а константы — определены. Проверяем оба имени прямо.
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -20,7 +14,7 @@ describe('RepeatDayModal: нет голых идентификаторов (кр
 
   test('pluralRu импортирован из bearPhrases', () => {
     expect(src).toMatch(/import\s*\{\s*pluralRu\s*\}\s*from\s*'@\/lib\/bearPhrases'/)
-    // использование есть — значит и импорт обязан быть
+
     expect(src).toContain('pluralRu(')
   })
 
@@ -30,9 +24,7 @@ describe('RepeatDayModal: нет голых идентификаторов (кр
   })
 
   test('нет других неимпортированных вызовов известных lib-хелперов', () => {
-    // Хелперы, которые исторически забывали импортировать в компонентах:
-    // формат/склонения. Каждый ДОЛЖЕН появиться в import-строках файла,
-    // если его вызов есть в теле.
+
     const helpers = [
       'pluralRu',
       'formatNum',

@@ -1,12 +1,5 @@
-// Запросы Кати 05.12: (1) «Почему такие большие %, обычно до 100%
-// максимум» — в плитках «Нутриентов» Δ к прошлому периоду показывала
-// «358%», «1309%» (прошлый период почти без записей: клетчатка в старых
-// записях ИИ не считалась, дней с едой один-два); (2) «Не видно сколько
-// не доели нутриентов за весь период» — в плитках был только недобор
-// в день. Проверяем чистое правило deltaDisplay + статический аудит
-// плиток «Нутриентов», карточек «Отчётов», окна истории и шеринг-чипов.
 
-// RN-стабы должны встать до импортов (reports.js тянет стор истории)
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
@@ -18,7 +11,7 @@ const { deltaDisplay, MIN_DELTA_DAYS } = require('@/lib/data/reports')
 
 describe('deltaDisplay: проценты только до сотни, дальше — словами', () => {
   test('рост ×4,6 — «в 4,6 раза больше», а не «+358%» (кейс со скрина)', () => {
-    // Белки: 69.3 г/день против ~15.1 г/день прошлого периода
+
     const d = deltaDisplay(69.3, 15.13, 6)
     expect(d.kind).toBe('times')
     expect(d.text).toBe('в 4,6 раза больше')
@@ -66,7 +59,7 @@ describe('deltaDisplay: проценты только до сотни, даль�
   })
 
   test('мало данных в прошлом (меньше 3 дней) — сравнения нет', () => {
-    // Кейс со скрина: клетчатка в прошлом периоде была 1 день
+
     const d = deltaDisplay(10.8, 0.77, 1)
     expect(d.kind).toBe('none')
     expect(d.text).toBe('мало данных для сравнения')
@@ -87,7 +80,7 @@ describe('плитки «Нутриентов»: недобор за перио�
   test('статус плитки показывает недобор/перебор ЗА ПЕРИОД', () => {
     expect(src).toMatch(/не хватает \$\{Math\.round\(left\)\} г\/день · \$\{per\} г за период/)
     expect(src).toMatch(/сверх нормы · \+\$\{per\} г за период/)
-    // за период — по дням с едой: |норма − среднее| × дни с едой
+
     expect(src).toContain('Math.abs(left) * Math.max(0, recorded)')
   })
 
@@ -112,7 +105,7 @@ describe('окно «Нутриент · подробнее»: недобор/п
   test('есть строка «Не хватает за период» / «Перебор за период»', () => {
     expect(src).toContain("'Не хватает за период'")
     expect(src).toContain("'Перебор за период'")
-    // формула: |норма − съедено| × дни с едой
+
     expect(src).toContain('Math.abs(goal - amount) * Math.max(0, period.recorded)')
   })
 })
@@ -126,9 +119,9 @@ describe('карточки «Отчётов», окно истории и шер
     expect(cards).toMatch(
       /deltaDisplay\(avg, prevAvg, prevDaysWith\)/
     )
-    // «% к прошлой неделе» с голым Math.abs больше нет
+
     expect(cards).not.toContain('Math.abs(pct)')
-    // локальная копия prevLabel удалена — общий импорт из reports.js
+
     expect(cards).not.toMatch(/function prevLabel\(/)
   })
 

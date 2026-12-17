@@ -1,8 +1,4 @@
-// Окно правки граммовки блюда в плане меню: открывается тапом по
-// пилюле «250 г · 220 ккал» на строке блюда. Шаг ±10 г, пресеты и
-// точный ввод; калории пересчитываются на лету от калорийности на
-// 100 г. Стиль — дизайн-система вкладки «Тренировок» (theme.js):
-// тёмный bottom-sheet, лаймовый акцент.
+
 
 import { useEffect, useState } from 'react'
 import { Modal, Pressable, Text, TextInput, View } from 'react-native'
@@ -10,9 +6,7 @@ import { useKeyboardGuard } from '@/lib/useKeyboardGuard'
 import { Minus, Plus } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
 import { formatNum } from '@/lib/format'
-// Палитра — planPalette (цвета приложения): вкладка «План» одного
-// цвета с остальным приложением, включая кнопки (просьба Кати 09.11).
-// Ключи те же, что у design-системы «Тренировок», значения — bear.*
+
 import { spacing, radius, F, type } from '@/features/workouts/theme'
 import { usePlanPalette } from './planPalette'
 
@@ -26,8 +20,7 @@ const clamp = (v) => Math.max(MIN, Math.min(MAX, Math.round(Number(v)) || MIN))
 export function GramsModal({ item, onClose, onSave }) {
   const colors = usePlanPalette().C
   const styles = makeStyles(colors)
-  // Поле «своя граммовка»: на Android окно Modal само не ужмётся под
-  // клавиатуру — отступ считает useKeyboardGuard (аудит клавиатуры Кати 09.12)
+
   const kb = useKeyboardGuard()
   const [grams, setGrams] = useState(100)
   const [draft, setDraft] = useState('')
@@ -61,19 +54,19 @@ export function GramsModal({ item, onClose, onSave }) {
           style={[styles.sheet, kb.padBottom > 0 && { paddingBottom: kb.padBottom + 12 }]}
           onPress={() => {}}
         >
-          {/* Шапка: блюдо */}
+          { }
           <View style={styles.head}>
             <Text style={styles.name} numberOfLines={1}>{item?.name || ''}</Text>
             <ModalClose onPress={onClose} label="Закрыть окно" />
           </View>
 
-          {/* Текущая порция и калории */}
+          { }
           <View style={styles.preview}>
             <Text style={styles.previewGrams}>{grams} г</Text>
             <Text style={styles.previewKcal}>≈ {formatNum(kcal)} ккал</Text>
           </View>
 
-          {/* Степпер: − значение + */}
+          { }
           <View style={styles.stepper}>
             <Pressable
               onPress={() => apply(grams - STEP)}
@@ -103,7 +96,7 @@ export function GramsModal({ item, onClose, onSave }) {
             </Pressable>
           </View>
 
-          {/* Пресеты порций */}
+          { }
           <View style={styles.presets}>
             {PRESETS.map((p) => {
               const active = p === grams
@@ -120,7 +113,7 @@ export function GramsModal({ item, onClose, onSave }) {
             })}
           </View>
 
-          {/* Готово */}
+          { }
           <Pressable onPress={commit} style={styles.saveBtn} accessibilityLabel="Сохранить порцию">
             <Text style={styles.saveText}>Готово</Text>
           </Pressable>
@@ -130,7 +123,6 @@ export function GramsModal({ item, onClose, onSave }) {
   )
 }
 
-// Стили зависят от темы (colors) — собираем функцией (см. ShoppingListScreen)
 const makeStyles = (colors) => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' },
   sheet: {

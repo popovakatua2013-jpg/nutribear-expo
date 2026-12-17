@@ -1,5 +1,5 @@
-// Разовая диагностика: найти файлы src/, которые нигде не импортируются.
-// Запуск: node scripts/find-unused.js
+
+
 const fs = require('fs')
 const path = require('path')
 

@@ -1,8 +1,4 @@
-// Тесты лимитов бесплатного тарифа (этап 1 монетизации, матрица 14.11):
-// счётчики ИИ-запросов (чат 15/день, фото 3/день, голос 10/день) с
-// честным списанием — только успешные запросы, сброс с локальным днём.
-// Premium снимает лимиты; неизвестные виды запросов не лимитируются;
-// офлайн-помощник и бесплатный ввод в дневник лимитами не затронуты.
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -114,7 +110,7 @@ describe('useAiUsageStore: лимиты бесплатного тарифа', ()
       jest.useFakeTimers().setSystemTime(new Date(2026, 10, 13, 12, 0, 0))
       useAiUsageStore.getState().record('chat')
       useAiUsageStore.getState().record('photo')
-      // наступил следующий день
+
       jest.useFakeTimers().setSystemTime(new Date(2026, 10, 14, 12, 0, 0))
       useAiUsageStore.getState().record('voice')
       const s = useAiUsageStore.getState()
@@ -137,7 +133,7 @@ describe('useAiUsageStore: лимиты бесплатного тарифа', ()
     test('после исчерпания чата остаток восстанавливается на другой день', () => {
       useAiUsageStore.setState({ chat: 15 })
       expect(useAiUsageStore.getState().canUse('chat', false)).toBe(false)
-      // «вчерашний» счётчик: чистый расчёт видит другой день — лимит полный
+
       expect(aiRemaining({ day: '01.01.2020', chat: 15 }, 'chat', false)).toBe(15)
     })
   })

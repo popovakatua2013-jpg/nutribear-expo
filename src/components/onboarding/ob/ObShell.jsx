@@ -1,12 +1,10 @@
-// Общая рамка шага онбординга: шапка с кнопкой «Назад», контент,
-// нижняя кнопка «Далее» (или свой футер).
+
 
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft } from 'lucide-react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useThemeColors } from '@/lib/use-theme'
-
 
 export function ObShell({
   sub,
@@ -21,14 +19,12 @@ export function ObShell({
 }) {
   const themeColors = useThemeColors()
   const Content = scroll ? ScrollView : View
-  // Edge-to-edge в SDK 58: отступы под статус-бар и системную нижнюю панель
+
   const insets = useSafeAreaInsets()
 
   return (
     <View className="flex-1" style={{ paddingBottom: insets.bottom + 16 }}>
-      {/* Шапка-«шторка» компактнее по отзыву Кати 20.11 («шторка всё
-          равно очень большая»): отступ сверху и размер заголовка
-          уменьшены — медведю достаётся больше места */}
+      { }
       <View
         className="flex-row items-center gap-3 px-5"
         style={{ paddingTop: insets.top + 4 }}

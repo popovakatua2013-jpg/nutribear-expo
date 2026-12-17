@@ -1,16 +1,10 @@
-// Тесты отзыва Кати 20.11 (окно «Добавить приём пищи»): комментарий к
-// записи (note) — сохраняется в журнале, правится в записи, переносится
-// при повторном добавлении из «Истории»/«Недавних»; группировка журнала
-// по дням для карточки «История» — метки «Сегодня/Вчера/Позавчера/дата»,
-// лимит строк, порядок «новые сверху» сохраняется.
 
-// RN-стабы должны встать до импортов стора
+
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
 const FOOD = { id: 'f1', name: 'Каша', emoji: '🥣', kcal: 250, p: 8, f: 4, c: 40 }
 
-// Ключ дня со сдвигом: keyAt(0) = сегодня, keyAt(-1) = вчера
 function keyAt(offsetDays) {
   const d = new Date()
   d.setDate(d.getDate() + offsetDays)
@@ -39,7 +33,7 @@ describe('note: комментарий к записи еды', () => {
     const row = useFoodStore.getState().history[0]
     expect(row.desc).toBe('на воде')
     expect(row.note).toBe('без масла')
-    // и в живом дневнике тоже
+
     expect(useFoodStore.getState().entries.dinner[0].note).toBe('без масла')
   })
 
@@ -82,7 +76,7 @@ describe('historyGroups: журнал по дням для карточки «И
     ;({ historyGroups, dayLabelOf } = require('@/lib/data/history-groups'))
   })
 
-  const TODAY = '2030-01-05' // пятница; вчера = 04.01, позавчера = 03.01
+  const TODAY = '2030-01-05'
 
   test('метки дней: Сегодня, Вчера, Позавчера, дальше дата', () => {
     expect(dayLabelOf('2030-01-05', TODAY)).toBe('Сегодня')

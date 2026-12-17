@@ -1,12 +1,7 @@
-// Брендовая база, часть 3: крупы и макароны, хлеб, масла и соусы,
-// сладости и снеки, напитки, готовые каши, рыбные консервы, заморозка
-// и «ВкусВилл» (продолжение просьбы Кати 19.11 о 300 брендовых позициях).
-// КФЖУ — на 100 г / 100 мл; крупы СУХИЕ (вес до варки), напитки — на
-// 100 мл. Значения — этикеточные/справочные, ккал сходятся с
-// уравнением 4Б + 9Ж + 4У (клетчатка считается по Атуотеру как 2 ккал/г).
+
 
 export const BRAND3_FOODS = [
-  // ---------- Крупы (сухие) ----------
+
   { id: 'brand3-mistral-grechka', emoji: '🌾', name: 'Гречка ядрица «Мистраль» (сухая)', kcal: 332, p: 12.8, f: 3, c: 63.5, fib: 6.7, sug: 2, defaultGrams: 80, tags: ['breakfast', 'lunch', 'dinner'], al: ['мистраль гречка', 'гречка мистраль'] },
   { id: 'brand3-mistral-ris-basmati', emoji: '🍚', name: 'Рис басмати «Мистраль» (сухой)', kcal: 343, p: 7.5, f: 0.5, c: 77, fib: 1.2, sug: 0.4, defaultGrams: 80, tags: ['lunch', 'dinner'], al: ['мистраль басмати', 'басмати'] },
   { id: 'brand3-mistral-ris-dlinnozern', emoji: '🍚', name: 'Рис длиннозёрный «Мистраль» (сухой)', kcal: 343, p: 7, f: 0.5, c: 77.5, fib: 1, sug: 0.4, defaultGrams: 80, tags: ['lunch', 'dinner'], al: ['мистраль рис длиннозерный'] },
@@ -23,7 +18,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-uvelka-manka', emoji: '🌾', name: 'Крупа манная «Увелка» (сухая)', kcal: 335, p: 10.5, f: 1, c: 71, fib: 2, sug: 1, defaultGrams: 80, tags: ['breakfast'], al: ['увелка манка', 'манка увелка'] },
   { id: 'brand3-uvelka-kukuruznaya', emoji: '🌾', name: 'Крупа кукурузная «Увелка» (сухая)', kcal: 330, p: 8.5, f: 1.3, c: 71, fib: 3, sug: 1, defaultGrams: 80, tags: ['breakfast'], al: ['увелка кукурузная', 'кукурузная крупа'] },
 
-  // ---------- Макароны (сухие) ----------
   { id: 'brand3-makfa-spagetti', emoji: '🍝', name: 'Спагетти «Макфа» (сухие)', kcal: 338, p: 10.5, f: 1.1, c: 71.5, fib: 3, sug: 2, defaultGrams: 80, tags: ['lunch', 'dinner'], al: ['макфа спагетти', 'спагетти макфа'] },
   { id: 'brand3-makfa-rozhki', emoji: '🍝', name: 'Рожки «Макфа» (сухие)', kcal: 338, p: 10.5, f: 1.1, c: 71.5, fib: 3, sug: 2, defaultGrams: 80, tags: ['lunch', 'dinner'], al: ['макфа рожки', 'рожки макфа'] },
   { id: 'brand3-makfa-vermishel', emoji: '🍝', name: 'Вермишель «Макфа» (сухая)', kcal: 338, p: 10.5, f: 1.1, c: 71.5, fib: 3, sug: 2, defaultGrams: 80, tags: ['lunch', 'dinner'], al: ['макфа вермишель', 'вермишель макфа'] },
@@ -32,7 +26,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-barilla-penne', emoji: '🍝', name: 'Пенне ригате «Барилла» (сухие)', kcal: 341, p: 12.8, f: 2, c: 68, fib: 3.2, sug: 1.6, defaultGrams: 80, tags: ['lunch', 'dinner'], al: ['барилла пенне', 'пенне барилла'] },
   { id: 'brand3-shebekinskie', emoji: '🍝', name: 'Макароны 1,6 мм «Шебекинские» (сухие)', kcal: 333, p: 10.4, f: 1.3, c: 70, fib: 3, sug: 2, defaultGrams: 80, tags: ['lunch', 'dinner'], al: ['шебекинские макароны', 'макароны шебекинские'] },
 
-  // ---------- Хлеб и лаваш ----------
   { id: 'brand3-karavay-tostovy', emoji: '🍞', name: 'Хлеб Тостовый «Каравай»', kcal: 252, p: 7.8, f: 3.2, c: 48, fib: 2.7, sug: 4, defaultGrams: 40, tags: ['breakfast'], al: ['каравай тостовый', 'тостовый хлеб'] },
   { id: 'brand3-karavay-darnitskiy', emoji: '🍞', name: 'Хлеб Дарницкий «Каравай»', kcal: 215, p: 6.8, f: 1.3, c: 44, fib: 5, sug: 1, defaultGrams: 40, tags: ['breakfast', 'lunch'], al: ['каравай дарницкий', 'дарницкий хлеб'] },
   { id: 'brand3-karavay-bulochka', emoji: '🍞', name: 'Булочка городская «Каравай»', kcal: 258, p: 7.8, f: 3, c: 50, fib: 2, sug: 4, defaultGrams: 60, tags: ['breakfast'], al: ['булочка городская', 'городская булочка'] },
@@ -42,7 +35,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-hlebnyi-dom-baget', emoji: '🥖', name: 'Багет «Хлебный дом»', kcal: 259, p: 8, f: 2.5, c: 51, fib: 2, sug: 3, defaultGrams: 100, tags: ['breakfast', 'lunch'], al: ['багет хлебный дом', 'французский багет'] },
   { id: 'brand3-fazer-borodino', emoji: '🍞', name: 'Хлеб «Бородино» (Fazer)', kcal: 203, p: 5.5, f: 1, c: 43, fib: 5.8, sug: 1.5, defaultGrams: 40, tags: ['breakfast', 'lunch'], al: ['файзер бородино', 'fazer бородино'] },
 
-  // ---------- Масла и соусы ----------
   { id: 'brand3-sloboda-maslo-podsolnechnoe', emoji: '🫗', name: 'Масло подсолнечное «Слобода»', kcal: 899, p: 0, f: 99.9, c: 0, fib: 0, sug: 0, defaultGrams: 15, tags: ['lunch', 'dinner'], al: ['слобода масло', 'масло слобода'] },
   { id: 'brand3-sloboda-maslo-kukuruznoe', emoji: '🫗', name: 'Масло кукурузное «Слобода»', kcal: 884, p: 0, f: 98.2, c: 0, fib: 0, sug: 0, defaultGrams: 15, tags: ['lunch', 'dinner'], al: ['слобода кукурузное'] },
   { id: 'brand3-maheev-ketchup-shashlyk', emoji: '🥫', name: 'Кетчуп шашлычный «Махеевъ»', kcal: 93, p: 1.2, f: 0.5, c: 21, fib: 1, sug: 18, defaultGrams: 25, tags: ['lunch', 'dinner'], al: ['махеев кетчуп шашлычный', 'шашлычный кетчуп'] },
@@ -57,7 +49,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-calve-mayonnaise', emoji: '🥫', name: 'Майонез провансаль «Calve»', kcal: 581, p: 0.6, f: 63, c: 3, fib: 0, sug: 3, defaultGrams: 20, tags: ['lunch', 'dinner'], al: ['кальве майонез', 'calve майонез'] },
   { id: 'brand3-sloboda-soy', emoji: '🥫', name: 'Соевый соус «Слобода»', kcal: 53, p: 6.5, f: 0.3, c: 6, fib: 0.3, sug: 2, defaultGrams: 15, tags: ['lunch', 'dinner'], al: ['слобода соевый', 'соевый соус слобода'] },
 
-  // ---------- Шоколад, конфеты, печенье, снеки ----------
   { id: 'brand3-snickers', emoji: '🍫', name: 'Батончик «Snickers»', kcal: 482, p: 8.7, f: 23.5, c: 59, fib: 2.2, sug: 54, defaultGrams: 50, tags: ['snack'], al: ['сникерс', 'snickers'] },
   { id: 'brand3-twix', emoji: '🍫', name: 'Батончик «Twix»', kcal: 507, p: 5.9, f: 25.5, c: 63.5, fib: 1.5, sug: 52, defaultGrams: 45, tags: ['snack'], al: ['твикс', 'twix'] },
   { id: 'brand3-kitkat', emoji: '🍫', name: 'Батончик «KitKat»', kcal: 502, p: 6.7, f: 23.4, c: 66.2, fib: 2, sug: 60, defaultGrams: 45, tags: ['snack'], al: ['киткат', 'кит кат', 'kitkat'] },
@@ -104,7 +95,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-klubb-salty', emoji: '🍿', name: 'Попкорн солёный «Klubb»', kcal: 414, p: 5.5, f: 16, c: 62, fib: 4, sug: 1.5, defaultGrams: 40, tags: ['snack'], al: ['попкорн соленый'] },
   { id: 'brand3-kororenovka', emoji: '🍦', name: 'Мороженое пломбир «Коровка из Кореновки»', kcal: 239, p: 5, f: 15, c: 21, fib: 0, sug: 21, defaultGrams: 100, tags: ['snack'], al: ['коровка из кореновки', 'пломбир кореновка'] },
 
-  // ---------- Напитки (на 100 мл) ----------
   { id: 'brand3-coca-cola', emoji: '🥤', name: 'Кока-кола', kcal: 42, p: 0, f: 0, c: 10.6, fib: 0, sug: 10.6, defaultGrams: 330, tags: ['snack'], al: ['кока кола', 'кола', 'coca cola'] },
   { id: 'brand3-coca-cola-zero', emoji: '🥤', name: 'Кока-кола Zero', kcal: 0, p: 0, f: 0, c: 0, fib: 0, sug: 0, defaultGrams: 330, tags: ['snack'], al: ['кола зеро', 'кола ноль', 'zero', 'coca cola zero'] },
   { id: 'brand3-sprite', emoji: '🥤', name: 'Спрайт', kcal: 36, p: 0, f: 0, c: 8.9, fib: 0, sug: 8.9, defaultGrams: 330, tags: ['snack'], al: ['спрайт', 'sprite'] },
@@ -132,7 +122,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-nesquik-cacao', emoji: '🍫', name: 'Какао порошок «Nesquik»', kcal: 373, p: 4.6, f: 3.8, c: 80, fib: 2, sug: 74, defaultGrams: 20, tags: ['breakfast'], al: ['несквик какао', 'какао несквик'] },
   { id: 'brand3-maccoffee', emoji: '☕', name: 'Кофе «3 в 1» «MacCoffee»', kcal: 383, p: 2.5, f: 9, c: 73, fib: 0.5, sug: 68, defaultGrams: 20, tags: ['breakfast', 'snack'], al: ['маккофе', 'кофе 3 в 1'] },
 
-  // ---------- Готовые каши и хлопья ----------
   { id: 'brand3-mistral-gerkules', emoji: '🥣', name: 'Хлопья «Геркулес» (Мистраль)', kcal: 349, p: 12.3, f: 6.2, c: 61, fib: 7, sug: 1.5, defaultGrams: 50, tags: ['breakfast'], al: ['мистраль геркулес', 'геркулес мистраль'] },
   { id: 'brand3-yasno-solnyshko', emoji: '🥣', name: 'Хлопья овсяные «Ясно солнышко»', kcal: 350, p: 11.5, f: 6, c: 62.5, fib: 6, sug: 1.5, defaultGrams: 50, tags: ['breakfast'], al: ['ясно солнышко'] },
   { id: 'brand3-nesquik-flakes', emoji: '🥣', name: 'Хлопья «Nesquik»', kcal: 355, p: 5.2, f: 1, c: 82.5, fib: 2, sug: 26, defaultGrams: 40, tags: ['breakfast', 'snack'], al: ['несквик хлопья', 'несквик шарики'] },
@@ -142,7 +131,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-bystrov-oat-berry', emoji: '🥣', name: 'Каша овсяная с ягодами «Быстров»', kcal: 85, p: 2.5, f: 2.3, c: 13.5, fib: 2, sug: 6, defaultGrams: 250, tags: ['breakfast'], al: ['быстров овсяная', 'каша быстров'] },
   { id: 'brand3-bystrov-4zerna', emoji: '🥣', name: 'Каша «Быстров» 4 злака', kcal: 84, p: 2.6, f: 2.2, c: 13.5, fib: 2, sug: 5.5, defaultGrams: 250, tags: ['breakfast'], al: ['быстров 4 злака'] },
 
-  // ---------- Рыбные консервы ----------
   { id: 'brand3-meridian-tunec-sok', emoji: '🐟', name: 'Тунец в собственном соку «Меридиан»', kcal: 103, p: 23.5, f: 1, c: 0, fib: 0, sug: 0, defaultGrams: 100, tags: ['lunch', 'dinner'], al: ['меридиан тунец', 'тунец меридиан'] },
   { id: 'brand3-meridian-tunec-maslo', emoji: '🐟', name: 'Тунец в масле «Меридиан»', kcal: 199, p: 20.5, f: 13, c: 0, fib: 0, sug: 0, defaultGrams: 100, tags: ['lunch', 'dinner'], al: ['тунец в масле меридиан'] },
   { id: 'brand3-bb-tunec-sok', emoji: '🐟', name: 'Тунец в собственном соку «Балтийский берег»', kcal: 105, p: 24.5, f: 0.8, c: 0, fib: 0, sug: 0, defaultGrams: 100, tags: ['lunch', 'dinner'], al: ['балтийский берег тунец', 'тунец балтийский берег'] },
@@ -152,7 +140,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-norwegian-seld', emoji: '🐟', name: 'Сельдь слабосолёная «Norwegian»', kcal: 172, p: 17, f: 11.5, c: 0, fib: 0, sug: 0, defaultGrams: 100, tags: ['lunch', 'dinner'], al: ['norwegian сельдь', 'сельдь норвежская'] },
   { id: 'brand3-salmon-keta', emoji: '🐟', name: 'Кета натуральная «Сальмон»', kcal: 130, p: 19.9, f: 5.6, c: 0, fib: 0, sug: 0, defaultGrams: 100, tags: ['lunch', 'dinner'], al: ['кета натуральная', 'кета консервированная'] },
 
-  // ---------- Заморозка и полуфабрикаты ----------
   { id: 'brand3-sk-pelmeni-car', emoji: '🥟', name: 'Пельмени Царь «Сибирская коллекция»', kcal: 260, p: 10.5, f: 12, c: 27.5, fib: 1, sug: 2, defaultGrams: 250, tags: ['lunch', 'dinner'], al: ['сибирская коллекция пельмени царь', 'пельмени царь'] },
   { id: 'brand3-sk-pelmeni-sib', emoji: '🥟', name: 'Пельмени Сибирские «Сибирская коллекция»', kcal: 256, p: 11.5, f: 11.5, c: 26.5, fib: 1, sug: 2, defaultGrams: 250, tags: ['lunch', 'dinner'], al: ['сибирская коллекция сибирские', 'пельмени сибирские'] },
   { id: 'brand3-sk-vareniki-vishnya', emoji: '🥟', name: 'Вареники с вишней «Сибирская коллекция»', kcal: 204, p: 5, f: 1.5, c: 42.5, fib: 2, sug: 15, defaultGrams: 250, tags: ['breakfast', 'snack', 'dinner'], al: ['вареники с вишней', 'сибирская коллекция вареники'] },
@@ -164,7 +151,6 @@ export const BRAND3_FOODS = [
   { id: 'brand3-4seasona-golubtsy', emoji: '🥬', name: 'Голубцы с мясом и рисом «4 Сезона»', kcal: 136, p: 6, f: 7.5, c: 11, fib: 1, sug: 2, defaultGrams: 250, tags: ['lunch', 'dinner'], al: ['голубцы 4 сезона', 'голубцы с мясом'] },
   { id: 'brand3-talosto-blinchiki-tv', emoji: '🥞', name: 'Блинчики с творогом «Талосто»', kcal: 214, p: 6.5, f: 7.5, c: 30, fib: 1, sug: 6, defaultGrams: 150, tags: ['breakfast', 'snack'], al: ['талосто блинчики', 'блинчики с творогом талосто'] },
 
-  // ---------- ВкусВилл ----------
   { id: 'brand3-vv-tvorog5', emoji: '🧀', name: 'Творог 5% «ВкусВилл»', kcal: 124, p: 16.7, f: 5, c: 3, fib: 0, sug: 3, defaultGrams: 150, tags: ['breakfast', 'snack'], al: ['вкусвилл творог', 'творог вкусвилл'] },
   { id: 'brand3-vv-kefir1', emoji: '🍶', name: 'Кефир 1% «ВкусВилл»', kcal: 38, p: 3, f: 1, c: 4.2, fib: 0, sug: 4.2, defaultGrams: 250, tags: ['breakfast', 'snack', 'dinner'], al: ['вкусвилл кефир'] },
   { id: 'brand3-vv-ryazhenka', emoji: '🥛', name: 'Ряженка 2,5% «ВкусВилл»', kcal: 53, p: 2.8, f: 2.5, c: 4.9, fib: 0, sug: 4.9, defaultGrams: 250, tags: ['breakfast', 'snack'], al: ['вкусвилл ряженка'] },

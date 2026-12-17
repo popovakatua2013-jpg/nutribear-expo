@@ -1,8 +1,4 @@
-// Юнит-тесты чистых функций Health Connect. Нативный модуль
-// react-native-health-connect не трогаем: в тесты попадают только
-// чистые части src/lib/healthConnect.js (суммирование записей, ключи
-// дней, полночь локального дня) — плюс регресс инициализации сессии
-// (мок нативного модуля ниже).
+
 
 import {
   sumStepRecords,
@@ -13,8 +9,6 @@ import {
 } from '@/lib/healthConnect'
 import { dayKeyOf } from '@/store/useHistoryStore'
 
-// Мок нативного модуля: readRecords отдаёт запись на 42 шага.
-// Нужен для регресса «чтение всегда после initialize» — см. блок ниже.
 jest.mock('react-native-health-connect', () => ({
   __esModule: true,
   initialize: jest.fn(async () => true),
@@ -40,7 +34,7 @@ describe('sumStepRecords — сумма шагов из записей Steps', (
   test('складывает count всех записей (дробные округляются)', () => {
     expect(sumStepRecords([{ count: 100 }, { count: 250 }])).toBe(350)
     expect(sumStepRecords([{ count: 8432 }])).toBe(8432)
-    // каждая запись округляется отдельно: 3.9 → 4, 2.2 → 2
+
     expect(sumStepRecords([{ count: 3.9 }, { count: 2.2 }])).toBe(6)
   })
 
@@ -54,7 +48,7 @@ describe('dayKeyStartMs — полночь локального дня', () => {
   test('разбирает «ГГГГ-ММ-ДД» в полночь локального времени', () => {
     const d = new Date(dayKeyStartMs('2026-11-05'))
     expect(d.getFullYear()).toBe(2026)
-    expect(d.getMonth()).toBe(10) // ноябрь
+    expect(d.getMonth()).toBe(10)
     expect(d.getDate()).toBe(5)
     expect(d.getHours()).toBe(0)
     expect(d.getMinutes()).toBe(0)
@@ -76,7 +70,7 @@ describe('dayKeyStartMs — полночь локального дня', () => {
 })
 
 describe('lastDayKeys — ключи последних N дней', () => {
-  const fixed = new Date(2026, 10, 5, 15, 30, 0) // 5 ноября 2026, день
+  const fixed = new Date(2026, 10, 5, 15, 30, 0)
 
   test('возвращает N ключей по возрастанию, последний — сегодня', () => {
     expect(lastDayKeys(3, { now: fixed })).toEqual([
@@ -106,10 +100,6 @@ describe('константы статусов', () => {
   })
 })
 
-// Баг Кати 19.11: «шаги обновляются только выкл/вкл тумблера». Клиент HC
-// в новой сессии не инициализирован: readRecords без initialize() бросает,
-// опросы агента молча получали 0, а initialize вызывал только обработчик
-// тумблера. Регресс: ensureInit() сам делает initialize при первом чтении.
 describe('ensureInit — чтение шагов всегда после initialize', () => {
   let Platform
   beforeAll(async () => {
@@ -117,7 +107,7 @@ describe('ensureInit — чтение шагов всегда после initial
     Platform.OS = 'android'
   })
   afterAll(() => {
-    Platform.OS = 'ios' // стаб для остальных сессий jest
+    Platform.OS = 'ios'
   })
 
   test('hcStepsBetween инициализирует клиента и возвращает шаги', async () => {
@@ -126,7 +116,7 @@ describe('ensureInit — чтение шагов всегда после initial
     const steps = await lib.hcStepsBetween(1000, 2000)
     expect(steps).toBe(42)
     expect(mod.initialize).toHaveBeenCalledTimes(1)
-    // initialize строго раньше readRecords
+
     expect(mod.initialize.mock.invocationCallOrder[0]).toBeLessThan(
       mod.readRecords.mock.invocationCallOrder[0],
     )
@@ -144,9 +134,9 @@ describe('ensureInit — чтение шагов всегда после initial
   })
 
   test('hcRequestStepsPermission тоже идёт после initialize', async () => {
-    // свежая сессия модуля — initialize должен прозвучать заново
+
     jest.resetModules()
-    // resetModules пересоздаёт и стаб react-native: снова ставим Android
+
     require('react-native').Platform.OS = 'android'
     const lib = await import('@/lib/healthConnect')
     const mod = await import('react-native-health-connect')
@@ -166,7 +156,7 @@ describe('ensureInit — чтение шагов всегда после initial
     mod.initialize.mockRejectedValueOnce(new Error('HC сломался'))
     await expect(lib.hcStepsBetween(1000, 2000)).resolves.toBe(0)
     expect(mod.readRecords).not.toHaveBeenCalled()
-    // промис сброшен — второе чтение повторяет initialize
+
     mod.initialize.mockResolvedValueOnce(true)
     await expect(lib.hcStepsBetween(1000, 2000)).resolves.toBe(42)
     expect(mod.initialize).toHaveBeenCalledTimes(2)

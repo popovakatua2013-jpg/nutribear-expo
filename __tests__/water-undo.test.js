@@ -1,7 +1,4 @@
-// Тесты защиты от случайного добавления воды (отзыв Кати 28.11:
-// «добавила воду несколько раз нечаянно, нет возможности удалить»):
-// addWater возвращает id записи журнала; removeWaterLog(id) откатывает
-// объём (кнопка «Отменить» в тосте); subtractSteps не уходит в минус.
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
@@ -51,7 +48,7 @@ describe('вода: журнал и отмена случайного добав
   test('удаление не уходит в минус по дневной сумме', () => {
     const id = useActivityStore.getState().addWater(200)
     useActivityStore.getState().removeWaterLog(id)
-    useActivityStore.getState().removeWaterLog(id) // второй раз — безопасно
+    useActivityStore.getState().removeWaterLog(id)
     expect(useActivityStore.getState().waterMl).toBe(0)
   })
 
@@ -73,7 +70,7 @@ describe('шаги: откат случайного добавления', () =>
     expect(useActivityStore.getState().extraSteps).toBe(2000)
     useActivityStore.getState().subtractSteps(9999)
     expect(useActivityStore.getState().extraSteps).toBe(0)
-    useActivityStore.getState().subtractSteps(-500) // мусор игнорируется
+    useActivityStore.getState().subtractSteps(-500)
     expect(useActivityStore.getState().extraSteps).toBe(0)
   })
 })

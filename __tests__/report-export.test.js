@@ -1,14 +1,8 @@
-// Экспорт отчёта периода в HTML-файл (Premium-фича 23.11): чистая
-// логика buildReportHtml/weightChange/weeklyBuckets (математика та же,
-// что на вкладке «Отчёты»: средние делятся только на ведённые дни) и
-// shareReportFile (фолбэк без шаринга — файл возвращается, как у
-// резервной копии).
+
 
 jest.requireActual('./helpers/react-native-stub')
 jest.requireActual('./helpers/async-storage-stub')
 
-// expo-file-system и expo-sharing — ESM и не грузятся в Node: стабы,
-// как в diary-export.test.js (переменные с префиксом mock — требование Jest)
 const mockMemFs = new Map()
 jest.mock('expo-file-system/legacy', () => ({
   cacheDirectory: '/tmp/',
@@ -17,18 +11,15 @@ jest.mock('expo-file-system/legacy', () => ({
   deleteAsync: jest.fn(async (uri) => mockMemFs.delete(uri)),
 }))
 jest.mock('expo-sharing', () => ({
-  isAvailableAsync: jest.fn(async () => false), // тестируем фолбэк
+  isAvailableAsync: jest.fn(async () => false),
   shareAsync: jest.fn(async () => {}),
 }))
 
 const DAY_MS = 86400000
 
-// Фикстура периода: 7 дней, один пустой (день без записей) —
-// средние должны делиться на 6 ведённых дней, а не на 7
 const now = new Date()
 const keyFor = (offset, base = now) =>
-  // локальный ключ дня (как в useHistoryStore) — чтобы nutrientTotals
-  // и отчёт сходились между собой
+
   (() => {
     const d = new Date(base.getTime() - offset * DAY_MS)
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
@@ -39,7 +30,7 @@ const keyFor = (offset, base = now) =>
 const ROWS_7 = [
   { key: keyFor(6), steps: 6000, kcal: 1800, waterMl: 1500, burned: 240, sleepMin: 420 },
   { key: keyFor(5), steps: 8000, kcal: 1900, waterMl: 1600, burned: 320, sleepMin: 440 },
-  { key: keyFor(4), steps: 0, kcal: 0, waterMl: 0, burned: 0, sleepMin: 0 }, // пустой день
+  { key: keyFor(4), steps: 0, kcal: 0, waterMl: 0, burned: 0, sleepMin: 0 },
   { key: keyFor(3), steps: 9000, kcal: 1700, waterMl: 1400, burned: 360, sleepMin: 430 },
   { key: keyFor(2), steps: 7000, kcal: 2000, waterMl: 1700, burned: 280, sleepMin: 410 },
   { key: keyFor(1), steps: 10000, kcal: 1750, waterMl: 1800, burned: 400, sleepMin: 450 },
@@ -54,8 +45,6 @@ const WEIGHTS = {
   [keyFor(0)]: 72.8,
 }
 
-// Нутриенты по дням: 6 записей (пустой день в карте отсутствует),
-// белок везде 90 → среднее 90
 const NUTRIENTS = Object.fromEntries(
   [6, 5, 3, 2, 1, 0].map((o) => [
     keyFor(o),
@@ -155,11 +144,11 @@ describe('weightChange и weeklyBuckets', () => {
     expect(buckets[0].days).toBe(7)
     expect(buckets[0].recorded).toBe(6)
     expect(buckets[0].kcal).toBe(1833)
-    // вторая корзина: один ведённый день (1500 ккал)
+
     expect(buckets[1].days).toBe(2)
     expect(buckets[1].recorded).toBe(1)
     expect(buckets[1].kcal).toBe(1500)
-    // вода суммарная по корзине: 6 дней × ~1,5 л ≈ 9,2 л
+
     expect(buckets[0].water).toBe(9200)
   })
 

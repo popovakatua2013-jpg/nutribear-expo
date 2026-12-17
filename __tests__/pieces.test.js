@@ -1,6 +1,5 @@
-// Юнит-тесты штучного учёта (просьба Кати 29.11): «добавь поштучно —
-// 1 вар яйцо среднее и С0, 1 банан средний, 1 яблоко» + новые продукты
-// (фруктовые шарики в какао, конфеты QUADREX глазированные).
+
+
 import {
   FOODS,
   kcalForPortion,
@@ -23,7 +22,7 @@ describe('новые продукты в базе', () => {
     expect(f.p).toBe(2.4)
     expect(f.f).toBe(0.15)
     expect(f.c).toBe(53.5)
-    // searchable по «шарик», «пастила» и «какао»
+
     expect(f.name.toLowerCase()).toContain('шарик')
     expect(f.name.toLowerCase()).toContain('пастила')
   })
@@ -42,7 +41,7 @@ describe('новые продукты в базе', () => {
     const c0 = byId('boiled-egg-c0')
     expect(c0).toBeDefined()
     expect(byId('boiled-egg')).toBeDefined()
-    expect(c0.kcal).toBe(155) // БЖУ яйца то же — отличается только вес
+    expect(c0.kcal).toBe(155)
   })
 
   test('ккал одной штуки: шарик ≈ 27, конфета ≈ 32, яйцо С0 ≈ 101', () => {
@@ -83,10 +82,10 @@ describe('piecesFor: граммы одной штуки', () => {
 
   test('ловушки имени: «Фруктовые шарики в какао» — это штуки, не напиток', () => {
     expect(piecesFor({ name: 'Фруктовые шарики в какао (шариковая пастила)' }).grams).toBe(12)
-    // «Салат с яйцом» не штучное, а «Яйцо С0 варёное» — 65 г
+
     expect(piecesFor({ name: 'Салат с яйцом' })).toBeNull()
     expect(piecesFor({ name: 'Яйцо С0 варёное' }).grams).toBe(65)
-    expect(piecesFor({ name: 'Яйцо C0 варёное' }).grams).toBe(65) // латиница
+    expect(piecesFor({ name: 'Яйцо C0 варёное' }).grams).toBe(65)
     expect(piecesFor({ name: 'Яйцо перепелиное' }).grams).toBe(15)
   })
 
@@ -102,8 +101,8 @@ describe('exactPieces: целые штуки в порции', () => {
   test('кратный вес и допуск 6%, некратный — 0', () => {
     const egg = { pieceGrams: 55 }
     expect(exactPieces(egg, 110)).toBe(2)
-    expect(exactPieces(egg, 58)).toBe(1) // в пределах допуска
-    expect(exactPieces(egg, 100)).toBe(0) // не кратна штуке
+    expect(exactPieces(egg, 58)).toBe(1)
+    expect(exactPieces(egg, 100)).toBe(0)
     expect(exactPieces(egg, 0)).toBe(0)
     expect(exactPieces(null, 110)).toBe(0)
   })
@@ -131,7 +130,7 @@ describe('portionLabel: подпись порции записи', () => {
     expect(portionLabel({ grams: 120 })).toBe('120\u00A0г')
     expect(portionLabel({ grams: 0 })).toBe('')
     expect(portionLabel({})).toBe('')
-    // старые записи без pw — универсальное «шт»
+
     expect(portionLabel({ grams: 30, pieces: 5 })).toBe('5 шт · 30\u00A0г')
   })
 
@@ -140,7 +139,7 @@ describe('portionLabel: подпись порции записи', () => {
     const next = rescaleEntry(entry, 'e1', 165)
     expect(next.pieces).toBe(3)
     expect(next.kcal).toBe(Math.round((171 * 165) / 110))
-    // у записи без штук поле не появляется
+
     const plain = rescaleEntry({ id: 'e2', grams: 100, kcal: 50 }, 'e2', 200)
     expect(plain.pieces).toBeUndefined()
   })

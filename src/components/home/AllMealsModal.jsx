@@ -1,12 +1,4 @@
-// Модалка «Все приёмы пищи»: общий обзор дневника за сегодня,
-// редактирование граммовки, удаление и добавление блюд.
-// Свои перекусы («Перекус 2», «Перекус 3»…) — отдельные секции после
-// «Перекус/Полдник», как на главной (отзыв Кати: «все перекусы
-// сохраняются в один» — больше не смешиваются); внизу — кнопка
-// «+ Добавить перекус». Автосворачивание: при открытии все приёмы
-// свёрнуты и показывают только количество внесённого в дневник
-// («2 блюда · 420 ккал»); тап по заголовку разворачивает/сворачивает
-// секцию обратно.
+
 
 import { useEffect, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
@@ -27,7 +19,6 @@ import { confirmRemoveEntry } from '@/lib/confirm-remove'
 import { useThemeColors } from '@/lib/use-theme'
 import { useSheetPad } from '@/lib/useSheetPad'
 
-
 function EntryRow({ mealId, mealName, entry, onEdit }) {
   const themeColors = useThemeColors()
   const removeEntry = useFoodStore((s) => s.removeEntry)
@@ -40,7 +31,7 @@ function EntryRow({ mealId, mealName, entry, onEdit }) {
           {entry.name}
         </Text>
         <Text className="font-sans text-[15px] text-bear-sub2">
-          {/* штучные записи: «2 яйца · 110 г» (штучный учёт) */}
+          { }
           {`${portionLabel(entry) ? `${portionLabel(entry)} · ` : ''}${formatNum(entry.kcal)} · ${bjuLine(entry)}${
             entry.time ? ` · ${entry.time}` : ''
           }`}
@@ -74,19 +65,17 @@ function EntryRow({ mealId, mealName, entry, onEdit }) {
 export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
   const themeColors = useThemeColors()
   const insets = useSafeAreaInsets()
-  // Отступ от полосы навигации — нижние кнопки шторки не под системными
+
   const sheetPad = useSheetPad()
   const entries = useFoodStore((s) => s.entries)
   const customMeals = useFoodStore((s) => s.customMeals)
   const addCustomMeal = useFoodStore((s) => s.addCustomMeal)
   const removeCustomMeal = useFoodStore((s) => s.removeCustomMeal)
   const { toast } = useToast()
-  const [edit, setEdit] = useState(null) // {mealId, entry, mealName}
-  // Секция в переименовании («свои» названия приёмов — просьба Кати
-  // 08.12: «Полдник» вместо «Перекус 2»); окно монтируется только открытым
+  const [edit, setEdit] = useState(null)
+
   const [renaming, setRenaming] = useState(null)
-  // Автосворачивание: id развёрнутых секций, остальные свёрнуты.
-  // При каждом открытии модалки — свежий свёрнутый вид
+
   const [expanded, setExpanded] = useState({})
 
   useEffect(() => {
@@ -103,8 +92,6 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
     onClose()
   }
 
-  // Корзина у своего перекуса: подтверждение — записи этого перекуса
-  // уходят из дневника, журнал приёмов остаётся
   function handleRemoveCustom(meal) {
     Alert.alert(
       `Удалить «${meal.name}»?`,
@@ -127,11 +114,9 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
   const dailyTarget = kcal
   const dayTotal = totalConsumed(entries)
   const day = dayBju(entries)
-  // Свои перекусы — отдельные секции после встроенных приёмов
+
   const meals = [...MEALS, ...customMeals.map(customMealCard)]
 
-  // Кнопка «+ Добавить перекус» в конце списка: создаёт «Перекус 2»,
-  // «Перекус 3»… отдельной секцией и раскрывает её
   function addSnack() {
     const meal = addCustomMeal()
     animateExpandCollapse()
@@ -144,7 +129,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
 
   return (
     <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={close}>
-      {/* Тап по затемнению закрывает окно, тап по самой шторке — нет */}
+      { }
       <Pressable
         className="flex-1 justify-end bg-black/60 px-3"
         style={{ paddingBottom: sheetPad }}
@@ -154,11 +139,10 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
         <Pressable
           onPress={() => {}}
           className="h-[85%] overflow-hidden rounded-3xl border border-bear-line bg-bear-pop"
-          // Шторка не уходит под «штору» телефона: зазор сверху — высота
-          // статус-бара (notch не накрывает шапку, отзыв Кати 28.11)
+
           style={{ marginTop: insets.top }}
         >
-          {/* Заголовок */}
+          { }
           <View className="flex-row items-start justify-between border-b border-bear-line px-5 pb-3 pt-4">
             <View className="min-w-0 flex-1 pr-2">
               <Text className="font-bold text-[20px] text-bear-text">
@@ -173,7 +157,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
             <ModalClose onPress={close} />
           </View>
 
-          {/* Секции приёмов + кнопка нового перекуса в конце */}
+          { }
           <ScrollView
             contentContainerStyle={{ padding: 20, gap: 16 }}
             showsVerticalScrollIndicator={false}
@@ -192,7 +176,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
                   accessibilityLabel={`Приём пищи ${meal.name}`}
                   className="rounded-2xl border border-bear-line bg-bear-overlay p-3"
                 >
-                  {/* Заголовок: тап сворачивает/разворачивает секцию */}
+                  { }
                   <View className="flex-row items-center justify-between gap-2">
                     <Pressable
                       onPress={() => toggle(meal.id)}
@@ -214,8 +198,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
                       )}
                     </Pressable>
 
-                    {/* Свёрнуто — только количество внесённого в дневник;
-                        развёрнуто — привычная строка с ориентиром по цели */}
+                    { }
                     <Text className="shrink-0 font-sans text-[15px] text-bear-sub">
                       {openNow
                         ? `${formatNum(consumed)} / ${formatNum(target)} ккал`
@@ -226,8 +209,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
 
                     {isCustom && (
                       <>
-                        {/* Карандаш — переименовать свой приём («Полдник»
-                            вместо «Перекус 2», просьба Кати 08.12) */}
+                        { }
                         <Pressable
                           onPress={() => setRenaming(meal)}
                           accessibilityLabel={`Переименовать «${meal.name}»`}
@@ -246,7 +228,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
                         </Pressable>
                       </>
                     )}
-                    {/* Быстрое добавление прямо из свёрнутой секции */}
+                    { }
                     {!openNow && (
                       <Pressable
                         onPress={() => onAddToMeal(meal.id)}
@@ -259,7 +241,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
                     )}
                   </View>
 
-                  {/* Содержимое — только у развёрнутой секции */}
+                  { }
                   {openNow && (
                     <>
                       <View className="mt-2 gap-1">
@@ -296,8 +278,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
               )
             })}
 
-            {/* Новый свой перекус — в конце списка: отдельная секция
-                «Перекус 2», «Перекус 3»… со своими блюдами */}
+            { }
             <Pressable
               onPress={addSnack}
               accessibilityRole="button"
@@ -313,7 +294,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
         </Pressable>
       </Pressable>
 
-      {/* Редактирование граммовки записи */}
+      { }
       {open && edit && (
         <EditEntryModal
           key={edit.entry.id}
@@ -325,7 +306,7 @@ export function AllMealsModal({ open, onClose, kcal, onAddToMeal }) {
         />
       )}
 
-      {/* Переименование своего перекуса («Полдник» вместо «Перекус 2») */}
+      { }
       {open && renaming && (
         <RenameMealModal
           key={renaming.id}
