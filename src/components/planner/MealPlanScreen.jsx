@@ -451,7 +451,9 @@ export function MealPlanScreen({ compact = false }) {
               ? items.length === 1
                 ? items[0].name
                 : `${items[0].name} и ещё ${items.length - 1}`
-              : 'пусто'
+              : // «пусто» звучало как «здесь ничего нет» (предложение 16.12) —
+                // теперь это призыв к действию: «Добавьте завтрак»
+                `Добавьте ${MEAL_NAMES[mealId].toLowerCase()}`
             return (
               <View key={mealId} style={[styles.mealBlock, compact && styles.mealBlockC]}>
                 <Pressable
@@ -460,7 +462,7 @@ export function MealPlanScreen({ compact = false }) {
                   accessibilityRole="button"
                   accessibilityState={{ expanded: open }}
                   accessibilityLabel={
-                    `${MEAL_NAMES[mealId]}: ${items.length ? `${items.length} ${dishWord(items.length)}, ${formatNum(mealKcal)} ккал` : 'пусто'}. Тап — ${open ? 'скрыть' : 'показать'} блюда`
+                    `${MEAL_NAMES[mealId]}: ${items.length ? `${items.length} ${dishWord(items.length)}, ${formatNum(mealKcal)} ккал` : 'пока пусто — добавьте блюдо'}. Тап — ${open ? 'скрыть' : 'показать'} блюда`
                   }
                 >
                   <View style={[styles.mealTile, compact && styles.mealTileC]}>

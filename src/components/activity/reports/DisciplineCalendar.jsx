@@ -23,7 +23,7 @@
 // клетки есть accessibilityLabel с процентом
 
 import { Pressable, Text, View } from 'react-native'
-import { Check, X } from 'lucide-react-native'
+import { Check } from 'lucide-react-native'
 import { calendarCols, disciplineCells, weekdayLetterRu } from '@/lib/data/reports'
 import { useThemeColors } from '@/lib/use-theme'
 import { withAlpha } from '@/lib/themes'
@@ -61,7 +61,9 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
       {grid.map((row, ri) => (
         <View key={ri} className="mb-[4px] flex-row gap-[4px]">
           {row.map((c) => {
-            // Пропущенный день — бледный bad-фон с крестиком (без заливки)
+            // Пропущенный день — НЕЙТРАЛЬНЫЙ серый кружок (предложение
+            // 16.12: красный крестик читался как «ошибка» и демотивировал
+            // в первую неделю; серый — «ещё не было записей», без вины)
             if (!c.logged) {
               return (
                 <Pressable
@@ -73,10 +75,26 @@ export function DisciplineCalendar({ rows, goals, onPickDay }) {
                   accessibilityLabel={`${c.d} числа: день пропущен${c.today ? ', сегодня' : ''} — открыть сводку дня`}
                   className="min-w-0 flex-1 items-center justify-center rounded-[9px] active:opacity-60"
                   style={[
-                    { aspectRatio: 1, overflow: 'hidden', backgroundColor: withAlpha(themeColors.bad, 0.1), borderWidth: 1.5, borderColor: withAlpha(themeColors.bad, c.today ? 0.8 : 0.4) },
+                    {
+                      aspectRatio: 1,
+                      overflow: 'hidden',
+                      backgroundColor: withAlpha(themeColors.sub, 0.10),
+                      borderWidth: 1.5,
+                      borderColor: withAlpha(themeColors.sub, c.today ? 0.55 : 0.22),
+                    },
                   ]}
                 >
-                  <X size={13} color="#FFFFFF" strokeWidth={3.2} />
+                  <View
+                    pointerEvents="none"
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: withAlpha(themeColors.sub, 0.45),
+                    }}
+                  />
                 </Pressable>
               )
             }

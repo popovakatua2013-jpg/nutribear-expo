@@ -276,7 +276,7 @@ export default function BmiScreen() {
               adviceY.current = e.nativeEvent.layout.y
             }}
           >
-            <BmiAdvice bmi={bmi} onDetails={() => openDetails(null)} />
+            <BmiAdvice bmi={bmi} onDetails={() => openDetails(null)} weightKg={weightKg} heightCm={heightCm} />
           </View>
         )}
 

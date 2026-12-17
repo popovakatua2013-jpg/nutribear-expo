@@ -71,8 +71,15 @@ export function DisciplineCard({ rows }) {
           {/* Строгий зачёт (просьба Кати 08.12): «выполнено 5/7 · 71%» —
               день выполнен, когда цели достигнуты, а не просто «что-то
               записано». Полная форма «5 из 7 дней» обрезалась на узких
-              экранах (отзыв Кати) — краткая форма без «дней» */}
-          <Text className="font-semibold text-[15px]" style={{ color: textTone }}>
+              экранах (отзыв Кати) — краткая форма без «дней».
+              Чип не должен выпадать из карточки: шрифт дожимается */}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            className="font-semibold text-[15px]"
+            style={{ color: textTone }}
+          >
             {`выполнено ${done}/${days} · ${pct}%`}
           </Text>
         </View>

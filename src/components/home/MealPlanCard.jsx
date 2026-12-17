@@ -247,7 +247,7 @@ function MealSection({ meal, target, totals, open, onToggle, onAdd, onEdit, onDe
             maxFontSizeMultiplier={MAX}
             className="mt-0.5 font-sans text-[13px] text-bear-sub2"
           >
-            {count > 0 ? `${count} ${dishesWord(count)}` : 'Пока пусто'}
+            {count > 0 ? `${count} ${dishesWord(count)}` : 'Добавьте блюдо'}
           </Text>
         </View>
 

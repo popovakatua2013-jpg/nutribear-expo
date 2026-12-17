@@ -75,7 +75,7 @@ export function LabelMode({ onPick }) {
     await recognize(uri)
   }
 
-  async function recognize(uri) {
+  async function recognize(uri, force = false) {
     const usage = useAiUsageStore.getState()
     if (!usage.canUse('photo', pro)) {
       setError(
@@ -87,12 +87,14 @@ export function LabelMode({ onPick }) {
     setBusy(true)
     setError('')
     try {
-      const item = await scanNutritionLabel(uri)
+      const item = await scanNutritionLabel(uri, undefined, force)
       // Списываем ТОЛЬКО успешное распознавание
       useAiUsageStore.getState().record('photo')
       toast({
         title: '🏷️ Этикетка распознана',
-        description: `${item.name}: ${item.kcal100} ккал / 100 г — проверьте значения`,
+        description: force
+          ? `${item.name}: ${item.kcal100} ккал / 100 г — свежий ответ нейросети`
+          : `${item.name}: ${item.kcal100} ккал / 100 г — проверьте значения`,
       })
       onPick(item)
     } catch (e) {
@@ -183,6 +185,22 @@ export function LabelMode({ onPick }) {
           >
             <ScanSearch size={18} color="#FFFFFF" />
           </LinearGradient>
+          {/* «Распознать заново» — свежий запрос к нейросети мимо кэша.
+              Отзыв Кати 16.12: «сканирую разные этикетки — показывает
+              молочные продукты» — так можно переспросить ИИ, если ответ
+              выглядит чужим, не переснимая фото */}
+          <Pressable
+            onPress={() => recognize(photo, true)}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel="Распознать этикетку заново — свежий запрос к нейросети"
+            className="mt-2 flex-row items-center justify-center gap-1.5 rounded-xl border border-bear-line bg-bear-overlay py-2.5 active:opacity-80"
+          >
+            <RefreshCcw size={15} color={themeColors.soft} />
+            <Text className="font-semibold text-[16px] text-bear-soft">
+              Распознать заново
+            </Text>
+          </Pressable>
         </View>
       )}
 

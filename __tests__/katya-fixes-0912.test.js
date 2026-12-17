@@ -170,8 +170,11 @@ describe('«веду дневник 9 день, а пишет два дня» �
 describe('календарь дисциплины: «пропущен» отличим от «вёлся без целей»', () => {
   const calendar = src('src/components/activity/reports/DisciplineCalendar.jsx')
 
-  test('пропущенный день — крестик, вёлся без целей — прочерк, выполнен — галочка', () => {
-    expect(calendar).toContain('<X size={13} color="#FFFFFF" strokeWidth={3.2} />')
+  test('пропущенный день — серый кружок, вёлся без целей — прочерк, выполнен — галочка', () => {
+    // 16.12: крестик заменён нейтральным серым кружком — красный «×»
+    // читался как ошибка и демотивировал в первую неделю
+    expect(calendar).toContain('borderRadius: 5,')
+    expect(calendar).toContain('withAlpha(themeColors.sub, 0.45)')
     expect(calendar).toContain("backgroundColor: 'rgba(255,255,255,0.92)'")
     expect(calendar).toContain('<Check size={13} color="#FFFFFF" strokeWidth={3.2} />')
     // Вёлся — отдельная ветка отрисовки с заливкой (ранний выход для пропущенных)

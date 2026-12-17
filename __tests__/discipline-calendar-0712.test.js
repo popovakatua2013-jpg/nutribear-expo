@@ -109,13 +109,14 @@ describe('календарь дисциплины: аудит компонент
     expect(card).toContain('weights={weights}')
   })
 
-  test('заполненный день — акцент темы, пропущенный — bad темы', () => {
+  test('заполненный день — акцент темы, пропущенный — нейтральный серый', () => {
     // Заливка клетки-с-записями — accent/accentBright темы
     expect(calendar).toContain('themeColors.accentBright')
     expect(calendar.match(/themeColors\.accent\b/)).not.toBeNull()
-    // Пропущенный — бейдж bad с полупрозрачной рамкой
-    expect(calendar).toContain('withAlpha(themeColors.bad, 0.1)')
-    expect(calendar).toContain('withAlpha(themeColors.bad, c.today ? 0.8 : 0.4)')
+    // Пропущенный — нейтральный серый (16.12: красный bad-фон с крестиком
+    // читался как «ошибка», теперь спокойный «ещё не было записей»)
+    expect(calendar).toContain('withAlpha(themeColors.sub, 0.10)')
+    expect(calendar).toContain('withAlpha(themeColors.sub, c.today ? 0.55 : 0.22)')
   })
 
   test('отметки по строгому зачёту: галочка — выполнен, прочерк — вёлся без целей, крестик — пропущен (09.12)', () => {
@@ -124,18 +125,17 @@ describe('календарь дисциплины: аудит компонент
     expect(calendar).toContain('<Check size={13} color="#FFFFFF" strokeWidth={3.2} />')
     // Вёлся без целей — БЕЛЫЙ прочерк (полоска), а не цветной текст
     expect(calendar).toContain("backgroundColor: 'rgba(255,255,255,0.92)'")
-    // Пропущенный день — БЕЛЫЙ КРЕСТИК (X): раньше у «вёлся» и «пропущен»
-    // был один и тот же прочерк — состояния не различались на глаз
-    // (скрин Кати 08.12: «веду дневник 9 день, а тут всё прочерками»)
-    expect(calendar).toContain("<X size={13} color=\"#FFFFFF\" strokeWidth={3.2} />")
+    // Пропущенный день — НЕЙТРАЛЬНЫЙ серый кружок (16.12): крестик
+    // читался как «ошибка»; кружок мягко говорит «записей не было»
+    expect(calendar).toContain('withAlpha(themeColors.sub, 0.45)')
     // Три ветки отрисовки: пропущен (ранний выход), вёлся с pct 0 —
     // прочерк, выполнен (pct ≥ 1) — галочка
     expect(calendar).toContain('if (!c.logged) {')
     expect(calendar).toContain('fillDone ? (')
     expect(calendar).toContain('pct <= 0 ? (')
-    // Подложка вёдшегося дня — бледный акцент, пустого — бледный bad
+    // Подложка вёдшегося дня — бледный акцент, пустого — нейтральный серый
     expect(calendar).toContain('withAlpha(themeColors.accent, 0.14)')
-    expect(calendar).toContain('withAlpha(themeColors.bad, 0.1)')
+    expect(calendar).toContain('withAlpha(themeColors.sub, 0.10)')
     // Старые отметки «число дня» и «×» убраны
     expect(calendar).not.toContain("c.logged ? c.d : '×'")
     expect(calendar.match(/c\.logged \? c\.d/)).toBeNull()

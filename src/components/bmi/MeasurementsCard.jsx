@@ -212,13 +212,25 @@ export function MeasurementsCard() {
             Следите за изменениями вашего тела
           </Text>
         </View>
+        {/* Кнопка «+ Добавить» — градиент темы (предложение 16.12: серая
+            рамка терялась среди прочих кнопок, главная кнопка секции
+            должна быть заметной — как фото-кнопка «Фото прогресса») */}
         <Pressable
           onPress={() => setOpen(true)}
           accessibilityRole="button"
           accessibilityLabel="Записать замеры"
-          className="shrink-0 rounded-full border border-bear-accentFaint3 bg-bear-card2 px-3 py-[7px] active:opacity-70"
+          className="shrink-0 overflow-hidden rounded-full active:opacity-80"
         >
-          <Text className="font-bold text-[15px] text-bear-link">+ Добавить</Text>
+          <LinearGradient
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            colors={[themeColors.accent, themeColors.accentBright]}
+            style={{ paddingHorizontal: 12, paddingVertical: 7 }}
+          >
+            <Text className="font-bold text-[15px]" style={{ color: themeColors.accentOn }}>
+              + Добавить
+            </Text>
+          </LinearGradient>
         </Pressable>
         {/* Крестик секции (просьба Кати: «добавь возможность закрыть
             на крестик») — отдельная круглая кнопка: развёрнута — крестик

@@ -1686,15 +1686,19 @@ const LABEL_SYSTEM =
   'Ты — помощник дневника питания NutriBear. Читаешь фото этикетки/упаковки продукта. ' +
   'Отвечай ТОЛЬКО валидным JSON, без пояснений и без markdown.'
 
-export async function scanNutritionLabel(imageUri, timeoutMs = TIMEOUT_MS) {
+export async function scanNutritionLabel(imageUri, timeoutMs = TIMEOUT_MS, force = false) {
   const base64 = await photoToJpegBase64(imageUri)
   const key = 'label:' + strHash(base64)
 
-  // Та же этикетка уже распознавалась? Берем ответ из кэша — бесплатно
-  const cached = cacheGet(key)
+  // Та же этикетка уже распознавалась? Берем ответ из кэша — бесплатно.
+  // force=true — обходим кэш (кнопка «Распознать заново»): ИИ отвечает
+  // заново, ответ перезаписывает старый (отзыв Кати 16.12: «сканирую
+  // разные этикетки — показывает молочные продукты» — так можно
+  // переспросить нейросеть, не снимая фото заново)
+  const cached = force ? null : cacheGet(key)
   if (cached) return cached
 
-  return once(key, async () => {
+  const run = async () => {
     const dataUrl = `data:image/jpeg;base64,${base64}`
 
     const data = await postJson(
@@ -1745,10 +1749,11 @@ export async function scanNutritionLabel(imageUri, timeoutMs = TIMEOUT_MS) {
     }
     cachePut(key, out)
     return out
-  })
-}
+  }
 
-// ── Голос/текст: фраза → блюдо и граммы ────────────────────────
+  // force — мимо once/inflight: всегда свежий запрос к ИИ
+  return force ? run() : once(key, run)
+}
 export async function recognizeVoiceText(text, timeoutMs = 20000) {
   const t = String(text || '').trim()
   if (!t)

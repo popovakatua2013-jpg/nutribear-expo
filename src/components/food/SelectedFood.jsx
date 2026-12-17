@@ -20,6 +20,7 @@ import { bjuForPortion, bjuLine } from '@/lib/data/bju'
 import { formatNum } from '@/lib/format'
 import { tapGuard } from '@/lib/tap-guard'
 import { useFoodStore } from '@/store/useFoodStore'
+import { useUiPrefsStore } from '@/store/useUiPrefsStore'
 import { useToast } from '../ui/Toast'
 import { GramsPicker } from '../home/GramsPicker'
 import { Pills } from '../ui/Pills'
@@ -38,7 +39,13 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
   const insets = useSafeAreaInsets()
   const addEntry = useFoodStore((s) => s.addEntry)
   const { toast } = useToast()
-  const [grams, setGrams] = useState(String(item.defaultGrams || 100))
+  const [grams, setGrams] = useState(() => {
+    // Последняя граммовка этого продукта — подставляем сразу (просьба Кати
+    // 16.12: повторное добавление молока не должно сбрасывать граммовку)
+    const remembered = useUiPrefsStore.getState().lastGrams[item.id]
+    return String(remembered || item.defaultGrams || 100)
+  })
+  const setLastGrams = useUiPrefsStore((s) => s.setLastGrams)
   // Комментарий к записи — показывается в дневнике с 📝 и переносится
   // при повторном добавлении из «Истории»/«Недавних»
   const [note, setNote] = useState('')
@@ -91,6 +98,9 @@ export function SelectedFood({ mealId, meal, meals = [], onMealChange, item, day
 
   function handleAdd() {
     addOnce(() => {
+      // Запоминаем граммовку — при следующем открытии этого продукта
+      // порция подставится той же (молоко 250 г не придётся выбирать заново)
+      setLastGrams(item.id, gramsNum)
       addEntry(
         mealId,
         {

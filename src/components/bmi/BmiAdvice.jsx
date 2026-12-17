@@ -26,7 +26,7 @@ const SCALE_COLORS = ['#facc15', '#4ade80', '#fb923c', '#f87171']
 const BMI_MIN = 15
 const BMI_MAX = 35
 
-export function BmiAdvice({ bmi, onDetails }) {
+export function BmiAdvice({ bmi, onDetails, weightKg = null, heightCm = null }) {
   const themeColors = useThemeColors()
   const cat = bmiCategory(bmi)
   const rec = RECOMMENDATIONS[cat.id]
@@ -34,6 +34,20 @@ export function BmiAdvice({ bmi, onDetails }) {
 
   // Позиция бегунка на шкале 15–35
   const pos = Math.min(1, Math.max(0, ((bmi || BMI_MIN) - BMI_MIN) / (BMI_MAX - BMI_MIN)))
+
+  // «До нормы −X кг» (предложение 16.12: совет без конкретики не помогает).
+  // Норма — ИМТ до 24.9; сколько кг не хватает/лишка, знает только
+  // связка вес+рост — если их нет, строка не рисуется
+  const toNormKg =
+    weightKg && heightCm && bmi > 0
+      ? Math.round((weightKg - 24.9 * (heightCm / 100) ** 2) * 10) / 10
+      : null
+  const toNormText =
+    toNormKg == null || Math.abs(toNormKg) < 0.1
+      ? null
+      : toNormKg > 0
+        ? `До нормы −${String(toNormKg).replace('.', ',')} кг`
+        : `До нормы +${String(Math.abs(toNormKg)).replace('.', ',')} кг`
 
   return (
     // Правка Кати 25.11 (четвёртый круг: «тело ИМТ — блоки по оформлению
@@ -77,8 +91,27 @@ export function BmiAdvice({ bmi, onDetails }) {
         </Text>
       </View>
 
+      {/* Персональная строка «До нормы −X кг» — конкретика вместо общего
+          совета (предложение 16.12) */}
+      {toNormText && (
+        <View
+          className="mt-2 self-start rounded-full px-3 py-1.5"
+          style={{ backgroundColor: themeColors.accentFaint }}
+        >
+          <Text
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            className="font-bold text-[14px]"
+            style={{ color: themeColors.accentSoft }}
+          >
+            {toNormText}
+          </Text>
+        </View>
+      )}
+
       {/* Идеальный диапазон ИМТ: подпись · полоса с бегунком · диапазон —
-          одной строкой, как на макете */}
+          одной строкой, как на макете. Подписи сокращены иnumberOfLines=1,
+          чтобы на узких экранах блок не выпадал из карточки */}
       <View
         className="mt-3 flex-row items-center gap-2 rounded-[14px] border px-2.5 py-2"
         style={{
@@ -92,7 +125,7 @@ export function BmiAdvice({ bmi, onDetails }) {
           numberOfLines={1}
           className="shrink-0 font-medium text-[15px] text-bear-sub"
         >
-          Идеальный диапазон ИМТ
+          Идеальный ИМТ
         </Text>
         <View className="min-w-0 flex-1">
           <View className="h-[7px] overflow-hidden rounded-full">
@@ -123,8 +156,12 @@ export function BmiAdvice({ bmi, onDetails }) {
             }}
           />
         </View>
-        <Text maxFontSizeMultiplier={1.1} className="shrink-0 font-bold text-[16.5px] text-bear-text">
-          18.5 – 24.9
+        <Text
+          maxFontSizeMultiplier={1.1}
+          numberOfLines={1}
+          className="shrink-0 font-bold text-[16.5px] text-bear-text"
+        >
+          18.5–24.9
         </Text>
       </View>
     </NeonCard>

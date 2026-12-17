@@ -62,6 +62,11 @@ export const useUiPrefsStore = create(
       // режим, вернуть — кнопкой (Info) на экране сканера/ссылкой
       barcodeGuideSeen: false,
       labelGuideSeen: false,
+      // Последняя граммовка по продукту (просьба Кати 16.12: «страница
+      // молока после закрытия снова просит выбрать граммы»): ключ — id
+      // продукта, значение — граммы последнего добавления. При повторном
+      // открытии того же продукта граммовка подставляется сразу
+      lastGrams: {},
 
       setExpanded: (key, value) =>
         set((s) => ({ expanded: { ...s.expanded, [key]: !!value } })),
@@ -99,6 +104,12 @@ export const useUiPrefsStore = create(
       setBarcodeGuideSeen: (value) => set({ barcodeGuideSeen: !!value }),
 
       setLabelGuideSeen: (value) => set({ labelGuideSeen: !!value }),
+
+      setLastGrams: (foodId, grams) => {
+        const g = Math.round(Number(grams) || 0)
+        if (!foodId || !(g > 0)) return
+        set((s) => ({ lastGrams: { ...s.lastGrams, [foodId]: g } }))
+      },
     }),
     {
       name: 'nutribear-ui-prefs-v1',
