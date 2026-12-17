@@ -60,6 +60,7 @@ import {
   TrendingUp,
 } from 'lucide-react-native'
 import ModalClose from '../ui/ModalClose'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useProfileStore } from '@/store/useProfileStore'
 import { useFoodStore } from '@/store/useFoodStore'
 import { goalRewardAfterSave } from '@/lib/goal'
@@ -618,14 +619,25 @@ export function WeightCard() {
               только крупный «+» (отзыв Кати: «просто +, текст не нужен,
               сделай плюс крупнее»); подпись осталась в шапке карточки и
               в accessibilityLabel. Кнопка прижата к низу карточки —
-              пустоты под ней больше нет */}
+              пустоты под ней больше нет.
+              17.12: кнопка — ЯРКИЙ градиент темы с белым «+» (просьба
+              Кати «окрасить + согласно теме»: бледная подложка accentFaint3
+              терялась, теперь кнопка заметна, как «+ Добавить» в
+              «Измерениях тела» и фото-кнопка «Фото прогресса») */}
           <Pressable
             onPress={() => setOpen(true)}
             accessibilityRole="button"
             accessibilityLabel="Записать вес"
-            className="mt-2 items-center justify-center rounded-xl border border-bear-accentBorder bg-bear-accentFaint3 py-2 active:opacity-70"
+            className="mt-2 overflow-hidden rounded-xl active:opacity-80"
           >
-            <Plus size={32} color={themeColors.accentSoft} strokeWidth={2.75} />
+            <LinearGradient
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              colors={[themeColors.accent, themeColors.accentBright]}
+              style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 8 }}
+            >
+              <Plus size={32} color={themeColors.accentOn} strokeWidth={2.75} />
+            </LinearGradient>
           </Pressable>
         </GradientTile>
 

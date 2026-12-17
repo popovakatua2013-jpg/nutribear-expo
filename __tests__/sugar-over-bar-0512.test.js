@@ -21,7 +21,10 @@ describe('сахар выше нормы — полная полоса bad, а �
     expect(src).toContain(
       'function MetricRow({ label, value, norm, score, over, note, open, hint, onToggle })',
     )
-    expect(src).toContain('pct={over ? 100 : score}')
+    // 17.12: полоса ВСЕГДА чуть видна — при score 0 штрих 4% темы
+    // («белки 44%, но линия не окрашена»), перебор — по-прежнему 100%
+    expect(src).toContain('pct={shown}')
+    expect(src).toMatch(/const shown = over \? 100 : score <= 0 \? 4 : Math\.max\(score, 6\)/)
     expect(src).toMatch(/const bar = over\s*\n\s*\? themeColors\.bad/)
   })
 

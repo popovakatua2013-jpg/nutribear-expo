@@ -110,6 +110,13 @@ function MetricRow({ label, value, norm, score, over, note, open, hint, onToggle
   // цифра должна читаться на любом уровне заполнения; при переборе —
   // тоже bad, чтобы сигнал совпадал у полосы и цифры
   const tone = over ? themeColors.bad : done ? themeColors.accentBright : themeColors.accent
+  // Полоса ВСЕГДА чуть видна (отзыв Кати 17.12: «белки 44%, но линия
+  // согласно теме не окрашены»): при score 0 — белки за балансом
+  // (44% при идеале 15–30), клетчатки нет — ширина была 0% и оставался
+  // только серый трек, полоса темы «пропадала». Теперь при score 0
+  // рисуется тонкий штрих 4% цвета темы, при малом score — минимум 6%,
+  // чтобы заполнение читалось глазами, а не только цифрой
+  const shown = over ? 100 : score <= 0 ? 4 : Math.max(score, 6)
   return (
     <Pressable
       onPress={onToggle}
@@ -136,7 +143,7 @@ function MetricRow({ label, value, norm, score, over, note, open, hint, onToggle
         </View>
         <View className="mt-1 flex-row items-center gap-2">
           <View className="flex-1">
-            <ProgressBar pct={over ? 100 : score} h={6} color={bar} />
+            <ProgressBar pct={shown} h={6} color={bar} />
           </View>
           <Text
             maxFontSizeMultiplier={MAX}

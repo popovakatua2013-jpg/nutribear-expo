@@ -205,7 +205,6 @@ export function MeasurementsCard() {
             Измерения тела
           </Text>
           <Text
-            numberOfLines={2}
             maxFontSizeMultiplier={1.2}
             className="mt-0.5 font-sans text-[15px] text-bear-sub"
           >

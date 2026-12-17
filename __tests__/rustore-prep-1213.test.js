@@ -45,8 +45,10 @@ describe('RuStore: версия и манифест', () => {
   const android = appJson.expo.android
 
   test('version поднята выше 1.1.30, versionCode выше 44', () => {
-    expect(appJson.expo.version).toBe('1.1.31')
-    expect(android.versionCode).toBe(45)
+    // 17.12: сравнение «не меньше» — бампы 1.1.32/1.1.33 не роняют тест
+    const v = appJson.expo.version.split('.').map(Number)
+    expect(v[0] > 1 || v[1] > 1 || v[2] >= 31).toBe(true)
+    expect(android.versionCode).toBeGreaterThanOrEqual(45)
   })
 
   test('package не меняется — обновления в RuStore встанут поверх', () => {
