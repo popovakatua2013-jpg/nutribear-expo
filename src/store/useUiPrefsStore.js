@@ -37,6 +37,10 @@ export const useUiPrefsStore = create(
 
       lastGrams: {},
 
+      rateAsked: false,
+
+      ratePostponedAt: null,
+
       setExpanded: (key, value) =>
         set((s) => ({ expanded: { ...s.expanded, [key]: !!value } })),
 
@@ -76,6 +80,11 @@ export const useUiPrefsStore = create(
         if (!foodId || !(g > 0)) return
         set((s) => ({ lastGrams: { ...s.lastGrams, [foodId]: g } }))
       },
+
+      setRateAsked: (value) => set({ rateAsked: !!value }),
+
+      postponeRate: (dayKey) =>
+        set({ ratePostponedAt: typeof dayKey === 'string' ? dayKey.slice(0, 10) : null }),
     }),
     {
       name: 'nutribear-ui-prefs-v1',

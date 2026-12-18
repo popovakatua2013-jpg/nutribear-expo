@@ -6,9 +6,9 @@ import { withAlpha } from '@/lib/themes'
 import { useThemeColors, useThemePlain } from '@/lib/use-theme'
 
 const HALOS = [
-  { inset: 8, alpha: 0.55 },
-  { inset: 18, alpha: 0.32 },
-  { inset: 32, alpha: 0.16 },
+  { inset: 6, alpha: 0.26 },
+  { inset: 13, alpha: 0.14 },
+  { inset: 22, alpha: 0.07 },
 ]
 
 export function NeonCard({
@@ -73,14 +73,18 @@ export function NeonCard({
       <LinearGradient
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        colors={[c.accentBright, c.accent, c.accentBright]}
+        colors={[
+          withAlpha(c.accentBright, 0.55),
+          withAlpha(c.accent, 0.55),
+          withAlpha(c.accentBright, 0.55),
+        ]}
 
         style={{ borderRadius: radius, padding: border, flex: 1 }}
       >
         <LinearGradient
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          colors={[withAlpha(c.accent, 0.12), c.card, c.deep]}
+          colors={[withAlpha(c.accent, 0.07), c.card, c.deep]}
           style={{ borderRadius: Math.max(0, radius - border), flex: 1 }}
         >
           <View className={className} style={innerStyle}>

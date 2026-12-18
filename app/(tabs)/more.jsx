@@ -1,7 +1,7 @@
 
 
 import { useEffect, useState } from 'react'
-import { DeviceEventEmitter, Pressable, ScrollView, Text, View } from 'react-native'
+import { DeviceEventEmitter, Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Constants from 'expo-constants'
 import { Bell, ChevronRight, Crown, Heart, MessagesSquare, Settings } from 'lucide-react-native'
@@ -31,6 +31,7 @@ import { BUILD_HASH } from '@/lib/version'
 import { consumeOpenReminders } from '@/lib/navEvents'
 import { AiChat } from '@/components/home/AiChat'
 import { useThemeColors } from '@/lib/use-theme'
+import { RATE_STORE_URL } from '@/lib/rate-app'
 
 const VERSION = Constants?.expoConfig?.version || '1.0'
 
@@ -41,6 +42,10 @@ export default function MoreScreen() {
   const [legalDoc, setLegalDoc] = useState(null)
 
   const [supportOpen, setSupportOpen] = useState(false)
+
+  const openRatePage = () => {
+    Linking.openURL(RATE_STORE_URL).catch(() => {})
+  }
 
   const [remindersOpen, setRemindersOpen] = useState(false)
   useEffect(() => {
@@ -203,6 +208,13 @@ export default function MoreScreen() {
 
         { }
         <MenuGroup title="ПОДДЕРЖКА">
+          <MenuRow
+            icon="⭐"
+            iconBg="rgba(250,204,21,0.16)"
+            title="Оценить приложение"
+            value="10 секунд — большое спасибо"
+            onPress={openRatePage}
+          />
           <MenuRow
             icon="💬"
             iconBg="rgba(52,211,153,0.16)"

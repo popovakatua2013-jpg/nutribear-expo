@@ -1,10 +1,16 @@
 
 
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { Tabs } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CalendarDays, ChartColumn, House, Menu, PersonStanding } from 'lucide-react-native'
 import { useThemeVars, useThemeColors } from '@/lib/use-theme'
+import { RateAppModal } from '@/components/ui/RateAppModal'
+import { rateDecision } from '@/lib/rate-app'
+import { useHistoryStore } from '@/store/useHistoryStore'
+import { useUiPrefsStore } from '@/store/useUiPrefsStore'
+import { diaryAgeDays } from '@/lib/data/reports'
 
 const TABS = [
   { name: 'index', label: 'Главная', Icon: House },
@@ -41,7 +47,31 @@ export default function TabsLayout() {
 
   const { theme } = useThemeVars()
 
+  const [rateVisible, setRateVisible] = useState(false)
+  const [rateDiaryAge, setRateDiaryAge] = useState(1)
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const days = useHistoryStore.getState().days
+        const age = diaryAgeDays(days)
+        const prefs = useUiPrefsStore.getState()
+        const decision = rateDecision({
+          diaryAge: age,
+          asked: prefs.rateAsked,
+          postponedAt: prefs.ratePostponedAt,
+        })
+        if (decision.show) {
+          setRateDiaryAge(age)
+          setRateVisible(true)
+        }
+      } catch {}
+    }, 3500)
+    return () => clearTimeout(timer)
+  }, [])
+
   return (
+    <>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -69,5 +99,7 @@ export default function TabsLayout() {
         />
       ))}
     </Tabs>
+    <RateAppModal visible={rateVisible} onClose={() => setRateVisible(false)} diaryAge={rateDiaryAge} />
+    </>
   )
 }
