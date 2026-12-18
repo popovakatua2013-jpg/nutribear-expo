@@ -39,7 +39,7 @@ import { BaseMode } from './BaseMode'
 import { UserFoodForm } from './UserFoodForm'
 import { HistoryModal } from '../home/HistoryModal'
 import { FOODS } from '@/lib/data/foods'
-import { foodMatchesQuery, foodMatchesQueryAnyAlias } from '@/lib/food-search'
+import { foodMatchesQueryAnyAlias } from '@/lib/food-search'
 import { toBuildItem } from '@/lib/data/to-item'
 import { historyGroups } from '@/lib/data/history-groups'
 import { useRecipesStore, gramsPerServing } from '@/store/useRecipesStore'
@@ -133,7 +133,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
   const results = useMemo(() => {
     if (!q) return null
     const rec = recipes
-      .filter((r) => foodMatchesQuery(r.name, q))
+      .filter((r) => foodMatchesQueryAnyAlias(r, q))
       .map((r) => {
         const sv = Math.max(1, Math.round(r.servings || 1))
         return {
@@ -151,7 +151,7 @@ export function AddHub({ mealId, dayOff = 0, onPick, onSelect, onSearchActiveCha
         }
       })
     const mine = userFoods
-      .filter((f) => foodMatchesQuery(f.name, q))
+      .filter((f) => foodMatchesQueryAnyAlias(f, q))
       .map(userFoodItem)
     const foods = FOODS.filter((f) => foodMatchesQueryAnyAlias(f, q)).map((f) =>
       toBuildItem(f)

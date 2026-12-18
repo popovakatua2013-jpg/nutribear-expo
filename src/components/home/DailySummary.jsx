@@ -539,7 +539,11 @@ export function DailySummary({
         }`}
         style={
           dayMark
-            ? { backgroundColor: `${markMeta.color}1F`, borderColor: `${markMeta.color}55`, borderWidth: 1 }
+            ? {
+                backgroundColor: themeColors.accentFaint,
+                borderColor: themeColors.accentBorder,
+                borderWidth: 1,
+              }
             : null
         }
       >
@@ -554,7 +558,7 @@ export function DailySummary({
           minimumFontScale={0.8}
           maxFontSizeMultiplier={MAX}
           className="font-bold text-[13.5px] leading-tight"
-          style={{ color: dayMark ? markMeta.color : themeColors.accentSoft }}
+          style={{ color: dayMark ? themeColors.accentBright : themeColors.accentSoft }}
         >
           {dayMark
             ? `${markMeta.label} · норма ${formatNum(target)} ккал${
@@ -564,7 +568,7 @@ export function DailySummary({
         </Text>
         <Pencil
           size={14}
-          color={dayMark ? markMeta.color : themeColors.accentSoft}
+          color={dayMark ? themeColors.accentBright : themeColors.accentSoft}
         />
       </Pressable>
 
@@ -779,8 +783,8 @@ export function DailySummary({
                     accessibilityLabel={`Отметить день: ${meta.label}`}
                     className="flex-row items-center gap-2.5 rounded-2xl border px-3 py-2.5 active:opacity-75"
                     style={{
-                      borderColor: active ? `${meta.color}66` : themeColors.overlay2,
-                      backgroundColor: active ? `${meta.color}1A` : themeColors.overlay,
+                      borderColor: active ? themeColors.accentBorder : themeColors.overlay2,
+                      backgroundColor: active ? themeColors.accentFaint : themeColors.overlay,
                     }}
                   >
                     <Text className="text-[21px]">{meta.emoji}</Text>
@@ -809,9 +813,9 @@ export function DailySummary({
                     {active && (
                       <View
                         className="h-6 w-6 shrink-0 items-center justify-center rounded-full"
-                        style={{ backgroundColor: `${meta.color}33` }}
+                        style={{ backgroundColor: themeColors.accentFaint2 }}
                       >
-                        <Check size={14} color={meta.color} />
+                        <Check size={14} color={themeColors.accentBright} />
                       </View>
                     )}
                   </Pressable>

@@ -14,11 +14,32 @@ function words(s) {
     .filter(Boolean)
 }
 
+function commonPrefixLen(a, b) {
+  const n = Math.min(a.length, b.length)
+  let i = 0
+  while (i < n && a[i] === b[i]) i++
+  return i
+}
+
+function skeleton(w) {
+  return w.replace(/[аеиоуыэюя]/g, '')
+}
+
 function wordMatch(nameWord, queryWord) {
 
   if (nameWord.includes(queryWord)) return true
 
-  return nameWord.slice(0, STEM) === queryWord.slice(0, STEM)
+  if (nameWord.slice(0, STEM) === queryWord.slice(0, STEM)) return true
+
+  if (Math.abs(queryWord.length - nameWord.length) <= 1) {
+    const common = commonPrefixLen(nameWord, queryWord)
+    if (common >= STEM - 1) return true
+    if (nameWord.length <= STEM && common >= nameWord.length - 1) return true
+    const sn = skeleton(nameWord)
+    if (sn.length >= 2 && sn === skeleton(queryWord)) return true
+  }
+
+  return false
 }
 
 export function foodMatchesQuery(name, query) {

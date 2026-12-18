@@ -42,7 +42,7 @@ import { WheelTimeModal } from './WheelTimeModal'
 import { BodyChip } from '../ui/BodyChip'
 import { NeonCard } from '../ui/NeonCard'
 import { GradientTile } from '../ui/GradientTile'
-import { formatNum, makeId } from '@/lib/format'
+import { formatNum, formatMinutes, makeId, parseMinutesInput } from '@/lib/format'
 import { useThemeColors } from '@/lib/use-theme'
 
 const DYN_RANGES = [
@@ -140,7 +140,7 @@ export function ExerciseSection({ flat = false }) {
     syncHistoryBurned(key)
     toast({
       title: '🔁 Тренировка повторена',
-      description: `${e.name} · ${e.minutes} мин · ${formatNum(e.kcal)} ккал — в сегодня`,
+      description: `${e.name} · ${formatMinutes(e.minutes)} мин · ${formatNum(e.kcal)} ккал — в сегодня`,
     })
   }
 
@@ -160,7 +160,7 @@ export function ExerciseSection({ flat = false }) {
 
   function ringToast() {
     toast({
-      title: `💪 Сегодня: ${todayMinutes} из ${WHO_DAY_MIN} мин`,
+      title: `💪 Сегодня: ${formatMinutes(todayMinutes)} из ${WHO_DAY_MIN} мин`,
       description: `Дневная доля нормы ВОЗ (${fmtHours(WHO_WEEK_MIN)}/нед) · неделя: ${fmtHours(week.minutes)} (${week.pct}%) · серия: ${exStreak} дн`,
     })
   }
@@ -189,7 +189,7 @@ export function ExerciseSection({ flat = false }) {
         <Pressable
           onPress={ringToast}
           accessibilityRole="button"
-          accessibilityLabel={`Тренировки за сегодня: ${todayMinutes} из ${WHO_DAY_MIN} минут дневной нормы, выполнено ${todayPct} процентов`}
+          accessibilityLabel={`Тренировки за сегодня: ${formatMinutes(todayMinutes)} из ${WHO_DAY_MIN} минут дневной нормы, выполнено ${todayPct} процентов`}
           className="shrink-0 items-center justify-center active:opacity-80"
         >
           <MiniDayRing pct={todayPct} />
@@ -229,7 +229,7 @@ export function ExerciseSection({ flat = false }) {
                     maxFontSizeMultiplier={1.05}
                     className="font-sans text-[12px] leading-tight text-bear-sub2"
                   >
-                    {`${e.minutes} мин · ${formatNum(e.kcal)} ккал`}
+                    {`${formatMinutes(e.minutes)} мин · ${formatNum(e.kcal)} ккал`}
                   </Text>
                 </View>
                 {!isToday && (
@@ -302,7 +302,7 @@ export function ExerciseSection({ flat = false }) {
                   maxFontSizeMultiplier={1.05}
                   className="font-sans text-[12px] leading-tight text-bear-sub2"
                 >
-                  {`${e.minutes} мин · ${formatNum(e.kcal)} ккал`}
+                  {`${formatMinutes(e.minutes)} мин · ${formatNum(e.kcal)} ккал`}
                 </Text>
               </View>
               <Text
@@ -411,7 +411,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
   const [dayOff, setDayOff] = useState(editing ? 0 : defaultDayOff)
   const [exId, setExId] = useState(editing ? editing.exId : null)
 
-  const [minutesStr, setMinutesStr] = useState(editing ? String(editing.minutes) : '')
+  const [minutesStr, setMinutesStr] = useState(editing ? formatMinutes(editing.minutes) : '')
 
   const [kcalStr, setKcalStr] = useState(editing && editing.manual ? String(editing.kcal) : '')
 
@@ -431,7 +431,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
 
   const allExercises = useMemo(() => [...EXERCISES, ...custom], [custom])
   const ex = allExercises.find((e) => e.id === exId)
-  const minutesNum = Math.round(Number(minutesStr) || 0)
+  const minutesNum = parseMinutesInput(minutesStr)
   const autoKcal = ex && minutesNum ? kcalBurned(ex.met, weightKg, minutesNum) : 0
   const kcalNum = Math.round(Number(String(kcalStr).replace(',', '.')) || 0)
   const kcalEmpty = !String(kcalStr).trim()
@@ -529,7 +529,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
   }
 
   function applyWheel({ minutes, kcal }) {
-    setMinutesStr(String(minutes))
+    setMinutesStr(formatMinutes(minutes))
     if (kcal) setKcalStr(String(kcal))
     setWheelOpen(false)
   }
@@ -550,8 +550,8 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
       })
       return
     }
-    if (!minutesNum || minutesNum < 1) {
-      toast({ title: '❗ Укажите время', description: 'Впишите минуты — например, 30' })
+    if (!minutesNum || minutesNum < 0.1) {
+      toast({ title: '❗ Укажите время', description: 'Впишите минуты — например, 30 или 42:18' })
       return
     }
     if (minutesNum > 600) {
@@ -587,14 +587,14 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
         syncHistoryBurned(todayKey())
         toast({
           title: `${ex.emoji} ${ex.name} — за вчера`,
-          description: `${minutesNum} мин · ${formatNum(kcal)} ккал · запись перенесена${maybeCalibrate(manual, kcal)}`,
+          description: `${formatMinutes(minutesNum)} мин · ${formatNum(kcal)} ккал · запись перенесена${maybeCalibrate(manual, kcal)}`,
         })
       } else {
         updateLog(todayKey(), editing.id, payload)
         syncHistoryBurned(todayKey())
         toast({
           title: `${ex.emoji} ${ex.name} — изменено`,
-          description: `${minutesNum} мин · ${formatNum(kcal)} ккал${
+          description: `${formatMinutes(minutesNum)} мин · ${formatNum(kcal)} ккал${
             manual ? ' · вручную' : ''
           }${maybeCalibrate(manual, kcal)}`,
         })
@@ -608,7 +608,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
       addLog(dayKey, payload)
       syncHistoryBurned(dayKey)
       toast({
-        title: `${ex.emoji} ${ex.name} — ${minutesNum} мин`,
+        title: `${ex.emoji} ${ex.name} — ${formatMinutes(minutesNum)} мин`,
         description: `Сожжено ${formatNum(kcal)} ккал · записано${
           dayOff ? ' за вчера' : ''
         }${maybeCalibrate(manual, kcal)}`,
@@ -666,7 +666,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
           accessibilityRole="button"
           accessibilityLabel={
             minutesNum > 0
-              ? `Время тренировки ${minutesNum} минут — открыть счётчик`
+              ? `Время тренировки ${formatMinutes(minutesNum)} минут — открыть счётчик`
               : 'Время тренировки — открыть счётчик'
           }
           className="w-[68px] shrink-0 flex-row items-center justify-center rounded-xl border border-bear-accentFaint3 bg-bear-card2 py-2 active:opacity-70"
@@ -675,7 +675,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
             numberOfLines={1}
             className={`font-bold text-[13.5px] ${minutesNum > 0 ? 'text-bear-text' : 'text-bear-dim'}`}
           >
-            {minutesNum > 0 ? `${minutesNum} мин` : 'мин'}
+            {minutesNum > 0 ? (Number.isInteger(minutesNum) ? `${minutesNum} мин` : formatMinutes(minutesNum)) : 'мин'}
           </Text>
         </Pressable>
         <TextInput
@@ -958,7 +958,7 @@ function WorkoutForm({ editing = null, onDone, className = '' }) {
       ) : null}
       {!editing && ex && minutesNum > 0 && kcalEmpty && autoKcal > 0 ? (
         <Text className="mt-1 px-1 font-sans text-[12px] leading-snug text-bear-dim">
-          {`Пусто — посчитаем сами: ≈ ${formatNum(autoKcal)} ккал за ${minutesNum} мин (вес ${weightKg} кг)`}
+          {`Пусто — посчитаем сами: ≈ ${formatNum(autoKcal)} ккал за ${formatMinutes(minutesNum)} мин (вес ${weightKg} кг)`}
         </Text>
       ) : null}
 

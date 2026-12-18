@@ -17,6 +17,7 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
   const themeColors = useThemeColors()
   const [level, setLevel] = useState('mid')
   const [minutes, setMinutes] = useState(30)
+  const [seconds, setSeconds] = useState(0)
 
   const [manualKcal, setManualKcal] = useState(null)
   const [editingKcal, setEditingKcal] = useState(false)
@@ -29,11 +30,14 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
 
   useEffect(() => {
     if (!open) return
-    setMinutes(
-      initialMinutes > 0
-        ? Math.min(MIN_MAX, Math.round(initialMinutes))
-        : exercise?.typ || 30,
-    )
+    const m = Number(initialMinutes) || 0
+    if (m > 0) {
+      setMinutes(Math.min(MIN_MAX, Math.max(1, Math.floor(m))))
+      setSeconds(Math.min(55, Math.round(((m - Math.floor(m)) * 60) / 5) * 5))
+    } else {
+      setMinutes(exercise?.typ || 30)
+      setSeconds(0)
+    }
     if (exercise) {
       const near = INTENSITY_LEVELS.reduce((a, b) =>
         Math.abs(b.met - exercise.met) < Math.abs(a.met - exercise.met) ? b : a,
@@ -55,9 +59,14 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
     () => Array.from({ length: MIN_MAX }, (_, i) => ({ value: i + 1, label: `${i + 1} мин` })),
     [],
   )
+  const SECS = useMemo(
+    () => Array.from({ length: 12 }, (_, i) => ({ value: i * 5, label: `${i * 5} с` })),
+    [],
+  )
 
   const w = Number(weightKg) || 0
-  const kcalAuto = w > 0 ? kcalBurned(intensityMet(level), w, minutes) : 0
+  const totalMinutes = minutes + seconds / 60
+  const kcalAuto = w > 0 ? kcalBurned(intensityMet(level), w, totalMinutes) : 0
 
   const manualNum = manualKcal === null ? null : parseManualKcal(manualKcal)
   const isManual = manualNum !== null
@@ -94,7 +103,7 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
             <ModalClose onPress={onClose} label="Закрыть счётчик" />
           </View>
           <Text style={styles.sub}>
-            Крути барабаны — калории считаются сами. Свою цифру можно вписать вручную
+            Крути барабаны — калории считаются сами. Замер с браслета — барабан «Секунды». Свою цифру можно вписать вручную
           </Text>
 
           <View style={styles.wheels}>
@@ -114,8 +123,18 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
                 data={MINS}
                 value={minutes}
                 onChange={setMinutes}
-                width={118}
+                width={100}
                 accessibilityLabel="Время тренировки в минутах"
+              />
+            </View>
+            <View style={styles.wheelCol}>
+              <Text style={styles.wheelLabel}>Секунды</Text>
+              <WheelPicker
+                data={SECS}
+                value={seconds}
+                onChange={setSeconds}
+                width={86}
+                accessibilityLabel="Секунды тренировки"
               />
             </View>
           </View>
@@ -194,7 +213,7 @@ export function WheelTimeModal({ open, onClose, exercise, weightKg, initialMinut
           )}
 
           <Pressable
-            onPress={() => onApply({ minutes, kcal: isManual ? manualNum : w > 0 ? kcalAuto : null })}
+            onPress={() => onApply({ minutes: Math.round(totalMinutes * 100) / 100, kcal: isManual ? manualNum : w > 0 ? kcalAuto : null })}
             style={styles.doneBtn}
             accessibilityRole="button"
             accessibilityLabel="Применить время и интенсивность"

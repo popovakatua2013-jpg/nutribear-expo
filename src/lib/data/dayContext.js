@@ -4,8 +4,8 @@ import { bleedDayKeys } from '@/store/useCycleStore'
 
 export const DAY_TYPES = {
   cycle: { emoji: '🌙', label: 'Менструация' },
-  trip: { emoji: '✈️', label: 'Командировка', color: '#38BDF8' },
-  holiday: { emoji: '🎉', label: 'Праздник', color: '#FBBF24' },
+  trip: { emoji: '✈️', label: 'Командировка' },
+  holiday: { emoji: '🎉', label: 'Праздник' },
 }
 
 export function normalizeType(t) {

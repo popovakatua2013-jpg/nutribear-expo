@@ -44,7 +44,7 @@ export const EXTRA_FOODS = [
   { id: 'dumplings', emoji: '🥟', name: 'Пельмени отварные', kcal: 245, p: 11.9, f: 7.6, c: 33, fib: 1.2, sug: 1.0, defaultGrams: 250, tags: ['lunch', 'dinner'] },
   { id: 'hot-dog', emoji: '🌭', name: 'Хот-дог', kcal: 260, p: 10, f: 14, c: 25, fib: 1.3, sug: 3.4, defaultGrams: 150, tags: ['snack', 'lunch'] },
 
-  { id: 'cucumber', emoji: '🥒', name: 'Огурец', kcal: 15, p: 0.7, f: 0.1, c: 3, fib: 0.5, sug: 1.7, defaultGrams: 120, tags: ['lunch', 'dinner', 'snack'] },
+  { id: 'cucumber', emoji: '🥒', name: 'Огурец', kcal: 15, p: 0.7, f: 0.1, c: 3, fib: 0.5, sug: 1.7, defaultGrams: 120, tags: ['lunch', 'dinner', 'snack'], al: ['огурцы', 'огурчики'] },
   { id: 'tomato', emoji: '🍅', name: 'Помидор (томат)', kcal: 20, p: 1, f: 0.2, c: 4, fib: 0.9, sug: 2.6, defaultGrams: 130, tags: ['lunch', 'dinner', 'snack'] },
   { id: 'carrot', emoji: '🥕', name: 'Морковь', kcal: 35, p: 1.3, f: 0.1, c: 8, fib: 2.8, sug: 4.7, defaultGrams: 100, tags: ['snack', 'lunch'] },
   { id: 'corn', emoji: '🌽', name: 'Кукуруза консервированная', kcal: 96, p: 3.2, f: 1.3, c: 19, fib: 2.4, sug: 4.5, defaultGrams: 80, tags: ['snack', 'lunch'] },

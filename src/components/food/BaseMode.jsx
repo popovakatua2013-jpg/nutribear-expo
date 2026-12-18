@@ -42,7 +42,7 @@ export function BaseMode({ mealId, onPick }) {
   const mine = useMemo(
     () =>
       userFoods
-        .filter((f) => !q || foodMatchesQuery(f.name, q))
+        .filter((f) => !q || foodMatchesQueryAnyAlias(f, q))
         .map((f) => ({
           id: f.id,
           name: f.name,

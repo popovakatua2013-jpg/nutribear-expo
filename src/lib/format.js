@@ -42,3 +42,24 @@ export function dishesWord(n) {
 export function makeId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 }
+
+export function parseMinutesInput(s) {
+  const str = String(s ?? '').trim().replace(',', '.')
+  if (!str) return 0
+  const parts = str.split(':').map((p) => Number(p) || 0)
+  let m = 0
+  if (parts.length === 1) m = parts[0]
+  else if (parts.length === 2) m = parts[0] + parts[1] / 60
+  else if (parts.length === 3) m = parts[0] * 60 + parts[1] + parts[2] / 60
+  else return 0
+  if (!(m > 0) || !Number.isFinite(m)) return 0
+  return Math.round(m * 100) / 100
+}
+
+export function formatMinutes(min) {
+  const total = Math.round((Number(min) || 0) * 60)
+  if (total <= 0) return '0'
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return s ? `${m}:${String(s).padStart(2, '0')}` : `${m}`
+}
