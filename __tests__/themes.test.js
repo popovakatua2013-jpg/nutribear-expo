@@ -56,23 +56,23 @@ describe('THEMES: структура палитры', () => {
     }
   })
 
-  test('«Классика» — прежняя navy, ОДНОТОННАЯ: plain без эффектов и свечения (правка Кати 28.11)', () => {
+  test('«Классика» — тоже неон на чёрном: без plain, фиолетовый акцент (правка Кати 18.12: «все темы как референс»)', () => {
     const classic = THEMES.classic
     expect(classic.title).toBe('Классика')
     expect(classic.premium).toBe(false)
 
-    expect(classic.plain).toBe(true)
-    for (const id of THEME_ORDER.filter((x) => x !== 'classic')) {
+    expect(classic.plain).toBeFalsy()
+    for (const id of THEME_ORDER) {
       expect(THEMES[id].plain).toBeFalsy()
     }
 
-    expect(classic.colors.accent).toBe(classic.colors.accentBright)
+    expect(classic.colors.bg).toBe('#07040F')
+    expect(classic.colors.card).toBe('#130C26')
+    expect(classic.colors.accent).toBe('#7B6CF6')
+    expect(classic.colors.accentBright).toBe('#9E90FF')
+    expect(classic.colors.text).toBe('#EEF2FB')
     const lum = (hex) => luminance(hex)
 
-    expect(classic.colors.bg).toBe('#0A1020')
-    expect(classic.colors.card).toBe('#121B33')
-    expect(classic.colors.accent).toBe('#7B6CF6')
-    expect(classic.colors.text).toBe('#EEF2FB')
     expect(lum(classic.colors.bg)).toBeLessThan(0.03)
 
     expect(lum(classic.colors.bg)).toBeLessThan(lum(classic.colors.deep))
@@ -101,12 +101,10 @@ describe('THEMES: структура палитры', () => {
       expect(typeof c.overlay2).toBe('string')
     }
 
-    for (const id of ['classic', 'neonLime', 'neonBlue', 'neonPurple', 'neonCyan']) {
+    for (const id of ['classic', 'neonLime', 'neonBlue', 'neonPurple', 'neonCyan', 'cream']) {
       expect(THEMES[id].colors.overlay).toContain('255,255,255')
       expect(THEMES[id].colors.overlay2).toContain('255,255,255')
     }
-
-    expect(THEMES.cream.colors.overlay).not.toContain('255,255,255')
   })
 
   test('семья «Классики» — прежние фирменные цвета — читаются на тёмной card по WCAG AA', () => {
@@ -190,13 +188,13 @@ describe('THEMES: структура палитры', () => {
     expect(Number(lm[4])).toBeGreaterThanOrEqual(0.2)
   })
 
-  test('тёмные цветные темы: мягкий акцент референса 28.11 у каждой (правка 28.11: «глазам больно» — фон приглушён, акцент смягчён)', () => {
+  test('неон-референс 18.12 (скрин Кати): фон почти чёрный, кислотный акцент у каждой темы', () => {
 
     const accents = {
-      neonLime: '#BEDA62',
-      neonBlue: '#62A2DA',
-      neonPurple: '#BC62DA',
-      neonCyan: '#62DACA',
+      neonLime: '#99FF14',
+      neonBlue: '#3FA9FF',
+      neonPurple: '#D06BFF',
+      neonCyan: '#2FF0CF',
     }
     for (const [id, accent] of Object.entries(accents)) {
       const c = THEMES[id].colors
@@ -207,11 +205,14 @@ describe('THEMES: структура палитры', () => {
       expect(Number(m[4])).toBeGreaterThanOrEqual(0.4)
       expect(c.accentFaint).toContain(m.slice(1, 4).join(','))
 
-      expect(luminance(c.bg)).toBeGreaterThan(luminance('#040602'))
+      expect(luminance(c.bg)).toBeLessThan(0.02)
     }
+
+    expect(luminance(THEMES.classic.colors.bg)).toBeLessThan(0.02)
+    expect(luminance(THEMES.cream.colors.bg)).toBeLessThan(0.02)
   })
 
-  test('правка 28.11 «глазам больно»: акценты смягчены до s≈62%, оттенок сохранён (урок 27.11: hue не трогаем)', () => {
+  test('неон 18.12: сатурация высокая (0.6–1.0), оттенок закреплён за темой (референс-скрин Кати)', () => {
 
     const sat = (hex) => {
       const h = hex.replace('#', '')
@@ -232,16 +233,16 @@ describe('THEMES: структура палитры', () => {
       return (60 * (r - g)) / d + 240
     }
     const macroHue = {
-      neonLime: 72,
-      neonBlue: 208,
-      neonPurple: 282,
-      neonCyan: 171,
+      neonLime: 86,
+      neonBlue: 207,
+      neonPurple: 281,
+      neonCyan: 170,
     }
     for (const [id, oldHue] of Object.entries(macroHue)) {
       const accent = THEMES[id].colors.accent
 
-      expect(sat(accent)).toBeGreaterThanOrEqual(0.5)
-      expect(sat(accent)).toBeLessThanOrEqual(0.72)
+      expect(sat(accent)).toBeGreaterThanOrEqual(0.6)
+      expect(sat(accent)).toBeLessThanOrEqual(1.0)
 
       expect(Math.abs(hueOf(accent) - oldHue)).toBeLessThanOrEqual(3)
     }
@@ -263,9 +264,9 @@ describe('THEMES: структура палитры', () => {
     expect(contrast(THEMES.classic.colors.accent, '#FFFFFF')).toBeGreaterThan(3)
   })
 
-  test('«Кремовая» — светлая тема: тёмные тексты читаются по WCAG AA', () => {
+  test('«Кремовая» — тёмная янтарная: тексты читаются по WCAG AA (правка 18.12: все темы неон)', () => {
     const c = THEMES.cream.colors
-    expect(contrast(c.bg, '#000000')).toBeGreaterThan(6)
+    expect(luminance(c.bg)).toBeLessThan(0.03)
     expect(contrast(c.card, c.text)).toBeGreaterThan(9)
     expect(contrast(c.card, c.sub)).toBeGreaterThanOrEqual(4.5)
     expect(contrast(c.card, c.sub2)).toBeGreaterThanOrEqual(4.5)
@@ -420,7 +421,7 @@ describe('помощники цвета: withAlpha / blendHex / bmiTones (пра
 
     const cream = THEMES.cream.colors
     expect(bmiTones(cream).norm).toBe(cream.good)
-    expect(bmiTones(cream).norm).toBe('#A16207')
+    expect(bmiTones(cream).norm).toBe('#F2C14E')
 
     const lime = THEMES.neonLime.colors
     expect(bmiTones(lime).norm).toBe(lime.accent)

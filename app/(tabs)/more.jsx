@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { DeviceEventEmitter, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Constants from 'expo-constants'
-import { ChevronRight, Settings } from 'lucide-react-native'
+import { Bell, ChevronRight, Crown, Heart, MessagesSquare, Settings } from 'lucide-react-native'
 import { MenuGroup, MenuRow } from '@/components/more/MenuList'
 import { ProfileEditor } from '@/components/more/ProfileEditor'
 import { CycleCard } from '@/components/more/CycleCard'
@@ -126,7 +126,7 @@ export default function MoreScreen() {
         <ProfileEditor />
 
         { }
-        <MenuGroup title="ПРЕМИУМ">
+        <MenuGroup title="ПРЕМИУМ" icon={Crown}>
           <MenuRow
             icon="👑"
             iconBg="rgba(251,191,36,0.16)"
@@ -138,7 +138,7 @@ export default function MoreScreen() {
         </MenuGroup>
 
         { }
-        <MenuGroup title="ЗДОРОВЬЕ">
+        <MenuGroup title="ЗДОРОВЬЕ" icon={Heart}>
           <MenuRow
             icon="🌸"
             iconBg="rgba(244,114,182,0.16)"
@@ -164,7 +164,7 @@ export default function MoreScreen() {
         </MenuGroup>
 
         { }
-        <MenuGroup title="ПОМОЩНИК">
+        <MenuGroup title="ПОМОЩНИК" icon={MessagesSquare}>
           <MenuRow
             icon="🐻"
             iconBg="rgba(16,185,129,0.16)"
@@ -176,7 +176,7 @@ export default function MoreScreen() {
         </MenuGroup>
 
         { }
-        <MenuGroup title="НАПОМИНАНИЯ">
+        <MenuGroup title="НАПОМИНАНИЯ" icon={Bell}>
           <MenuRow
             icon="🔔"
             iconBg="rgba(251,191,36,0.16)"
