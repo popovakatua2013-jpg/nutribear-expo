@@ -199,9 +199,9 @@ export function CycleCard({ embedded = false }) {
             onPress={markToday}
             accessibilityRole="button"
             accessibilityLabel="Отметить начало месячных сегодня"
-            className="mt-1 self-start rounded-full bg-[#F472B6]/15 px-4 py-2 active:opacity-80"
+            className="mt-1 self-start rounded-full bg-bear-accentFaint2 px-4 py-2 active:opacity-80"
           >
-            <Text className="font-bold text-[13px] text-[#F9A8D4]">🌙 Началось сегодня</Text>
+            <Text className="font-bold text-[13px] text-bear-accentSoft">🌙 Началось сегодня</Text>
           </Pressable>
 
           <Stepper
@@ -230,7 +230,7 @@ export function CycleCard({ embedded = false }) {
             className="mt-1 flex-row items-center gap-1.5 self-start rounded-full px-2 py-1 active:opacity-60"
           >
             <Trash2 size={13} color={themeColors.bad} />
-            <Text className="font-sans text-[12.5px] text-[#F87171]">Удалить данные цикла</Text>
+            <Text className="font-sans text-[12.5px]" style={{ color: themeColors.bad }}>Удалить данные цикла</Text>
           </Pressable>
         </View>
       )}

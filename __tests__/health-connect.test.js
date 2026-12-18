@@ -9,16 +9,20 @@ import {
 } from '@/lib/healthConnect'
 import { dayKeyOf } from '@/store/useHistoryStore'
 
-jest.mock('react-native-health-connect', () => ({
-  __esModule: true,
-  initialize: jest.fn(async () => true),
-  requestPermission: jest.fn(
-    async () => [{ accessType: 'read', recordType: 'Steps' }],
-  ),
-  readRecords: jest.fn(async () => ({ records: [{ count: 42 }] })),
-  getSdkStatus: jest.fn(async () => 1),
-  SdkAvailabilityStatus: { SDK_AVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2 },
-}))
+jest.mock(
+  'react-native-health-connect',
+  () => ({
+    __esModule: true,
+    initialize: jest.fn(async () => true),
+    requestPermission: jest.fn(
+      async () => [{ accessType: 'read', recordType: 'Steps' }],
+    ),
+    readRecords: jest.fn(async () => ({ records: [{ count: 42 }] })),
+    getSdkStatus: jest.fn(async () => 1),
+    SdkAvailabilityStatus: { SDK_AVAILABLE: 1, SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED: 2 },
+  }),
+  { virtual: true },
+)
 
 describe('sumStepRecords — сумма шагов из записей Steps', () => {
   test('пустые и битые входы дают 0', () => {

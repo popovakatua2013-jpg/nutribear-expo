@@ -3,7 +3,7 @@
 import { bleedDayKeys } from '@/store/useCycleStore'
 
 export const DAY_TYPES = {
-  cycle: { emoji: '🌙', label: 'Менструация', color: '#F472B6' },
+  cycle: { emoji: '🌙', label: 'Менструация' },
   trip: { emoji: '✈️', label: 'Командировка', color: '#38BDF8' },
   holiday: { emoji: '🎉', label: 'Праздник', color: '#FBBF24' },
 }

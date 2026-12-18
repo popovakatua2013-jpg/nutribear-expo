@@ -727,8 +727,8 @@ export function DailySummary({
                 <View
                   className="flex-row items-center gap-2.5 rounded-2xl border px-3 py-2.5"
                   style={{
-                    borderColor: `${DAY_TYPES.cycle.color}66`,
-                    backgroundColor: `${DAY_TYPES.cycle.color}1A`,
+                    borderColor: themeColors.accentBorder,
+                    backgroundColor: themeColors.accentFaint,
                   }}
                   accessibilityLabel={
                     dayMark.auto
@@ -759,9 +759,9 @@ export function DailySummary({
                   </Pressable>
                   <View
                     className="h-6 w-6 shrink-0 items-center justify-center rounded-full"
-                    style={{ backgroundColor: `${DAY_TYPES.cycle.color}33` }}
+                    style={{ backgroundColor: themeColors.accentFaint2 }}
                   >
-                    <Check size={14} color={DAY_TYPES.cycle.color} />
+                    <Check size={14} color={themeColors.accentBright} />
                   </View>
                 </View>
               )}
