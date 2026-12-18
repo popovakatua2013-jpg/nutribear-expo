@@ -5,30 +5,41 @@ import { Pressable, Text, View } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { hapticFeedback } from '@/lib/haptics'
 import { NeonCard } from '../ui/NeonCard'
-import { useThemeColors } from '@/lib/use-theme'
+import { useThemeColors, useThemePlain } from '@/lib/use-theme'
 
 export function MenuGroup({ title, icon: Icon, children }) {
   const items = Children.toArray(children)
   const themeColors = useThemeColors()
+  const plain = useThemePlain()
   return (
     <View className="gap-2">
       {title ? (
-        <View className="flex-row items-center gap-2 px-1.5">
-          {Icon ? (
-            <Icon size={15} color={themeColors.accent} strokeWidth={2.4} />
-          ) : null}
+        plain ? (
           <Text
             maxFontSizeMultiplier={1.2}
             accessibilityRole="header"
-            className="font-bold text-[12.5px] text-bear-dim"
+            className="px-1.5 font-bold text-[12.5px] text-bear-dim"
           >
             {title}
           </Text>
-          <View
-            className="h-px flex-1"
-            style={{ backgroundColor: themeColors.accentBorder }}
-          />
-        </View>
+        ) : (
+          <View className="flex-row items-center gap-2 px-1.5">
+            {Icon ? (
+              <Icon size={15} color={themeColors.accent} strokeWidth={2.4} />
+            ) : null}
+            <Text
+              maxFontSizeMultiplier={1.2}
+              accessibilityRole="header"
+              className="font-bold text-[12.5px] text-bear-dim"
+            >
+              {title}
+            </Text>
+            <View
+              className="h-px flex-1"
+              style={{ backgroundColor: themeColors.accentBorder }}
+            />
+          </View>
+        )
       ) : null}
       <NeonCard>
         {items.map((child, i) =>

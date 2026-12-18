@@ -29,6 +29,6 @@ describe('тосты в цвете активной темы (аудит 03.12)'
 
   test('fallback-«Классика» в tailwind.config осталась дословно для поддеревьев без переменных', () => {
     const tw = read('tailwind.config.js')
-    expect(tw).toContain("pop: bearVar('pop', '#1A1233')")
+    expect(tw).toContain("pop: bearVar('pop', '#131E3A')")
   })
 })

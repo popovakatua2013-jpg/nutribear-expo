@@ -56,23 +56,23 @@ describe('THEMES: структура палитры', () => {
     }
   })
 
-  test('«Классика» — тоже неон на чёрном: без plain, фиолетовый акцент (правка Кати 18.12: «все темы как референс»)', () => {
+  test('«Классика» — прежняя navy, ОДНОТОННАЯ: plain без эффектов и свечения (правка Кати 18.12: классику не править — неон только в Premium-темах)', () => {
     const classic = THEMES.classic
     expect(classic.title).toBe('Классика')
     expect(classic.premium).toBe(false)
 
-    expect(classic.plain).toBeFalsy()
-    for (const id of THEME_ORDER) {
+    expect(classic.plain).toBe(true)
+    for (const id of THEME_ORDER.filter((x) => x !== 'classic')) {
       expect(THEMES[id].plain).toBeFalsy()
     }
 
-    expect(classic.colors.bg).toBe('#07040F')
-    expect(classic.colors.card).toBe('#130C26')
-    expect(classic.colors.accent).toBe('#7B6CF6')
-    expect(classic.colors.accentBright).toBe('#9E90FF')
-    expect(classic.colors.text).toBe('#EEF2FB')
+    expect(classic.colors.accent).toBe(classic.colors.accentBright)
     const lum = (hex) => luminance(hex)
 
+    expect(classic.colors.bg).toBe('#0A1020')
+    expect(classic.colors.card).toBe('#121B33')
+    expect(classic.colors.accent).toBe('#7B6CF6')
+    expect(classic.colors.text).toBe('#EEF2FB')
     expect(lum(classic.colors.bg)).toBeLessThan(0.03)
 
     expect(lum(classic.colors.bg)).toBeLessThan(lum(classic.colors.deep))
@@ -208,7 +208,6 @@ describe('THEMES: структура палитры', () => {
       expect(luminance(c.bg)).toBeLessThan(0.02)
     }
 
-    expect(luminance(THEMES.classic.colors.bg)).toBeLessThan(0.02)
     expect(luminance(THEMES.cream.colors.bg)).toBeLessThan(0.02)
   })
 
